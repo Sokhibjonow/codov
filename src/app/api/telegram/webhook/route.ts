@@ -91,10 +91,11 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
   lessons: (chat) =>
     send(
       chat,
-      "<b>🎓 3 ta dars bepul</b> — to‘lovsiz va kartasiz.\n\nKodni to‘g‘ridan-to‘g‘ri brauzerda yozasiz, avtotestlar va AI ishingizni darhol tekshiradi. Kursni tanlang:",
+      "<b>🎓 3 ta dars bepul</b> — to‘lovsiz va kartasiz.\n\nDarslar platformada: topshiriqni bajarasiz, avtotestlar va AI ishingizni darhol tekshiradi. Kursni tanlang:",
       keyboard([
         [{ text: "🧱 HTML va CSS — noldan (START)", url: `${SITE_URL}/register?kurs=start` }],
         [{ text: "⚡ JavaScript", url: `${SITE_URL}/register?kurs=js` }],
+        [{ text: "🤖 AI Foundation — dasturlashsiz", url: `${SITE_URL}/register?kurs=ai` }],
         [{ text: "🔑 Akkauntim bor — kirish", url: `${SITE_URL}/login` }],
       ]),
     ),
@@ -119,10 +120,12 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
       "<b>📋 Kurslarimiz</b>\n\n" +
         "<b>🧱 START — dasturlashni noldan</b>\nHTML, CSS, JavaScript, Git va saytni internetga joylash. 48 dars.\n\n" +
         "<b>⚡ JavaScript</b>\nSahifani jonlantiramiz: o‘zgaruvchilar, funksiyalar, hodisalar, massivlar, obyektlar, localStorage, fetch. 30 dars, har darsda loyiha.\n\n" +
+        "<b>🤖 AI Foundation — hamma uchun</b>\nChatGPT, Gemini va Claude bilan to‘g‘ri ishlash: yaxshi so‘rov, AI javobini tekshirish, xavfsizlik. 12 dars, dasturlashsiz, telefon kifoya.\n\n" +
         "O‘qish usuli: ustoz bilan onlayn guruhda yoki platformada o‘z sur’atingizda — har bir ishni ustoz tekshiradi.",
       keyboard([
         [{ text: "🧱 START — 3 ta bepul dars", url: `${SITE_URL}/register?kurs=start` }],
         [{ text: "⚡ JavaScript — 3 ta bepul dars", url: `${SITE_URL}/register?kurs=js` }],
+        [{ text: "🤖 AI Foundation — bepul boshlash", url: `${SITE_URL}/register?kurs=ai` }],
         [{ text: "🌐 Sayt: codov.uz", url: SITE_URL }],
       ]),
     ),
