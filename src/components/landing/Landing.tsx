@@ -17,6 +17,7 @@ import {
   MonitorPlay,
   School,
   Rocket,
+  Sparkles,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -42,7 +43,7 @@ const STAGE_ICONS: LucideIcon[] = [BookOpen, Code2, Rocket];
 const REVIEW_ICONS: LucideIcon[] = [Laptop, FlaskConical, UserCheck];
 
 /**
- * Structured data for search engines (not shown on the page): the school, its study path (three stages and the separate Digital Skills course) and the FAQ,
+ * Structured data for search engines (not shown on the page): the school, its study path (three stages, the AI Foundation and Digital Skills courses) and the FAQ,
  * in the page's language. Lets Google show courses and answers right in the results.
  */
 function structuredData(t: Dictionary, locale: Locale) {
@@ -57,7 +58,7 @@ function structuredData(t: Dictionary, locale: Locale) {
     description: SITE_DESCRIPTION,
     areaServed: "UZ",
     inLanguage: ["uz", "ru"],
-    knowsAbout: [...new Set([...l.learn.stages.flatMap((stage) => stage.topics), ...l.learn.extra.topics])],
+    knowsAbout: [...new Set([...l.learn.stages.flatMap((stage) => stage.topics), ...l.learn.ai.topics, ...l.learn.extra.topics])],
     ...(CONTACTS.phone && { telephone: CONTACTS.phone }),
     sameAs: [CONTACTS.instagram, CONTACTS.channel, CONTACTS.telegram && `https://t.me/${CONTACTS.telegram}`].filter(Boolean),
   };
@@ -66,6 +67,7 @@ function structuredData(t: Dictionary, locale: Locale) {
     name: l.learn.title,
     itemListElement: [
       ...l.learn.stages.map((stage) => ({ name: `${stage.key} — ${stage.name}`, topics: stage.topics, text: `${stage.tagline}. ${l.learn.goal}: ${stage.goal}` })),
+      l.learn.ai,
       l.learn.extra,
     ].map((course, index) => ({
       "@type": "ListItem",
@@ -358,8 +360,36 @@ export function Landing({ t, locale, theme }: LandingProps) {
               })}
             </div>
 
+            {/* AI literacy for everyone: no programming, a phone is enough */}
+            <div data-reveal className="relative mt-12 overflow-hidden rounded-3xl bg-navy p-6 text-white md:p-8">
+              <div aria-hidden="true" className="absolute -right-16 -top-20 size-72 rotate-12 rounded-[3rem] bg-brand/30" />
+              <div aria-hidden="true" className="absolute -bottom-24 left-1/3 size-60 -rotate-12 rounded-[3rem] bg-brand-light/10" />
+              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center">
+                <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-lg">
+                  <Sparkles size={32} />
+                </span>
+                <div className="flex-1">
+                  <p className="text-xs font-extrabold uppercase tracking-[0.15em] text-brand-light">{l.learn.ai.badge}</p>
+                  <h3 className="mt-1 text-3xl font-extrabold">{l.learn.ai.name}</h3>
+                  <p className="mt-2 max-w-2xl text-white/80">{l.learn.ai.text}</p>
+                  <ul className="mt-4 flex flex-wrap gap-2">
+                    {l.learn.ai.topics.map((topic) => (
+                      <li key={topic} className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold">
+                        {topic}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-4 text-sm font-semibold text-white/70">{l.learn.ai.meta}</p>
+                </div>
+                <Link href="/register?kurs=ai" className="btn btn-primary shrink-0 px-6 py-3">
+                  {l.learn.ai.cta}
+                  <ArrowRight size={18} />
+                </Link>
+              </div>
+            </div>
+
             {/* A separate course outside the programming path */}
-            <div data-reveal className="card mt-12 flex flex-col gap-5 md:flex-row md:items-center">
+            <div data-reveal className="card mt-6 flex flex-col gap-5 md:flex-row md:items-center">
               <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                 <FileSpreadsheet size={28} />
               </span>

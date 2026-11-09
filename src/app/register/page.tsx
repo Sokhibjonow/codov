@@ -21,11 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** Links from videos and posts pick the course: /register?kurs=js or ?kurs=start (a word of the course title). */
+/** Links from videos and posts pick the course: /register?kurs=js, ?kurs=ai or ?kurs=start (a word of the course title). */
 function courseFromLink(kurs: string | string[] | undefined, courses: { id: string; titleUz: string; titleRu: string }[]) {
   const word = (Array.isArray(kurs) ? kurs[0] : kurs)?.trim().toLowerCase();
   if (!word) return undefined;
-  const wanted = word === "js" ? "javascript" : word;
+  const wanted = word === "js" ? "javascript" : word === "ai" ? "ai foundation" : word;
   return courses.find((c) => `${c.titleUz} ${c.titleRu}`.toLowerCase().includes(wanted))?.id;
 }
 

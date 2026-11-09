@@ -867,6 +867,14 @@ export const uz: Dictionary = {
         lead: "Har bir bosqichda",
         steps: ["Codovda amaliyot", "Avtotest va AI", "O‘qituvchi tekshiruvi"],
       },
+      ai: {
+        badge: "Yangi kurs · hamma uchun",
+        name: "AI Foundation",
+        text: "ChatGPT, Gemini va Claude bilan to‘g‘ri ishlashni o‘rganing: yaxshi so‘rov yozish, AI javobini tekshirish, xavfsizlik va kundalik hayotda foydasi. Dasturlash shart emas.",
+        topics: ["AI qanday ishlaydi", "So‘rov yozish", "Faktlarni tekshirish", "Xavfsizlik", "O‘qish va ishda AI"],
+        meta: "12 dars · telefon kifoya · o‘zbek va rus tilida · har bir topshiriqni AI va o‘qituvchi tekshiradi",
+        cta: "Bepul boshlash",
+      },
       extra: {
         badge: "Alohida kurs",
         name: "Digital Skills",
