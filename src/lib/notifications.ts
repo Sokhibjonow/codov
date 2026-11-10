@@ -25,6 +25,7 @@ export type NotificationData = {
   "deadline.soon": { assignmentId: string; titleUz: string; titleRu: string; dueAt: string };
   "attendance.absent": { childId: string; childName: string; date: string; groupName: string };
   "lead.new": { leadId: string; name: string; phone: string };
+  "certificate.issued": { certificateId: string; titleUz: string; titleRu: string; /** Set for parents */ childId?: string; childName?: string };
 };
 
 export type NotificationType = keyof NotificationData;

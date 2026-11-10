@@ -53,6 +53,7 @@ model User {
   chatMemberships     ChatMember[]
   messages            Message[]
   notifications       Notification[]
+  certificates        Certificate[]
 
   @@index([role])
 }
@@ -143,9 +144,10 @@ model Course {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  modules     Module[]
-  groups      GroupCourse[]
-  attachments Attachment[]
+  modules      Module[]
+  groups       GroupCourse[]
+  certificates Certificate[]
+  attachments  Attachment[]
 }
 
 model GroupCourse {
@@ -517,4 +519,24 @@ model BotUser {
   lastSeenAt  DateTime  @default(now())
 
   @@index([createdAt])
+}
+
+// Issued automatically once the teacher has accepted every published task of a course (src/lib/certificates.ts).
+// The name and course title are a snapshot: the certificate keeps saying what it said on the day it was issued.
+model Certificate {
+  id            String   @id @default(cuid())
+  // Short public code: the verification page /c/<code> shows the certificate to anyone with the link
+  code          String   @unique
+  userId        String
+  courseId      String
+  studentName   String
+  courseTitleUz String
+  courseTitleRu String
+  lessonsCount  Int
+  issuedAt      DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
 }

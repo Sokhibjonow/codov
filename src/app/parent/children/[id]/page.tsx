@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/admin/BackLink";
 import { Avatar } from "@/components/Avatar";
+import { CertificateList } from "@/components/certificates/CertificateList";
 import { StudentReport } from "@/components/progress/StudentReport";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
+import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { getStudentReport } from "@/lib/progress";
 import { fullName } from "@/lib/users";
@@ -31,7 +33,10 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
   });
   if (!link) notFound();
 
-  const report = await getStudentReport(link.child.id);
+  const [report, certificates] = await Promise.all([
+    getStudentReport(link.child.id),
+    prisma.certificate.findMany({ where: { userId: link.child.id }, orderBy: { issuedAt: "desc" }, select: certificateSelect }),
+  ]);
   const name = fullName(link.child);
 
   return (
@@ -51,6 +56,9 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
         </Link>
       </div>
 
+      <div className="mb-4">
+        <CertificateList t={t} locale={locale} items={certificates} href={(c) => `/c/${c.code}`} />
+      </div>
       <StudentReport t={t} locale={locale} report={report} />
     </>
   );

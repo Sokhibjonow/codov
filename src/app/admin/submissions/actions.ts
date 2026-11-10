@@ -6,6 +6,7 @@ import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { kickAiQueue } from "@/lib/ai/queue";
 import { autotestScore, parseResults, parseRules } from "@/lib/autotests";
+import { issueAndNotify } from "@/lib/certificates";
 import { getOpenLessonIds } from "@/lib/learning";
 import { notify } from "@/lib/notifications";
 import { fullName } from "@/lib/users";
@@ -107,6 +108,8 @@ export async function reviewSubmission(submissionId: string, _prev: ActionState,
   for (const lesson of opened) {
     await notify([submission.studentId], "lesson.opened", { lessonId: lesson.id, titleUz: lesson.titleUz, titleRu: lesson.titleRu });
   }
+  // Accepting the last task of a course issues its certificate
+  if (decision === "ACCEPTED") await issueAndNotify(submission.studentId);
 
   revalidatePath("/", "layout");
 

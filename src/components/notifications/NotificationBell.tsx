@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, Loader2, Undo2, type LucideIcon } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, Loader2, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
@@ -49,6 +49,15 @@ function describe(t: Pick<Dictionary, "notifications">, locale: Locale, role: Ro
         icon: ClipboardList,
         tone: "text-primary",
       };
+    case "certificate.issued": {
+      const d = item.data;
+      return {
+        text: format(d.childName ? tn.childCertificateIssued : tn.certificateIssued, { title: title(d), child: d.childName ?? "" }),
+        href: role === "PARENT" && d.childId ? `/parent/children/${d.childId}` : `/student/certificates/${d.certificateId}`,
+        icon: Award,
+        tone: "text-success",
+      };
+    }
     case "lesson.opened":
       return {
         text: format(tn.lessonOpened, { title: title(item.data) }),

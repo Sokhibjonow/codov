@@ -99,3 +99,19 @@ an AI chat and hands in a written answer: their prompts, the AI's replies and th
   `<key>.template.uz.md` / `<key>.template.ru.md`.
 - `/admin/stats` lists, per group, every task someone has sent: how many sent it, how many were accepted, the average
   teacher score and the average AI "task done" score.
+
+## Course certificates
+
+A student gets a certificate automatically once the teacher has accepted their latest attempt of every published
+task of a course (`src/lib/certificates.ts`).
+
+- Accepting a work on the review page calls `issueAndNotify`: new certificates are created and the student and their
+  parents get a `certificate.issued` notification. The student's progress page also catches up on courses finished
+  before certificates existed.
+- `Certificate` keeps a snapshot (name, course titles, lesson count, date) and a short public `code`. Codes use an
+  alphabet without 0/O/1/I.
+- The student sees their certificates on `/student/progress` and opens each at `/student/certificates/<id>`
+  (prints or saves as PDF on one A4 landscape page). Parents and the teacher see the list on the child's / student's page.
+- `/c/<code>` is the public check page: anyone with the link sees that the certificate is real. It is `noindex` and
+  disallowed in robots.txt; the privacy policy mentions it.
+- A course's later tasks don't affect an issued certificate.

@@ -11,10 +11,12 @@ import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { CheckboxList } from "@/components/ui/CheckboxList";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { CertificateList } from "@/components/certificates/CertificateList";
 import { StudentReport } from "@/components/progress/StudentReport";
 import { getDictionary } from "@/i18n/server";
 import { getStudentReport } from "@/lib/progress";
 import { requireUser } from "@/lib/auth";
+import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { formatPhone, fullName } from "@/lib/users";
 import { linkParent, setStudentGroups } from "../actions";
@@ -154,6 +156,14 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
 
       <section className="mt-8">
         <h2 className="mb-3 text-xl font-extrabold">{t.progress.title}</h2>
+        <div className="mb-4">
+          <CertificateList
+            t={t}
+            locale={locale}
+            items={await prisma.certificate.findMany({ where: { userId: student.id }, orderBy: { issuedAt: "desc" }, select: certificateSelect })}
+            href={(c) => `/c/${c.code}`}
+          />
+        </div>
         <StudentReport t={t} locale={locale} report={await getStudentReport(student.id)} />
       </section>
     </>

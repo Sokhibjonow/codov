@@ -3,7 +3,7 @@
 // a new field, cookie, service or AI provider means a new line here and a new UPDATED date.
 import type { Locale } from "@/i18n/config";
 import { CONTACTS, SITE_URL } from "./site";
-const UPDATED = { uz: "2026-yil 2-noyabr", ru: "2 ноября 2026 г." };
+const UPDATED = { uz: "2026-yil 10-noyabr", ru: "10 ноября 2026 г." };
 
 export type PolicyBlock = { title: string; text?: string[]; list?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Policy = { title: string; updated: string; intro: string; blocks: PolicyBlock[] };
@@ -25,6 +25,7 @@ const uz: Policy = {
         "Ro‘yxatdan o‘tishda: ism, familiya (ixtiyoriy), telefon raqami, tanlangan kurs va parol. Parol ochiq holda saqlanmaydi — faqat qaytarib bo‘lmaydigan xesh ko‘rinishida.",
         "O‘qish jarayonida: darslar bo‘yicha natijalar, topshiriqlar kodi va qoralamalari, baholar va o‘qituvchi izohlari, davomat, guruh chatidagi xabarlar, bildirishnomalar, til va ko‘rinish sozlamalari, oxirgi kirish vaqti.",
         "Ota-ona akkaunti: qaysi farzand bilan bog‘langani — farzandning natijalarini ko‘rsatish uchun.",
+        "Sertifikat: kursni tamomlaganingizda ism-familiyangiz, kurs nomi, darslar soni va sana bilan avtomatik beriladi. Sertifikat raqami bilan havolani olgan har kim uning haqiqiyligini ko‘ra oladi; havolani kimga berishni o‘zingiz hal qilasiz. Bu sahifalar qidiruv tizimlarida ko‘rsatilmaydi.",
         "Telegram-botda: Telegram ID, username va ism (Telegram o‘zi beradigan), qaysi video yoki havola orqali kelganingiz, botga necha marta kirganingiz va sovg‘a yuborilgani. Kanalga obunani faqat «obuna bo‘lgan / bo‘lmagan» ko‘rinishida tekshiramiz.",
         "Texnik ma’lumotlar: IP-manzil — ro‘yxatdan o‘tishda ko‘p urinishlardan himoya uchun bir necha daqiqa server xotirasida turadi, bazaga yozilmaydi; hosting provayderi esa xavfsizlik uchun so‘rovlar jurnalini qisqa muddat saqlaydi.",
       ],
@@ -142,6 +143,7 @@ const ru: Policy = {
         "При регистрации: имя, фамилия (необязательно), номер телефона, выбранный курс и пароль. Пароль не хранится в открытом виде — только как необратимый хеш.",
         "Во время учёбы: прогресс по урокам, код заданий и черновики, оценки и комментарии преподавателя, посещаемость, сообщения в чате группы, уведомления, настройки языка и оформления, время последнего входа.",
         "Аккаунт родителя: с каким ребёнком он связан — чтобы показывать результаты ребёнка.",
+        "Сертификат: выдаётся автоматически по окончании курса — с вашими именем и фамилией, названием курса, числом уроков и датой. Любой, у кого есть ссылка с номером сертификата, может проверить, что он настоящий; кому дать ссылку, решаете вы. Эти страницы не показываются в поисковиках.",
         "В Telegram-боте: Telegram ID, username и имя (их передаёт сам Telegram), по какому видео или ссылке вы пришли, сколько раз открывали бота и был ли отправлен подарок. Подписку на канал проверяем только как «подписан / не подписан».",
         "Технические данные: IP-адрес — при регистрации несколько минут хранится в памяти сервера для защиты от массовых попыток и не записывается в базу; хостинг-провайдер недолго хранит журнал запросов для безопасности.",
       ],
