@@ -38,7 +38,21 @@ function storageItems(data: unknown): StorageItems | null {
   return Object.fromEntries(entries);
 }
 
-export function PreviewPane({ code, t, className = "" }: { code: CodeFiles; t: Dictionary; className?: string }) {
+export function PreviewPane({
+  code,
+  t,
+  className = "",
+  onRun,
+  onConsole,
+}: {
+  code: CodeFiles;
+  t: Dictionary;
+  className?: string;
+  /** The page ran again (its console starts empty) */
+  onRun?: () => void;
+  /** A line in the page console */
+  onConsole?: (level: PreviewMessage["level"], text: string) => void;
+}) {
   const [autoRun, setAutoRun] = useState(true);
   // Starts empty: an iframe rendered on the server would run before our message listener exists
   const [doc, setDoc] = useState<string | null>(null);
@@ -51,6 +65,10 @@ export function PreviewPane({ code, t, className = "" }: { code: CodeFiles; t: D
   const nextLogId = useRef(0);
   // What the page saved in localStorage survives re-runs, like a page reload in a real browser
   const storageRef = useRef<StorageItems>({});
+  const listeners = useRef({ onRun, onConsole });
+  useEffect(() => {
+    listeners.current = { onRun, onConsole };
+  }, [onRun, onConsole]);
 
   const run = useCallback(
     (force: boolean) => {
@@ -58,6 +76,7 @@ export function PreviewPane({ code, t, className = "" }: { code: CodeFiles; t: D
       if (!force && next === docRef.current) return;
       docRef.current = next;
       setLogs([]);
+      listeners.current.onRun?.();
       setDoc(next);
       setRunId((n) => n + 1);
     },
@@ -78,6 +97,7 @@ export function PreviewPane({ code, t, className = "" }: { code: CodeFiles; t: D
       if (items) storageRef.current = items;
       if (!isPreviewMessage(event.data)) return;
       const { level, args } = event.data;
+      listeners.current.onConsole?.(level, args.join(" "));
       setLogs((prev) => [...prev.slice(-(MAX_LOGS - 1)), { id: nextLogId.current++, level, text: args.join(" ") }]);
     };
     window.addEventListener("message", onMessage);

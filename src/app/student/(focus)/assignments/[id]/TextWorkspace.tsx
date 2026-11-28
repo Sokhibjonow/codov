@@ -4,11 +4,13 @@ import { AlertCircle, ArrowDown, ArrowLeft, CalendarClock, Loader2, PenLine, Rot
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { AiFeedback, SaveIndicator, SubmissionBanner, type SaveStatus, type WorkspaceSubmission } from "./Workspace";
 
 type TextWorkspaceProps = {
   t: Dictionary;
+  assignmentId: string;
   title: string;
   lessonTitle: string;
   backHref: string;
@@ -28,6 +30,7 @@ const AUTOSAVE_DELAY = 1500;
 /** A TEXT task (AI course): the task on top, the written answer below, autosaved like code. */
 export function TextWorkspace({
   t,
+  assignmentId,
   title,
   lessonTitle,
   backHref,
@@ -49,6 +52,17 @@ export function TextWorkspace({
   const ta = t.textAnswer;
 
   const locked = submission !== null && submission.status !== "RETURNED";
+
+  // The helper sends the draft along with questions asked on this page
+  const answerRef = useRef(answer);
+  useEffect(() => {
+    setLiveTask({ assignmentId, kind: "TEXT", locked: false, answer: answerRef.current, testCount: 0, failing: null, consoleErrors: [], openedAt: Date.now(), lastEditAt: 0 });
+    return () => setLiveTask(null);
+  }, [assignmentId]);
+  useEffect(() => {
+    answerRef.current = answer;
+    updateLiveTask(assignmentId, { answer, locked });
+  }, [assignmentId, answer, locked]);
 
   // Autosave a moment after the student stops typing
   useEffect(() => {

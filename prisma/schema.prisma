@@ -54,6 +54,7 @@ model User {
   messages            Message[]
   notifications       Notification[]
   certificates        Certificate[]
+  assistantMessages   AssistantMessage[]
 
   @@index([role])
 }
@@ -539,4 +540,34 @@ model Certificate {
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
+}
+
+enum AssistantRole {
+  STUDENT
+  ASSISTANT
+}
+
+enum AssistantKind {
+  /** A question the student asked and the answer to it */
+  CHAT
+  /** A tip the helper gave on its own while the student worked on a task */
+  NUDGE
+}
+
+/** The student helper ("codov yordamchi"): questions, answers and unasked tips, also used for the daily limits. */
+model AssistantMessage {
+  id        String        @id @default(cuid())
+  userId    String
+  role      AssistantRole
+  kind      AssistantKind @default(CHAT)
+  text      String        @db.Text
+  /** Lessons the answer points to (links under the message) */
+  lessonIds String[]      @default([])
+  /** The page it was asked on, e.g. /student/assignments/<id> */
+  page      String        @default("")
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

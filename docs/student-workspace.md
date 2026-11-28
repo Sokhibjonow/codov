@@ -115,3 +115,16 @@ task of a course (`src/lib/certificates.ts`).
 - `/c/<code>` is the public check page: anyone with the link sees that the certificate is real. It is `noindex` and
   disallowed in robots.txt; the privacy policy mentions it.
 - A course's later tasks don't affect an issued certificate.
+
+## Student helper (codov yordamchi)
+
+A round button in the bottom-left corner of every student page opens a chat with the AI helper (Gemini).
+
+- **Chat.** It answers questions about the course material only and declines anything else. It gives hints, not ready solutions. It can link up to two of the student's open lessons under an answer. On a task page the question goes along with the current code (or written answer), the failing autotests and the console errors. Each student can ask 40 questions a day. Questions and answers are stored in `AssistantMessage`, which drives the history and the limit.
+- **Unasked tips.** While a student works on a code task, `useCoach` (in `src/components/assistant`) watches the work through `live-task.ts`. The workspace re-runs the autotests on its own 10 s after the student stops typing. The helper sends a tip when:
+  - an error stays in the console for more than a minute while the student pauses;
+  - the same autotests keep failing for 4 minutes while the student keeps editing;
+  - the task takes over 12 minutes (once per task).
+
+  It praises the student once, when every autotest passes after some had failed. Limits: at most 4 tips per task, 4 minutes apart on one task and 2 minutes apart overall (praise skips the gap), and 15 tips a day. Students can turn tips off in the helper window; the choice is kept in localStorage. A tip is dropped when the model writes it in a language other than the interface's.
+- **Code:** `src/lib/ai/assistant.ts` (context, prompts, limits), `src/app/api/assistant` (`GET` history, `POST` question, `POST nudge`). The helper is hidden when `GEMINI_API_KEY` is not set.

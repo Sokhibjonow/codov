@@ -92,6 +92,7 @@ export default async function AssignmentWorkspacePage({ params }: Props) {
 
   const common = {
     t,
+    assignmentId: assignment.id,
     title: pick(locale, assignment.titleUz, assignment.titleRu),
     lessonTitle: pick(locale, assignment.lesson.titleUz, assignment.lesson.titleRu),
     backHref: "/student/assignments",

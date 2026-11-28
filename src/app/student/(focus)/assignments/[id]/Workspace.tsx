@@ -13,6 +13,7 @@ import { format } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import type { ReplaySegment } from "@/lib/integrity";
 import type { CodeFiles } from "@/lib/preview";
+import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
 import { useIntegrityRecorder } from "./useIntegrityRecorder";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "error";
@@ -27,6 +28,7 @@ export type WorkspaceSubmission = {
 
 type WorkspaceProps = {
   t: Dictionary;
+  assignmentId: string;
   title: string;
   lessonTitle: string;
   backHref: string;
@@ -46,6 +48,8 @@ type WorkspaceProps = {
 };
 
 const AUTOSAVE_DELAY = 1500;
+/** After the student stops typing, the autotests run quietly so the helper knows how the work goes */
+const QUIET_CHECK_DELAY = 10_000;
 
 /**
  * The task (with the full-size result the student has to build) on top,
@@ -53,6 +57,7 @@ const AUTOSAVE_DELAY = 1500;
  */
 export function Workspace({
   t,
+  assignmentId,
   title,
   lessonTitle,
   backHref,
@@ -79,6 +84,47 @@ export function Workspace({
   const recorder = useIntegrityRecorder(initialCode);
 
   const locked = submission !== null && submission.status !== "RETURNED";
+
+  // The helper (bottom-left button) sees the work: it sends it along with questions and watches it for tips
+  const codeRef = useRef(code);
+  const lockedRef = useRef(locked);
+  useEffect(() => {
+    setLiveTask({
+      assignmentId,
+      kind: "CODE",
+      locked: lockedRef.current,
+      code: codeRef.current,
+      testCount: tests.length,
+      failing: null,
+      consoleErrors: [],
+      openedAt: Date.now(),
+      lastEditAt: 0,
+    });
+    return () => setLiveTask(null);
+  }, [assignmentId, tests.length]);
+  useEffect(() => {
+    lockedRef.current = locked;
+    updateLiveTask(assignmentId, { locked });
+  }, [assignmentId, locked]);
+  useEffect(() => {
+    codeRef.current = code;
+    updateLiveTask(assignmentId, { code });
+  }, [assignmentId, code]);
+  useEffect(() => {
+    if (testResults) updateLiveTask(assignmentId, { failing: testResults.filter((r) => !r.passed).map((r) => r.id) });
+  }, [assignmentId, testResults]);
+
+  const quietlyChecked = useRef<string | null>(null);
+  useEffect(() => {
+    const snapshot = JSON.stringify(code);
+    if (locked || tests.length === 0 || snapshot === quietlyChecked.current) return;
+    const timer = setTimeout(async () => {
+      quietlyChecked.current = snapshot;
+      const results = await runAutotests(code, tests);
+      updateLiveTask(assignmentId, { failing: results.filter((r) => !r.passed).map((r) => r.id) });
+    }, QUIET_CHECK_DELAY);
+    return () => clearTimeout(timer);
+  }, [assignmentId, code, locked, tests, runAutotests]);
 
   // Autosave a moment after the student stops typing
   useEffect(() => {
@@ -109,7 +155,10 @@ export function Workspace({
   const updateFile = (file: keyof CodeFiles, value: string) => {
     if (locked) return;
     setCode((prev) => (prev[file] === value ? prev : { ...prev, [file]: value }));
-    if (value !== code[file]) setSaveStatus("unsaved");
+    if (value !== code[file]) {
+      setSaveStatus("unsaved");
+      updateLiveTask(assignmentId, { lastEditAt: Date.now() });
+    }
   };
 
   const reset = () => {
@@ -253,7 +302,16 @@ export function Workspace({
             <CodeTabsEditor code={code} onChange={updateFile} readOnly={locked} onEdit={recorder.record} className="min-h-0 flex-1" />
           </div>
           <div className="flex h-[70vh] min-h-0 min-w-0 flex-col lg:h-auto">
-            <PreviewPane code={code} t={t} className="min-h-0 flex-1" />
+            <PreviewPane
+              code={code}
+              t={t}
+              className="min-h-0 flex-1"
+              onRun={() => updateLiveTask(assignmentId, { consoleErrors: [] })}
+              onConsole={(level, text) => {
+                if (level === "error")
+                  updateLiveTask(assignmentId, (task) => ({ consoleErrors: [...task.consoleErrors.filter((e) => e !== text), text].slice(-5) }));
+              }}
+            />
           </div>
         </div>
       </section>

@@ -1,8 +1,10 @@
 import { BookOpen, ClipboardList, LayoutDashboard, MessageCircle, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
+import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { AppShell } from "@/components/shell/AppShell";
 import type { NavItem } from "@/components/shell/NavLinks";
 import { getDictionary } from "@/i18n/server";
+import { geminiConfigured } from "@/lib/ai/gemini";
 import { requireUser } from "@/lib/auth";
 
 export default async function StudentLayout({ children }: { children: ReactNode }) {
@@ -20,6 +22,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   return (
     <AppShell user={user} nav={nav}>
       {children}
+      {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} withSidebar />}
     </AppShell>
   );
 }
