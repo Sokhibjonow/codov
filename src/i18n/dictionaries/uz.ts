@@ -993,6 +993,10 @@ export const uz: Dictionary = {
     validText: "codov platformasi tomonidan berilgan",
     notFound: "Bunday raqamli sertifikat topilmadi",
     platform: "codov — o‘quv platformasi",
+    topics: "O‘rganilgan mavzular",
+    teacher: "O‘qituvchi",
+    scan: "Haqiqiyligini tekshirish uchun QR-kodni skanerlang",
+    seal: "CODOV · O‘QUV PLATFORMASI · CODOV.UZ ·",
   },
   assistant: {
     name: "Codic",
