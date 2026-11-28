@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2, Loader2, PartyPopper, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useEffect, type CSSProperties } from "react";
+import { CodicMascot } from "./CodicMascot";
 
 /** A celebration on the page (not in the chat): big when every check passed, small for a step forward. */
 export type Cheer = { id: number; size: "big" | "small"; title: string; text: string; pending?: boolean };
@@ -39,7 +40,7 @@ export function Celebration({ cheer, name, closeLabel, onClose }: { cheer: Cheer
           key={cheer.id}
           className="codic-pop pointer-events-auto flex max-w-full items-center gap-2 rounded-full border border-success/40 bg-surface py-2 pl-3 pr-4 text-sm font-bold shadow-lg"
         >
-          <CheckCircle2 size={18} className="shrink-0 text-success" />
+          <CodicMascot size={24} mood="happy" className="shrink-0" />
           <span className="min-w-0">{cheer.text}</span>
           <span className="shrink-0 text-xs font-semibold text-muted">· {name}</span>
         </div>
@@ -70,9 +71,7 @@ export function Celebration({ cheer, name, closeLabel, onClose }: { cheer: Cheer
           ))}
         </div>
         <div className="relative flex items-start gap-3">
-          <span className="codic-bounce grid size-12 shrink-0 place-items-center rounded-full bg-primary text-white">
-            <PartyPopper size={24} />
-          </span>
+          <CodicMascot size={60} mood="happy" className="codic-bounce shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-lg font-extrabold leading-tight">{cheer.title}</p>
             <p className="mt-1.5 text-sm leading-relaxed">{cheer.text}</p>

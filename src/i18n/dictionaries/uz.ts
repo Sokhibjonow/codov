@@ -1015,7 +1015,7 @@ export const uz: Dictionary = {
     praise: {
       allPassed: "Barcha tekshiruvlardan o‘tding!",
       submitHint: "Zo‘r ish! Uni o‘qituvchiga topshirishni unutma — tugma yuqorida o‘ngda.",
-      progress: ["Olg‘a siljish bor: {total} tadan {passed} ta tekshiruv o‘tdi!", "Yana bitta tekshiruv o‘tdi — {total} tadan {passed} ta.", "Shunday davom et: {total} tadan {passed} ta tayyor!"],
+      progress: ["Olg‘a siljish bor: {total} tadan {passed} ta tekshiruv o‘tdi!", "O‘tgan tekshiruvlar: {total} tadan {passed} ta. Zo‘r!", "Shunday davom et: {total} tadan {passed} ta tayyor!"],
       errorFixed: ["Xato tuzatildi, konsol toza. Barakalla!", "Konsolda xato yo‘q. Yaxshi ish!"],
     },
     regression:

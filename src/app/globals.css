@@ -283,3 +283,23 @@ body {
     transform: translateY(-6px) rotate(-8deg);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .codic-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: codic-blink 5s infinite;
+  }
+  .codic-float:hover {
+    animation: codic-bounce 0.9s ease-in-out;
+  }
+}
+@keyframes codic-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}

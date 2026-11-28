@@ -7,10 +7,10 @@ import {
   Inbox,
   LayoutDashboard,
   MessageCircle,
-  Sparkles,
   UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { CodicMascot } from "@/components/assistant/CodicMascot";
 import { AppShell } from "@/components/shell/AppShell";
 import type { NavItem } from "@/components/shell/NavLinks";
 import { getDictionary } from "@/i18n/server";
@@ -29,7 +29,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/submissions", label: t.nav.submissions, icon: <ClipboardCheck size={18} /> },
     { href: "/admin/leads", label: t.nav.leads, icon: <Inbox size={18} /> },
     { href: "/admin/stats", label: t.nav.stats, icon: <BarChart3 size={18} /> },
-    { href: "/admin/codic", label: t.nav.codic, icon: <Sparkles size={18} /> },
+    { href: "/admin/codic", label: t.nav.codic, icon: <CodicMascot size={20} /> },
     { href: "/admin/chat", label: t.nav.chat, icon: <MessageCircle size={18} /> },
   ];
 

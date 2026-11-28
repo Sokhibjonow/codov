@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Loader2, Send, Sparkles, X } from "lucide-react";
+import { BookOpen, Loader2, Send, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 import { format } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { Celebration, type Cheer } from "./Celebration";
+import { CodicMascot } from "./CodicMascot";
 import { getLiveTask, liveWorkPayload, useLiveTaskValue } from "./live-task";
 import { useCoach, type CoachEvent } from "./useCoach";
 
@@ -259,10 +260,10 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-20 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary/30 bg-surface p-4 shadow-xl ${side}`}
+          className={`fixed bottom-24 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary/30 bg-surface p-4 shadow-xl ${side}`}
         >
           <div className="mb-1.5 flex items-center gap-2">
-            <Sparkles size={16} className="shrink-0 text-primary" />
+            <CodicMascot size={26} className="shrink-0" />
             <p className="flex-1 text-xs font-extrabold uppercase tracking-wide text-primary">
               {t.tipLabel}
             </p>
@@ -287,12 +288,10 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         <section
           role="dialog"
           aria-label={t.name}
-          className={`fixed bottom-20 z-50 flex h-[min(36rem,calc(100dvh-6.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ${side}`}
+          className={`fixed bottom-24 z-50 flex h-[min(36rem,calc(100dvh-7.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ${side}`}
         >
           <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-white">
-              <Sparkles size={16} />
-            </span>
+            <CodicMascot size={38} className="shrink-0" />
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-extrabold leading-tight">{t.name}</h2>
               {left !== null && <p className="text-xs text-muted">{format(t.left, { count: left })}</p>}
@@ -342,7 +341,7 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
                   <div key={message.id} className="mr-6 rounded-2xl rounded-tl-sm bg-background px-3.5 py-2.5">
                     {message.kind === "NUDGE" && (
                       <p className="mb-1 flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wide text-primary">
-                        <Sparkles size={12} />
+                        <CodicMascot size={16} />
                         {t.tipLabel}
                       </p>
                     )}
@@ -398,10 +397,15 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         aria-label={open ? t.close : t.open}
         aria-expanded={open}
         title={t.name}
-        className={`fixed bottom-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-white shadow-lg transition hover:scale-105 hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${side}`}
+        className={`codic-float fixed bottom-3 z-40 rounded-2xl drop-shadow-[0_6px_14px_rgba(20,27,45,0.35)] transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${side}`}
       >
-        {open ? <X size={24} /> : <Sparkles size={24} />}
-        {bubble && !open && <span className="absolute right-0.5 top-0.5 size-3.5 rounded-full border-2 border-surface bg-accent" />}
+        <CodicMascot size={64} />
+        {open && (
+          <span className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full border-2 border-surface bg-foreground text-background">
+            <X size={14} strokeWidth={3} />
+          </span>
+        )}
+        {bubble && !open && <span className="absolute -right-0.5 top-1 size-4 rounded-full border-2 border-surface bg-accent" />}
       </button>
     </div>
   );
