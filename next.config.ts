@@ -5,8 +5,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   // Opening the dev server from a phone on the local network or through a Cloudflare tunnel
   allowedDevOrigins: ["127.0.0.1", "192.168.0.19", "*.trycloudflare.com"],
-  // The bottom-left corner belongs to the student helper button (dev only)
-  devIndicators: { position: "bottom-right" },
   experimental: {
     serverActions: {
       // Student import files go through a server action (default limit is 1 MB).

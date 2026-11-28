@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NUDGE_DAILY_LIMIT, usedToday, writeNudge } from "@/lib/ai/assistant";
+import { NUDGE_DAILY_LIMIT, NUDGES_PER_TASK, parsePage, usedToday, writeNudge } from "@/lib/ai/assistant";
 import { geminiConfigured } from "@/lib/ai/gemini";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -11,6 +11,8 @@ export const maxDuration = 60;
 
 /** The shortest pause between two unasked tips, whatever the page asks for */
 const MIN_GAP_MS = 2 * 60_000;
+/** Praise for one task: once, and once more if the student comes back and passes again later */
+const PRAISE_PER_TASK = 2;
 
 const nudgeSchema = z.object({
   signal: z.enum(["stuck", "error", "slow", "passed"]),
@@ -27,17 +29,25 @@ export async function POST(request: Request) {
   const body = nudgeSchema.safeParse(await request.json().catch(() => null));
   if (!body.success || !body.data.live) return json({ error: "invalid" }, 400);
 
-  if ((await usedToday(user.id, "NUDGE")) >= NUDGE_DAILY_LIMIT) return json({ nudge: null });
-  const last = await prisma.assistantMessage.findFirst({
-    where: { userId: user.id, kind: "NUDGE" },
-    orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
-  });
-  // Praise for passing every check may follow a tip right away
-  if (body.data.signal !== "passed" && last && Date.now() - last.createdAt.getTime() < MIN_GAP_MS) return json({ nudge: null });
+  const { assignmentId } = parsePage(body.data.page);
+  if (!assignmentId) return json({ error: "invalid" }, 400);
+  const page = `/student/assignments/${assignmentId}`;
+
+  if (body.data.signal === "passed") {
+    const praised = await prisma.assistantMessage.count({ where: { userId: user.id, kind: "PRAISE", page } });
+    if (praised >= PRAISE_PER_TASK) return json({ nudge: null });
+  } else {
+    const [today, onTask, last] = await Promise.all([
+      usedToday(user.id, "NUDGE"),
+      prisma.assistantMessage.count({ where: { userId: user.id, kind: "NUDGE", page } }),
+      prisma.assistantMessage.findFirst({ where: { userId: user.id, kind: "NUDGE" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+    ]);
+    if (today >= NUDGE_DAILY_LIMIT || onTask >= NUDGES_PER_TASK) return json({ nudge: null });
+    if (last && Date.now() - last.createdAt.getTime() < MIN_GAP_MS) return json({ nudge: null });
+  }
 
   try {
-    const nudge = await writeNudge({ userId: user.id, locale: await getLocale(), page: body.data.page, signal: body.data.signal, live: body.data.live });
+    const nudge = await writeNudge({ userId: user.id, locale: await getLocale(), page, signal: body.data.signal, live: body.data.live });
     return json({ nudge });
   } catch (error) {
     console.error("assistant nudge failed", error);

@@ -11,6 +11,10 @@ export const liveSchema = z
     failing: z.array(z.string().max(64)).max(40).nullable().optional(),
     consoleErrors: z.array(z.string().max(500)).max(5).optional(),
     minutesOnTask: z.number().min(0).max(24 * 60).optional(),
+    progress: z
+      .object({ passed: z.number().int().min(0).max(100), total: z.number().int().min(0).max(100), best: z.number().int().min(0).max(100), minutesSinceBest: z.number().min(0).max(24 * 60) })
+      .nullable()
+      .optional(),
   })
   .nullable()
   .optional()

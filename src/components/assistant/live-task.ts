@@ -60,8 +60,11 @@ export function useLiveTaskValue<T extends string | number | boolean | null>(pic
   );
 }
 
+/** Checks passing now, the most passed so far, and minutes since that best (kept by the coach) */
+export type LiveProgress = { passed: number; total: number; best: number; minutesSinceBest: number };
+
 /** The work to send with a question or a tip request. */
-export function liveWorkPayload(task: LiveTask | null) {
+export function liveWorkPayload(task: LiveTask | null, progress: LiveProgress | null = null) {
   if (!task) return null;
   return {
     code: task.kind === "CODE" ? task.code : undefined,
@@ -69,5 +72,6 @@ export function liveWorkPayload(task: LiveTask | null) {
     failing: task.failing,
     consoleErrors: task.consoleErrors.slice(-5),
     minutesOnTask: (Date.now() - task.openedAt) / 60_000,
+    progress,
   };
 }

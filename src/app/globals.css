@@ -241,3 +241,45 @@ body {
     opacity: 0;
   }
 }
+
+/* Codic, the student helper: celebrations when checks pass (see components/assistant/Celebration) */
+@media (prefers-reduced-motion: no-preference) {
+  .codic-pop {
+    animation: codic-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .codic-confetti {
+    animation: codic-confetti 1.5s cubic-bezier(0.15, 0.7, 0.35, 1) both;
+  }
+  .codic-bounce {
+    animation: codic-bounce 0.9s ease-in-out 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .codic-confetti {
+    display: none;
+  }
+}
+@keyframes codic-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.94);
+  }
+}
+@keyframes codic-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+  }
+}
+@keyframes codic-bounce {
+  50% {
+    transform: translateY(-6px) rotate(-8deg);
+  }
+}

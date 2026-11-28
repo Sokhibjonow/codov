@@ -20,7 +20,8 @@ export async function GET() {
 
   const messages = (
     await prisma.assistantMessage.findMany({
-      where: { userId: user.id },
+      // Praise is shown on the page, not in the chat
+      where: { userId: user.id, kind: { in: ["CHAT", "NUDGE"] } },
       orderBy: { createdAt: "desc" },
       take: HISTORY,
       select: { id: true, role: true, kind: true, text: true, lessonIds: true, createdAt: true },

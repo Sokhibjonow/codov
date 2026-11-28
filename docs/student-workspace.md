@@ -116,15 +116,30 @@ task of a course (`src/lib/certificates.ts`).
   disallowed in robots.txt; the privacy policy mentions it.
 - A course's later tasks don't affect an issued certificate.
 
-## Student helper (codov yordamchi)
+## Codic, the student helper
 
-A round button in the bottom-left corner of every student page opens a chat with the AI helper (Gemini).
+A round button in the bottom-right corner of every student page opens a chat with Codic, the AI helper (Gemini).
 
-- **Chat.** It answers questions about the course material only and declines anything else. It gives hints, not ready solutions. It can link up to two of the student's open lessons under an answer. On a task page the question goes along with the current code (or written answer), the failing autotests and the console errors. Each student can ask 40 questions a day. Questions and answers are stored in `AssistantMessage`, which drives the history and the limit.
-- **Unasked tips.** While a student works on a code task, `useCoach` (in `src/components/assistant`) watches the work through `live-task.ts`. The workspace re-runs the autotests on its own 10 s after the student stops typing. The helper sends a tip when:
-  - an error stays in the console for more than a minute while the student pauses;
-  - the same autotests keep failing for 4 minutes while the student keeps editing;
-  - the task takes over 12 minutes (once per task).
+- **Chat.** Codic answers questions about the course material only and declines anything else. It gives hints, not ready solutions. It can link up to two of the student's open lessons under an answer. On a task page the question goes along with:
+  - the current code (or the written answer);
+  - the autotest results;
+  - the console errors.
 
-  It praises the student once, when every autotest passes after some had failed. Limits: at most 4 tips per task, 4 minutes apart on one task and 2 minutes apart overall (praise skips the gap), and 15 tips a day. Students can turn tips off in the helper window; the choice is kept in localStorage. A tip is dropped when the model writes it in a language other than the interface's.
-- **Code:** `src/lib/ai/assistant.ts` (context, prompts, limits), `src/app/api/assistant` (`GET` history, `POST` question, `POST nudge`). The helper is hidden when `GEMINI_API_KEY` is not set.
+  Each student can ask 15 questions a day.
+- **Watching a code task.** The workspace re-runs the autotests on its own 10 s after the student stops typing and passes the results, the code and the console errors to `useCoach` (in `src/components/assistant`, through `live-task.ts`).
+  - **Praise on the page, not in the chat** (`Celebration`):
+    - a small toast when one more check passes or when the student fixes a console error;
+    - a big card with confetti when every check passes, which Codic then fills with its own words about the work.
+  - **A warning without AI** when a change breaks checks that passed before. It suggests Ctrl+Z.
+  - **AI tips next to the button** when:
+    - an error stays in the console for over a minute while the student pauses;
+    - no new check has passed for 4 minutes while the student keeps editing;
+    - the task takes over 12 minutes.
+
+    At most 3 tips per task (the server enforces this), 3 minutes apart on one task and 2 minutes apart overall, and 15 a day. Students can turn tips off in the Codic window; praise stays on. A tip is dropped when the model writes it in a language other than the interface's.
+- **Teacher page** `/admin/codic` covers the last 7, 30 or 90 days:
+  - numbers: questions, students who asked, tips, tasks completed;
+  - "Where students get stuck": tasks and lessons ranked by questions and tips, with the reasons (checks failing, console error, slow);
+  - the latest questions with Codic's answers.
+- **Data:** everything is stored in `AssistantMessage` (kind `CHAT`, `NUDGE` or `PRAISE`, plus a `signal`).
+- **Code:** `src/lib/ai/assistant.ts` holds the context, prompts, limits and the `ASSISTANT_NAME` constant. `src/app/api/assistant` has `GET` for the history, `POST` for a question and `POST nudge` for a tip or praise. Codic is hidden when `GEMINI_API_KEY` is not set.

@@ -10,16 +10,21 @@ import { parseRules } from "../autotests";
 import type { CodeFiles } from "../preview";
 import { generateJson } from "./gemini";
 
-// "codov yordamchi": the student's helper. Answers questions about the course material (chat) and,
+// Codic: the student's helper. Answers questions about the course material (chat) and,
 // while a student works on a task, writes short tips on its own when they seem stuck (nudges).
 
 /** Student questions per day, and unasked tips per day */
-export const CHAT_DAILY_LIMIT = 40;
+export const CHAT_DAILY_LIMIT = 15;
 export const NUDGE_DAILY_LIMIT = 15;
+/** Unasked tips on one task, ever (praise is not counted) */
+export const NUDGES_PER_TASK = 3;
+/** The helper's name in the interface and in its own words */
+export const ASSISTANT_NAME = "Codic";
 const HISTORY_MESSAGES = 12;
 const MAX_LESSONS_LISTED = 80;
 
 const RULES = `ПРАВИЛА
+- Тебя зовут ${ASSISTANT_NAME}. Имя всегда пиши латиницей: ${ASSISTANT_NAME}. Если спросят, кто ты, — ИИ-помощник платформы codov; ты не человек и не учитель.
 - Говори только об учёбе: темы курсов, HTML, CSS, JavaScript, веб-разработка, работа с ИИ-инструментами, задания платформы, как учиться и не бросать. На другие темы (политика, религия, игры, отношения, здоровье, домашние задания по другим предметам и т. п.) вежливо откажи одной фразой и предложи вернуться к уроку.
 - Не решай задание за ученика: не пиши целиком готовый код или готовый текст ответа. Объясни идею, укажи место ошибки, задай наводящий вопрос, покажи маленький пример (до 6 строк) на другом материале.
 - Опирайся на материалы уроков. Если тема разобрана в открытом уроке, укажи его id в lesson_ids (только id из списка открытых уроков, не больше двух). Не придумывай уроки.
@@ -46,11 +51,11 @@ function inLanguage(locale: Locale, text: string) {
   return locale === "ru" ? cyrillic > latin : cyrillic === 0;
 }
 
-const CHAT_SYSTEM =`Ты — «codov yordamchi», доброжелательный помощник учеников на учебной платформе codov (курсы по HTML/CSS, JavaScript и работе с искусственным интеллектом). Ученики — подростки и взрослые новички. Ты отвечаешь на их вопросы в чате.
+const CHAT_SYSTEM = `Ты — ${ASSISTANT_NAME}, доброжелательный помощник учеников на учебной платформе codov (курсы по HTML/CSS, JavaScript и работе с искусственным интеллектом). Ученики — подростки и взрослые новички. Ты отвечаешь на их вопросы в чате.
 
 ${RULES}`;
 
-const NUDGE_SYSTEM = `Ты — «codov yordamchi», помощник ученика на учебной платформе codov. Ученик сейчас решает задание в редакторе кода. Он тебя ни о чём не спрашивал: платформа заметила сигнал (он долго не может пройти проверку, в консоли висит ошибка, задание идёт очень долго, или он только что прошёл все проверки) и просит тебя написать ОДНО короткое сообщение, которое всплывёт рядом с редактором.
+const NUDGE_SYSTEM = `Ты — ${ASSISTANT_NAME}, помощник ученика на учебной платформе codov. Ученик сейчас решает задание в редакторе кода. Он тебя ни о чём не спрашивал: платформа заметила сигнал (он долго не может пройти проверку, в консоли висит ошибка, задание идёт очень долго, или он только что прошёл все проверки) и просит тебя написать ОДНО короткое сообщение, которое всплывёт рядом с редактором.
 
 КАК ПИСАТЬ
 - 1–3 предложения, спокойно и по-доброму, как учитель, который заглянул через плечо. Обращайся на «ты».
@@ -156,6 +161,8 @@ export type LiveWork = {
   failing?: string[] | null;
   consoleErrors?: string[];
   minutesOnTask?: number;
+  /** Checks passing now, the most ever passed, and minutes since that best was reached */
+  progress?: { passed: number; total: number; best: number; minutesSinceBest: number } | null;
 };
 
 function describeContext(context: Context, live: LiveWork | null) {
@@ -186,6 +193,10 @@ function describeContext(context: Context, live: LiveWork | null) {
   if (live?.answer) parts.push(`ТЕКУЩИЙ ОТВЕТ УЧЕНИКА (черновик):\n${clip(live.answer, 5000)}`);
   if (live?.consoleErrors?.length) parts.push(`ОШИБКИ В КОНСОЛИ ПРЕВЬЮ:\n${live.consoleErrors.map((e) => `- ${clip(e, 300)}`).join("\n")}`);
   if (live?.minutesOnTask) parts.push(`Ученик работает над заданием около ${Math.round(live.minutesOnTask)} мин.`);
+  if (live?.progress)
+    parts.push(
+      `Автопроверки сейчас: пройдено ${live.progress.passed} из ${live.progress.total}; лучший результат ${live.progress.best}, достигнут ${Math.round(live.progress.minutesSinceBest)} мин. назад.`,
+    );
   return parts.join("\n\n");
 }
 
@@ -291,7 +302,7 @@ export async function writeNudge(options: { userId: string; locale: Locale; page
 
   const links = lessonLinks(context, parsed.lesson_ids);
   const saved = await prisma.assistantMessage.create({
-    data: { userId, role: "ASSISTANT", kind: "NUDGE", text: parsed.text.trim(), lessonIds: links.map((l) => l.id), page },
+    data: { userId, role: "ASSISTANT", kind: signal === "passed" ? "PRAISE" : "NUDGE", signal, text: parsed.text.trim(), lessonIds: links.map((l) => l.id), page },
     select: { id: true, createdAt: true },
   });
   return { id: saved.id, text: parsed.text.trim(), lessons: links, createdAt: saved.createdAt, signal };

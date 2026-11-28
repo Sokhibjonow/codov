@@ -8,11 +8,14 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { format } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
+import { Celebration, type Cheer } from "./Celebration";
 import { getLiveTask, liveWorkPayload, useLiveTaskValue } from "./live-task";
-import { useCoach, type Nudge } from "./useCoach";
+import { useCoach, type CoachEvent } from "./useCoach";
 
 type Labels = Dictionary["assistant"];
 type LessonLink = { id: string; title: string };
+/** A tip next to the button: from the helper, or the coach's own warning */
+type Bubble = { id: string; text: string; lessons: LessonLink[] };
 type Message = {
   id: string;
   role: "STUDENT" | "ASSISTANT";
@@ -84,10 +87,11 @@ function LessonLinks({ lessons, label }: { lessons: LessonLink[]; label: string 
 }
 
 /**
- * The student's helper: a round button in the bottom-left corner opens a chat about the course material.
- * On a task page it also watches the work and writes short tips on its own (see useCoach).
+ * Codic, the student's helper: a round button in the bottom-right corner opens a chat about the course material.
+ * On a task page it also watches the work (see useCoach): it celebrates progress on the page itself and
+ * writes short tips on its own next to the button.
  */
-export function AssistantWidget({ t, firstName, withSidebar }: { t: Labels; firstName: string; withSidebar: boolean }) {
+export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -98,7 +102,9 @@ export function AssistantWidget({ t, firstName, withSidebar }: { t: Labels; firs
   const [error, setError] = useState<string | null>(null);
   // Only read in effects and in the open panel, so the server-rendered markup is the same
   const [tipsOn, setTipsOn] = useState(readTipsOn);
-  const [bubble, setBubble] = useState<Nudge | null>(null);
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [cheer, setCheer] = useState<Cheer | null>(null);
+  const eventCount = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sentCount = useRef(0);
@@ -147,14 +153,39 @@ export function AssistantWidget({ t, firstName, withSidebar }: { t: Labels; firs
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const onNudge = useCallback(
-    (nudge: Nudge) => {
-      setMessages((prev) => (loaded ? [...prev, { id: nudge.id, role: "ASSISTANT", kind: "NUDGE", text: nudge.text, lessons: nudge.lessons }] : prev));
-      setBubble(nudge);
+  const closeCheer = useCallback(() => setCheer(null), []);
+  const onEvent = useCallback(
+    (event: CoachEvent) => {
+      const id = ++eventCount.current;
+      const pickFrom = (list: readonly string[]) => list[id % list.length];
+      switch (event.type) {
+        case "tip": {
+          const { nudge } = event;
+          setMessages((prev) => (loaded ? [...prev, { id: nudge.id, role: "ASSISTANT", kind: "NUDGE", text: nudge.text, lessons: nudge.lessons }] : prev));
+          setBubble({ id: nudge.id, text: nudge.text, lessons: nudge.lessons });
+          return;
+        }
+        case "regression":
+          if (tipsOn) setBubble({ id: `local-${id}`, text: format(t.regression, { before: event.before, now: event.now, total: event.total }), lessons: [] });
+          return;
+        case "allPassed":
+          setBubble(null);
+          setCheer({ id, size: "big", title: t.praise.allPassed, text: t.praise.submitHint, pending: true });
+          // The helper's own words about this work replace the general text when they arrive
+          void event.praise.then((text) => setCheer((c) => (c?.id === id ? { ...c, text: text ?? c.text, pending: false } : c)));
+          return;
+        case "progress":
+          // A warning that checks broke is out of date once they pass again
+          setBubble((b) => (b?.id.startsWith("local-") ? null : b));
+          setCheer({ id, size: "small", title: "", text: format(pickFrom(t.praise.progress), { passed: event.passed, total: event.total }) });
+          return;
+        case "errorFixed":
+          setCheer({ id, size: "small", title: "", text: pickFrom(t.praise.errorFixed) });
+      }
     },
-    [loaded],
+    [loaded, tipsOn, t],
   );
-  useCoach({ assignmentId: tipsOn ? onTaskPage : null, pathname, onNudge });
+  useCoach({ assignmentId: onTaskPage, tipsOn, pathname, onEvent });
 
   const openChat = () => {
     setBubble(null);
@@ -218,10 +249,12 @@ export function AssistantWidget({ t, firstName, withSidebar }: { t: Labels; firs
     }
   };
 
-  const side = withSidebar ? "left-4 md:left-[17rem]" : "left-4";
+  const side = "right-4";
 
   return (
     <div className="print:hidden">
+      {cheer && <Celebration cheer={cheer} name={t.name} closeLabel={t.dismiss} onClose={closeCheer} />}
+
       {bubble && !open && (
         <div
           role="status"
@@ -231,7 +264,7 @@ export function AssistantWidget({ t, firstName, withSidebar }: { t: Labels; firs
           <div className="mb-1.5 flex items-center gap-2">
             <Sparkles size={16} className="shrink-0 text-primary" />
             <p className="flex-1 text-xs font-extrabold uppercase tracking-wide text-primary">
-              {bubble.signal === "passed" ? t.praiseLabel : t.tipLabel}
+              {t.tipLabel}
             </p>
             <button type="button" onClick={() => setBubble(null)} className="btn btn-ghost -m-1 p-1" aria-label={t.dismiss} title={t.dismiss}>
               <X size={16} />

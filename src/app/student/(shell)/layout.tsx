@@ -22,7 +22,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   return (
     <AppShell user={user} nav={nav}>
       {children}
-      {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} withSidebar />}
+      {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} />}
     </AppShell>
   );
 }

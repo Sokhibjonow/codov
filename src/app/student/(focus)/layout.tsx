@@ -11,7 +11,7 @@ export default async function StudentFocusLayout({ children }: { children: React
   return (
     <>
       {children}
-      {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} withSidebar={false} />}
+      {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} />}
     </>
   );
 }

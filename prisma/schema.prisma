@@ -552,9 +552,11 @@ enum AssistantKind {
   CHAT
   /** A tip the helper gave on its own while the student worked on a task */
   NUDGE
+  /** Praise shown when every check of a task passed (not part of the chat) */
+  PRAISE
 }
 
-/** The student helper ("codov yordamchi"): questions, answers and unasked tips, also used for the daily limits. */
+/** The student helper Codic: questions, answers, unasked tips and praise; also the daily limits and the teacher page. */
 model AssistantMessage {
   id        String        @id @default(cuid())
   userId    String
@@ -563,6 +565,8 @@ model AssistantMessage {
   text      String        @db.Text
   /** Lessons the answer points to (links under the message) */
   lessonIds String[]      @default([])
+  /** Why a tip was given: stuck, error, slow or passed (empty for chat messages) */
+  signal    String        @default("")
   /** The page it was asked on, e.g. /student/assignments/<id> */
   page      String        @default("")
   createdAt DateTime      @default(now())
