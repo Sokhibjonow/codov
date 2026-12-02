@@ -11,8 +11,8 @@ import type { ThemeMode } from "@/lib/theme";
 import { FORM_ANCHOR, homePath, LandingShell } from "./LandingShell";
 import { LeadSection, reveal, SectionTitle, WorksAndReviews } from "./parts";
 import { ART_PANEL, DirectionArt } from "./DirectionArt";
-import { FloatingShapes } from "./fx/FloatingShapes";
 import { Circle, Quarter, Square } from "./fx/Shapes";
+import { HeroBackdrop } from "./HeroBackdrop";
 import { TrackedLink } from "./TrackedLink";
 
 const HOW_ICONS = [<PlayCircle key="live" size={24} />, <Clock key="rec" size={24} />, <UserCheck key="check" size={24} />, <CodicMascot key="codic" size={28} />];
@@ -57,29 +57,29 @@ export function DirectionPage({ direction: d, t, locale, theme }: { direction: D
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured) }} />
 
       {/* First screen: for whom, what comes out in the end, sign up — and the direction's own little scene */}
-      <section data-motion className="relative overflow-hidden bg-navy text-white">
-        <FloatingShapes variant="page" />
+      <section data-motion className="hero relative overflow-hidden">
+        <HeroBackdrop />
         <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-4 pb-12 pt-6 md:px-6 md:py-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
-            <Link href={`${homePath(locale)}#directions`} className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-white/75 hover:text-white">
+            <Link href={`${homePath(locale)}#directions`} className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-foreground/70 hover:text-foreground">
               <ArrowLeft size={16} />
               {dl.all}
             </Link>
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-3 text-sm font-extrabold text-navy">
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground py-1 pl-1.5 pr-3 text-sm font-extrabold text-background">
               <Quarter size={18} color="#D9502A" />
               {l.directions.free}
             </p>
             <h1 className="mt-4 text-[2.3rem] font-extrabold leading-none tracking-tight md:text-7xl">{d.name}</h1>
-            <p className="mt-3 text-balance text-xl font-bold text-[#F5957A] md:text-2xl">{d.subtitle[locale]}</p>
-            <p className="mt-4 max-w-2xl text-base text-white/85 md:text-lg">{d.audience[locale]}</p>
-            <p className="mt-2 max-w-2xl text-base text-white/85 md:text-lg">{d.outcome[locale]}</p>
+            <p className="mt-3 text-balance text-xl font-bold text-primary md:text-2xl">{d.subtitle[locale]}</p>
+            <p className="mt-4 max-w-2xl text-base text-foreground/80 md:text-lg">{d.audience[locale]}</p>
+            <p className="mt-2 max-w-2xl text-base text-foreground/80 md:text-lg">{d.outcome[locale]}</p>
             <dl className="mt-5 flex flex-wrap gap-3 text-base">
-              <div className="flex gap-1.5 rounded-xl bg-white/[0.08] px-3 py-2">
-                <dt className="text-white/70">{dl.age}:</dt>
+              <div className="flex gap-1.5 rounded-xl bg-foreground/[0.06] px-3 py-2">
+                <dt className="text-foreground/70">{dl.age}:</dt>
                 <dd className="font-bold">{d.age[locale]}</dd>
               </div>
-              <div className="flex gap-1.5 rounded-xl bg-white/[0.08] px-3 py-2">
-                <dt className="text-white/70">{dl.duration}:</dt>
+              <div className="flex gap-1.5 rounded-xl bg-foreground/[0.06] px-3 py-2">
+                <dt className="text-foreground/70">{dl.duration}:</dt>
                 <dd className="font-bold">{d.duration[locale]}</dd>
               </div>
             </dl>
@@ -88,10 +88,10 @@ export function DirectionPage({ direction: d, t, locale, theme }: { direction: D
                 {l.cta}
                 <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
               </TrackedLink>
-              <p className="mt-3 text-sm text-white/75">{l.hero.under}</p>
+              <p className="mt-3 text-sm text-foreground/70">{l.hero.under}</p>
             </div>
           </div>
-          <div className={`relative hidden aspect-[2/1] overflow-hidden rounded-[2rem] p-6 ring-1 ring-white/10 lg:block ${d.slug === "kids" ? "bg-[#232c45]" : ART_PANEL[d.slug]}`}>
+          <div className={`relative hidden aspect-[2/1] overflow-hidden rounded-[2rem] p-6 shadow-xl ring-1 ring-foreground/10 lg:block ${ART_PANEL[d.slug]}`}>
             <DirectionArt slug={d.slug} />
           </div>
         </div>

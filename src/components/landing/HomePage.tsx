@@ -12,6 +12,7 @@ import { ART_PANEL, DirectionArt } from "./DirectionArt";
 import { FloatingShapes } from "./fx/FloatingShapes";
 import { Circle, Quarter, Square } from "./fx/Shapes";
 import { Tilt } from "./fx/Tilt";
+import { HeroBackdrop } from "./HeroBackdrop";
 import { HeroBuild } from "./HeroBuild";
 import { PlatformShowcase } from "./PlatformShowcase";
 import { TrackedLink } from "./TrackedLink";
@@ -61,8 +62,8 @@ function Highlight({ text, word }: { text: string; word: string }) {
       {text.slice(0, at)}
       <span className="relative inline-block whitespace-nowrap">
         {word}
-        <svg className="scribble absolute -bottom-2 left-0 h-3 w-full" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M3 8 C 60 2, 120 11, 180 5 S 270 3, 297 7" fill="none" stroke="#F07A57" strokeWidth="5" strokeLinecap="round" />
+        <svg className="scribble absolute -bottom-2 left-0 h-3 w-full text-brand" viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M3 8 C 60 2, 120 11, 180 5 S 270 3, 297 7" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
         </svg>
       </span>
       {text.slice(at + word.length)}
@@ -91,11 +92,11 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(t, locale)) }} />
 
       {/* 1. First screen: the promise on the left, the product building itself on the right */}
-      <section data-motion className="relative overflow-hidden bg-navy text-white">
-        <FloatingShapes />
+      <section data-motion className="hero relative overflow-hidden">
+        <HeroBackdrop />
         <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-6 px-4 pb-8 pt-5 md:gap-10 md:px-6 md:py-14 lg:min-h-[calc(100svh-13rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:py-10">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-3 text-sm font-extrabold text-navy">
+            <p className="inline-flex items-center gap-2 rounded-full bg-foreground py-1 pl-1.5 pr-3 text-sm font-extrabold text-background">
               <Quarter size={18} color="#D9502A" />
               {l.hero.badge}
             </p>
@@ -106,7 +107,7 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
             >
               <Highlight text={l.hero.title} word={l.hero.highlight} />
             </h1>
-            <p className="mt-4 max-w-xl text-base text-white/85 md:text-lg">
+            <p className="mt-4 max-w-xl text-base text-foreground/80 md:text-lg">
               {l.hero.lead}
               {/* Phones get two lines at most here, so the demo below still peeks out */}
               <span className="hidden sm:inline"> {l.hero.text}</span>
@@ -116,9 +117,9 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
                 {l.cta}
                 <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
               </TrackedLink>
-              <p className="mt-3 text-sm text-white/75">{l.hero.under}</p>
+              <p className="mt-3 text-sm text-foreground/70">{l.hero.under}</p>
             </div>
-            <ul className="mt-5 grid gap-2 text-base text-white/90 md:mt-7 md:gap-2.5 sm:flex sm:flex-wrap sm:gap-x-6">
+            <ul className="mt-5 grid gap-2 text-base text-foreground/85 md:mt-7 md:gap-2.5 sm:flex sm:flex-wrap sm:gap-x-6">
               {l.hero.facts.map((fact, index) => (
                 <li key={fact} className="flex items-center gap-2.5">
                   {index === 0 ? <Square size={12} color="#F07A57" /> : index === 1 ? <Quarter size={12} color="#F07A57" /> : <Circle size={12} color="#F07A57" />}

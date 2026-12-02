@@ -205,3 +205,58 @@
     box-shadow: none;
   }
 }
+
+/* ── First screen: theme-aware background with the logo mosaic (HeroBackdrop) ── */
+.hero {
+  --hero-tile-a: rgb(20 27 45 / 0.06);
+  --hero-tile-b: rgb(217 80 42 / 0.14);
+  --hero-lit-a: rgb(20 27 45 / 0.32);
+  --hero-lit-b: rgb(217 80 42 / 0.62);
+  color: var(--foreground);
+  background:
+    radial-gradient(55% 65% at 88% 8%, rgb(240 122 87 / 0.22), transparent 70%),
+    radial-gradient(45% 55% at 0% 100%, rgb(217 80 42 / 0.1), transparent 70%),
+    linear-gradient(180deg, #fbf9f4 0%, #f3ede2 100%);
+}
+:root[data-theme="dark"] .hero {
+  --hero-tile-a: rgb(246 243 236 / 0.05);
+  --hero-tile-b: rgb(240 122 87 / 0.13);
+  --hero-lit-a: rgb(246 243 236 / 0.3);
+  --hero-lit-b: rgb(240 122 87 / 0.6);
+  background:
+    radial-gradient(55% 65% at 88% 8%, rgb(240 122 87 / 0.2), transparent 70%),
+    radial-gradient(45% 55% at 0% 100%, rgb(217 80 42 / 0.12), transparent 70%),
+    linear-gradient(180deg, #0e1320 0%, #141b2d 100%);
+}
+.hero-mosaic .tone-a { fill: var(--hero-tile-a); }
+.hero-mosaic .tone-b { fill: var(--hero-tile-b); }
+.hero-mosaic-lit .tone-a { fill: var(--hero-lit-a); }
+.hero-mosaic-lit .tone-b { fill: var(--hero-lit-b); }
+
+/* The mosaic stays quiet behind the text: phones fade it toward the top, wide screens toward the left */
+.hero-mosaic {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.5) 45%, #000 80%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.5) 45%, #000 80%);
+}
+@media (min-width: 1024px) {
+  .hero-mosaic {
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.45) 40%, #000 72%);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.12) 0%, rgb(0 0 0 / 0.45) 40%, #000 72%);
+  }
+}
+/* The light that follows the pointer */
+.hero-mosaic-lit {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  -webkit-mask-image: radial-gradient(220px circle at var(--px, 50%) var(--py, 50%), #000, transparent 75%);
+  mask-image: radial-gradient(220px circle at var(--px, 50%) var(--py, 50%), #000, transparent 75%);
+}
+.hero-backdrop[data-lit] .hero-mosaic-lit { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile-turn { animation: tile-turn 16s cubic-bezier(0.6, 0, 0.2, 1) infinite; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center; }
+  .tile-breathe { animation: tile-breathe 6s ease-in-out infinite; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center; }
+}
+/* a quarter turn every few seconds, all the way round, so the loop never jumps back */
+@keyframes tile-turn { 0%, 20% { transform: rotate(0); } 25%, 45% { transform: rotate(90deg); } 50%, 70% { transform: rotate(180deg); } 75%, 95% { transform: rotate(270deg); } 100% { transform: rotate(360deg); } }
+@keyframes tile-breathe { 0%, 100% { transform: scale(0.7); } 50% { transform: scale(1); } }
