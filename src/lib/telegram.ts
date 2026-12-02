@@ -83,7 +83,7 @@ export async function connectBot() {
     commands: [
       { command: "start", description: "Bosh menyu" },
       { command: "materiallar", description: "Bepul materiallar (PDF)" },
-      { command: "darslar", description: "3 ta bepul dars" },
+      { command: "darslar", description: "Bepul sinov darsi" },
       { command: "kurslar", description: "Kurslarimiz haqida" },
       { command: "video", description: "Video darslar" },
       { command: "guruh", description: "Ustoz bilan onlayn guruh" },
@@ -93,8 +93,8 @@ export async function connectBot() {
   await tg("setMyDescription", {
     description:
       "codov — veb-dasturlashni noldan o‘rganish, o‘zbek va rus tilida.\n\n" +
-      "Start ni bosing va bepul oling:\n• JavaScript shpargalka (PDF)\n• Dasturlashni noldan: 30 kunlik reja (PDF)\n• 3 ta bepul dars — kodni brauzerda yozasiz, AI darhol tekshiradi",
+      "Start ni bosing va bepul oling:\n• JavaScript shpargalka (PDF)\n• Dasturlashni noldan: 30 kunlik reja (PDF)\n• Bepul sinov darsi — jonli o‘qituvchi bilan, 60 daqiqa",
   });
-  await tg("setMyShortDescription", { short_description: "Dasturlashni noldan: bepul materiallar va 3 ta bepul dars. codov.uz" });
+  await tg("setMyShortDescription", { short_description: "Dasturlash va sun’iy intellekt: bepul materiallar va bepul sinov darsi. codov.uz" });
   return true;
 }

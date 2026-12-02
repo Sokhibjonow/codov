@@ -23,7 +23,7 @@ const adminUrl = `https://t.me/${CONTACTS.telegram}`;
 // ── the menu under the input field: label → section ──
 const MENU: [label: string, section: string][] = [
   ["📚 Materiallar", "materials"],
-  ["🎓 Bepul darslar", "lessons"],
+  ["🎓 Bepul sinov darsi", "lessons"],
   ["▶️ Video darslar", "videos"],
   ["👨‍🏫 Onlayn guruh", "group"],
   ["📋 Kurslar haqida", "courses"],
@@ -34,7 +34,7 @@ const MENU: [label: string, section: string][] = [
 // commands and the labels of the first version of the menu still work
 const ALIASES: Record<string, string> = {
   "/materiallar": "materials", "/sovgalar": "materials", "Sovg‘alar": "materials",
-  "/darslar": "lessons", "Bepul darslar": "lessons",
+  "/darslar": "lessons", "Bepul darslar": "lessons", "🎓 Bepul darslar": "lessons",
   "/guruh": "group", "Onlayn guruh": "group",
   "/kurslar": "courses", "/video": "videos", "/savol": "ask", "Savol berish": "ask",
 };
@@ -51,7 +51,12 @@ const hi = (user: TgUser) => (user.first_name ? `, ${esc(user.first_name)}` : ""
 
 const send = (chatId: number, text: string, reply_markup?: unknown) =>
   tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(reply_markup ? { reply_markup } : {}) });
-const lessonsButton = (kurs = "") => [{ text: "🎓 3 ta bepul dars", url: `${SITE_URL}/register${kurs ? `?kurs=${kurs}` : ""}` }];
+// One free trial lesson with the teacher (60 min, online): every button leads to the request form of a direction page.
+// utm tags show in the admin's request list which bot button brought the request.
+const COURSE_PAGE: Record<string, string> = { js: "/code", start: "/code", ai: "/ai" };
+const trialUrl = (page: string, button: string) =>
+  `${SITE_URL}${page}?utm_source=telegram&utm_medium=bot&utm_content=${button}#yozilish`;
+const lessonsButton = (kurs = "") => [{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl(COURSE_PAGE[kurs] ?? "/", `gift-${kurs || "any"}`) }];
 
 // ── the gate: nothing works without a subscription to the channel ──
 /** "Subscribe first": the channel button and a check that remembers what the person came for. */
@@ -80,7 +85,7 @@ async function sendGift(chatId: number, userId: number, key: string) {
   await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${gift.href}`, caption: `${gift.titleUz} — codov` });
   await send(
     chatId,
-    "Endi amaliyot: codov platformasida <b>3 ta dars bepul</b> — kodni brauzerda yozasiz, AI darhol tekshiradi.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
+    "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — jonli o‘qituvchi bilan onlayn, 60 daqiqa. Darsda birinchi sahifangizni o‘zingiz yaratasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
     keyboard([lessonsButton(gift.kurs)]),
   );
   await prisma.botUser.updateMany({ where: { telegramId: String(userId) }, data: { giftSent: true, lastSeenAt: new Date() } });
@@ -91,11 +96,12 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
   lessons: (chat) =>
     send(
       chat,
-      "<b>🎓 3 ta dars bepul</b> — to‘lovsiz va kartasiz.\n\nDarslar platformada: topshiriqni bajarasiz, avtotestlar va AI ishingizni darhol tekshiradi. Kursni tanlang:",
+      "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nJonli o‘qituvchi bilan onlayn dars, 60 daqiqa: birinchi sahifangizni Codovda o‘zingiz yaratasiz, oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
       keyboard([
-        [{ text: "🧱 HTML va CSS — noldan (START)", url: `${SITE_URL}/register?kurs=start` }],
-        [{ text: "⚡ JavaScript", url: `${SITE_URL}/register?kurs=js` }],
-        [{ text: "🤖 AI Foundation — dasturlashsiz", url: `${SITE_URL}/register?kurs=ai` }],
+        [{ text: "🧩 Codov Kids — bolalar uchun", url: trialUrl("/kids", "lessons-kids") }],
+        [{ text: "💻 Codov Code — dasturlash", url: trialUrl("/code", "lessons-code") }],
+        [{ text: "🤖 Codov AI — sun’iy intellekt", url: trialUrl("/ai", "lessons-ai") }],
+        [{ text: "📊 Codov Office — kompyuter savodxonligi", url: trialUrl("/office", "lessons-office") }],
         [{ text: "🔑 Akkauntim bor — kirish", url: `${SITE_URL}/login` }],
       ]),
     ),
@@ -111,21 +117,20 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
   group: (chat) =>
     send(
       chat,
-      "<b>👨‍🏫 Ustoz bilan onlayn guruh</b>\n\n• 6 kishigacha — ustoz har biriga vaqt ajratadi\n• o‘zbek va rus tilida\n• har bir ishingizni ustoz tekshiradi\n• ota-onalar natijani ko‘radi\n\nJoylar va boshlanish sanasini bilish uchun yozing:",
-      keyboard([[{ text: "✍️ Ustozga yozish", url: adminUrl }]]),
+      "<b>👨‍🏫 Ustoz bilan onlayn guruh</b>\n\n• 6 kishigacha — ustoz har biriga vaqt ajratadi\n• haftasiga 3 dars, 1 soatdan\n• har bir ishingizni ustoz tekshiradi, barcha darslar yozib olinadi\n• ota-onalar natijani ko‘radi\n\nBirinchi sinov darsi bepul:",
+      keyboard([[{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl("/", "group") }], [{ text: "✍️ Ustozga yozish", url: adminUrl }]]),
     ),
   courses: (chat) =>
     send(
       chat,
-      "<b>📋 Kurslarimiz</b>\n\n" +
-        "<b>🧱 START — dasturlashni noldan</b>\nHTML, CSS, JavaScript, Git va saytni internetga joylash. 48 dars.\n\n" +
-        "<b>⚡ JavaScript</b>\nSahifani jonlantiramiz: o‘zgaruvchilar, funksiyalar, hodisalar, massivlar, obyektlar, localStorage, fetch. 30 dars, har darsda loyiha.\n\n" +
-        "<b>🤖 AI Foundation — hamma uchun</b>\nChatGPT, Gemini va Claude bilan to‘g‘ri ishlash: yaxshi so‘rov, AI javobini tekshirish, xavfsizlik. 12 dars, dasturlashsiz, telefon kifoya.\n\n" +
-        "O‘qish usuli: ustoz bilan onlayn guruhda yoki platformada o‘z sur’atingizda — har bir ishni ustoz tekshiradi.",
+      "<b>📋 Yo‘nalishlarimiz</b>\n\n" +
+        "<b>🧩 Codov Kids</b> — 7–16 yosh: Scratch va Roblox’da o‘yin va multfilm yaratish.\n\n" +
+        "<b>💻 Codov Code</b> — 12 yoshdan: saytdan fullstackgacha — HTML, CSS, JavaScript, React, Node.js, Telegram-botlar.\n\n" +
+        "<b>🤖 Codov AI</b> — 12 yoshdan: sun’iy intellekt bilan to‘g‘ri va xavfsiz ishlash.\n\n" +
+        "<b>📊 Codov Office</b> — Word, Excel, PowerPoint, Google Sheets, tez yozish.\n\n" +
+        "Jonli o‘qituvchi bilan onlayn: haftasiga 3 dars, guruhda 6 kishigacha. Birinchi sinov darsi bepul.",
       keyboard([
-        [{ text: "🧱 START — 3 ta bepul dars", url: `${SITE_URL}/register?kurs=start` }],
-        [{ text: "⚡ JavaScript — 3 ta bepul dars", url: `${SITE_URL}/register?kurs=js` }],
-        [{ text: "🤖 AI Foundation — bepul boshlash", url: `${SITE_URL}/register?kurs=ai` }],
+        [{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl("/", "courses") }],
         [{ text: "🌐 Sayt: codov.uz", url: SITE_URL }],
       ]),
     ),
@@ -140,10 +145,10 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
     ),
   share: (chat, user) => {
     const link = `${BOT_LINK}?start=ref-${user.id}`;
-    const text = "Dasturlashni noldan o‘rganish: bepul materiallar va 3 ta bepul dars — codov botida";
+    const text = "Dasturlash va sun’iy intellekt: bepul materiallar va bepul sinov darsi — codov botida";
     return send(
       chat,
-      `<b>🎁 Do‘stlaringizga yuboring</b>\n\nUlar ham bepul materiallar va 3 ta bepul dars oladi. Sizning havolangiz:\n${link}`,
+      `<b>🎁 Do‘stlaringizga yuboring</b>\n\nUlar ham bepul materiallar va bepul sinov darsini oladi. Sizning havolangiz:\n${link}`,
       keyboard([[{ text: "📤 Ulashish", url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}` }]]),
     );
   },
@@ -186,7 +191,7 @@ export async function POST(request: Request) {
       if (text.startsWith("/start")) {
         const source = text.slice(6).trim().replace(/[^\w-]/g, "");
         await remember(user, source);
-        await send(chat, `Assalomu alaykum${hi(user)}! 👋\n\nBu — <b>codov</b> boti: dasturlashni noldan o‘rganish uchun bepul materiallar, video darslar va 3 ta bepul dars.`);
+        await send(chat, `Assalomu alaykum${hi(user)}! 👋\n\nBu — <b>codov</b> boti: dasturlashni noldan o‘rganish uchun bepul materiallar, video darslar va bepul sinov darsi.`);
         what = `start:${source}`;
       } else {
         what = sectionOf(text);
