@@ -21,6 +21,8 @@ export type Direction = {
   /** First screen of the direction page */
   audience: Text;
   outcome: Text;
+  /** What the student makes in the free one-on-one trial lesson of this direction */
+  trial: Text;
   stages: { name: Text; text: Text; label?: string }[];
   duration: Text;
   /** Group price per month in sum; the price of one lesson is derived from LESSONS_PER_MONTH */
@@ -69,6 +71,10 @@ export const DIRECTIONS: Direction[] = [
     outcome: {
       uz: "Kurs oxirida: o‘zi yaratgan o‘yinlar va multfilmlar internetda, keyingi qadam — Codov Code.",
       ru: "В конце курса: свои игры и мультфильмы, опубликованные в интернете, а дальше можно перейти в Codov Code.",
+    },
+    trial: {
+      uz: "Farzandingiz Scratch’da birinchi kichik o‘yinini o‘zi yaratadi, natijani darsning oxirida sizga ko‘rsatamiz.",
+      ru: "Ребёнок сам делает в Scratch свою первую маленькую игру, в конце урока показываем вам результат.",
     },
     stages: [
       {
@@ -124,6 +130,10 @@ export const DIRECTIONS: Direction[] = [
     outcome: {
       uz: "Har bir bosqich oxirida internetda joylangan loyihalar, yo‘l oxirida — o‘z mahsulotingiz.",
       ru: "После каждой ступени — проекты, опубликованные в интернете, в конце пути — собственный продукт.",
+    },
+    trial: {
+      uz: "Codov muharririda birinchi veb-sahifangizni o‘zingiz yaratasiz va uni darhol brauzerda ko‘rasiz.",
+      ru: "Вы сами делаете первую веб-страницу в редакторе Codov и сразу видите её в браузере.",
     },
     stages: [
       {
@@ -190,6 +200,10 @@ export const DIRECTIONS: Direction[] = [
       uz: "Kurs oxirida: AI bilan aniq so‘rov yozasiz, javobini tekshirasiz va o‘z ishingizda qo‘llaysiz.",
       ru: "В конце курса: умеете точно ставить задачу ИИ, проверять его ответы и применять в своей работе.",
     },
+    trial: {
+      uz: "Sun’iy intellektga birinchi aniq so‘rovingizni o‘zingiz yozasiz va javobini o‘qituvchi bilan birga tekshirasiz.",
+      ru: "Вы сами пишете первый точный запрос к ИИ и вместе с преподавателем проверяете его ответ.",
+    },
     stages: [
       {
         name: { uz: "1-oy: AI asoslari", ru: "1-й месяц: основы ИИ" },
@@ -238,6 +252,10 @@ export const DIRECTIONS: Direction[] = [
     outcome: {
       uz: "Kurs oxirida: hujjat, jadval va taqdimotni o‘zingiz tez va to‘g‘ri tayyorlaysiz.",
       ru: "В конце курса: сами быстро и правильно делаете документы, таблицы и презентации.",
+    },
+    trial: {
+      uz: "Excel’da formulali birinchi jadvalingizni o‘zingiz tuzasiz.",
+      ru: "Вы сами делаете в Excel свою первую таблицу с формулами.",
     },
     stages: [
       { name: { uz: "Word", ru: "Word" }, text: { uz: "Hujjatlar, rasmiylashtirish, jadvallar", ru: "Документы, оформление, таблицы" } },

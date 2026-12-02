@@ -841,7 +841,7 @@ export const uz: Dictionary = {
       title: "Ko‘p beriladigan savollar",
       items: [
         { q: "Necha yoshdan o‘qish mumkin?", a: "Codov Kids — 7 yoshdan, Codov Code va Codov AI — 12 yoshdan, Codov Office — maktab o‘quvchilari va kattalar uchun." },
-        { q: "Sinov darsida nima bo‘ladi?", a: "O‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa: tanishamiz, o‘quvchi Codov muharririda birinchi sahifasini o‘zi yaratadi, o‘quvchi bola bo‘lsa natijani ota-onasiga ko‘rsatamiz. Oxirida bosqich va formatni maslahat beramiz. To‘lov talab qilinmaydi." },
+        { q: "Sinov darsida nima bo‘ladi?", a: "O‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa: tanishamiz va o‘quvchi birinchi ishini o‘zi bajaradi: Kids’da — Scratch’da kichik o‘yin, Code’da — veb-sahifa, AI’da — sun’iy intellektga aniq so‘rov, Office’da — Excel jadvali. O‘quvchi bola bo‘lsa, natijani ota-onasiga ko‘rsatamiz. Oxirida bosqich va formatni maslahat beramiz. To‘lov talab qilinmaydi." },
         { q: "Birinchi bosqichdan boshlamasa bo‘ladimi?", a: "Ha. Istalgan bosqichdan boshlash mumkin: darajangizni sinov darsida aniqlaymiz." },
         { q: "Darsni qoldirsam nima bo‘ladi?", a: "Barcha darslar yozib olinadi, yozuvga havola Codovdagi darsda turadi. Yozuvni ko‘rib, topshiriqni bajarasiz, savollarni o‘qituvchiga chatda berasiz." },
         { q: "Platformaga qanday kiraman?", a: "Login va parolni o‘qituvchi sinov darsida beradi. Birinchi kodingizni o‘sha darsning o‘zida, shaxsiy kabinetingizda yozasiz." },
@@ -888,7 +888,7 @@ export const uz: Dictionary = {
       startTitle: "Qayerdan boshlash kerak",
       start: [
         { title: "Ariza qoldiring", text: "8:00 dan 00:00 gacha o‘qituvchi siz bilan bog‘lanib, vaqtni tasdiqlaydi." },
-        { title: "Sinov darsi", text: "O‘qituvchi bilan yakkama-yakka, 60 daqiqa: Codovda birinchi sahifangizni o‘zingiz yaratasiz. Login va parolni o‘qituvchi sinov darsida beradi." },
+        { title: "Sinov darsi", text: "O‘qituvchi bilan yakkama-yakka, 60 daqiqa. {trial} Login va parolni o‘qituvchi sinov darsida beradi." },
         { title: "Guruh yoki individual", text: "Bosqich va formatni maslahat beramiz, narx va guruh boshlanish sanasini aytamiz." },
       ],
       faqTitle: "Yo‘nalish bo‘yicha savollar",

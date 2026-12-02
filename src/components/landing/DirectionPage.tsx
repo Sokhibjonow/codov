@@ -217,7 +217,8 @@ export function DirectionPage({ direction: d, t, locale, theme }: { direction: D
               <li key={step.title} data-reveal style={reveal(index)} className="rounded-2xl border border-border bg-surface p-5">
                 <span className="text-3xl font-extrabold">{index + 1}</span>
                 <h3 className="mt-1 text-lg font-extrabold">{step.title}</h3>
-                <p className="mt-1 text-base text-muted">{step.text}</p>
+                {/* the trial lesson step says what this direction's student actually makes */}
+                <p className="mt-1 text-base text-muted">{format(step.text, { trial: d.trial[locale] })}</p>
               </li>
             ))}
           </ol>

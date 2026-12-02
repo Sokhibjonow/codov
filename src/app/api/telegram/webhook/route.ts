@@ -85,7 +85,7 @@ async function sendGift(chatId: number, userId: number, key: string) {
   await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${gift.href}`, caption: `${gift.titleUz} — codov` });
   await send(
     chatId,
-    "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — o‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa. Darsda birinchi sahifangizni o‘zingiz yaratasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
+    "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — o‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa. Darsda birinchi ishingizni o‘zingiz bajarasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
     keyboard([lessonsButton(gift.kurs)]),
   );
   await prisma.botUser.updateMany({ where: { telegramId: String(userId) }, data: { giftSent: true, lastSeenAt: new Date() } });
@@ -96,7 +96,7 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
   lessons: (chat) =>
     send(
       chat,
-      "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nO‘qituvchi bilan yakkama-yakka onlayn dars, 60 daqiqa: birinchi sahifangizni Codovda o‘zingiz yaratasiz, oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
+      "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nO‘qituvchi bilan yakkama-yakka onlayn dars, 60 daqiqa: birinchi ishingizni o‘zingiz bajarasiz (Kids — Scratch’da o‘yin, Code — veb-sahifa, AI — sun’iy intellektga so‘rov, Office — Excel jadvali), oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
       keyboard([
         [{ text: "🧩 Codov Kids — bolalar uchun", url: trialUrl("/kids", "lessons-kids") }],
         [{ text: "💻 Codov Code — dasturlash", url: trialUrl("/code", "lessons-code") }],
