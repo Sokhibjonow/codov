@@ -6,7 +6,7 @@ import { CertificateActions } from "@/components/certificates/CertificateActions
 import { CertificateDocument } from "@/components/certificates/CertificateDocument";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
-import { certificateSelect } from "@/lib/certificates";
+import { certificateDetails, certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { pick } from "@/lib/learning";
 import { SITE_URL } from "@/lib/site";
@@ -31,9 +31,10 @@ export default async function StudentCertificatePage({ params }: Props) {
   const cert = await load(user.id, (await params).id);
   if (!cert) notFound();
   const verifyUrl = `${SITE_URL}/c/${cert.code}`;
+  const details = await certificateDetails(cert, verifyUrl);
 
   return (
-    <div className="min-h-dvh bg-background px-4 py-6 md:px-8 print:bg-white print:p-0">
+    <div className="min-h-dvh bg-background px-4 py-6 md:px-8 print:min-h-0 print:bg-white print:p-0">
       <style>{"@page { size: A4 landscape; margin: 0; }"}</style>
       <div className="mx-auto mb-6 flex max-w-5xl items-center print:hidden">
         <Link href="/student/progress" className="btn btn-ghost px-2 py-2 text-sm">
@@ -41,8 +42,8 @@ export default async function StudentCertificatePage({ params }: Props) {
           {t.common.back}
         </Link>
       </div>
-      <CertificateDocument cert={cert} t={t} locale={locale} verifyUrl={verifyUrl} />
-      <div className="mt-6">
+      <CertificateDocument cert={cert} details={details} t={t} locale={locale} verifyUrl={verifyUrl} />
+      <div className="mt-6 print:hidden">
         <CertificateActions t={t.certificates} verifyUrl={verifyUrl} />
       </div>
     </div>

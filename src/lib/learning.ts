@@ -134,22 +134,31 @@ export async function getStudentCourses(userId: string, courseId?: string) {
           lessons: {
             where: { isPublished: true },
             orderBy: lessonOrder,
-            select: { id: true, titleUz: true, titleRu: true },
+            select: { id: true, titleUz: true, titleRu: true, assignments: { where: { isPublished: true }, select: { id: true } } },
           },
         },
       },
     },
   });
 
-  const lessonIds = courses.flatMap((c) => c.modules.flatMap((m) => m.lessons.map((l) => l.id)));
-  const progress = await prisma.lessonProgress.findMany({
-    where: { userId, lessonId: { in: lessonIds } },
-    select: { lessonId: true },
-  });
-  const completed = new Set(progress.map((p) => p.lessonId));
+  const allLessons = courses.flatMap((c) => c.modules.flatMap((m) => m.lessons));
+  const [progress, accepted] = await Promise.all([
+    prisma.lessonProgress.findMany({ where: { userId, lessonId: { in: allLessons.map((l) => l.id) } }, select: { lessonId: true } }),
+    prisma.submission.findMany({
+      where: { studentId: userId, status: "ACCEPTED", assignmentId: { in: allLessons.flatMap((l) => l.assignments.map((a) => a.id)) } },
+      select: { assignmentId: true },
+    }),
+  ]);
+  // A lesson is done when the student marks it, or when the teacher has accepted every task in it
+  const isAccepted = new Set(accepted.map((s) => s.assignmentId));
+  const completedByTasks = new Set(
+    allLessons.filter((l) => l.assignments.length > 0 && l.assignments.every((a) => isAccepted.has(a.id))).map((l) => l.id),
+  );
+  const completed = new Set([...progress.map((p) => p.lessonId), ...completedByTasks]);
   const open = await getOpenLessonIds(userId, courseId);
 
-  return courses.map(({ groups, ...course }) => {
+  return courses.map(({ groups, ...rest }) => {
+    const course = { ...rest, modules: rest.modules.map((m) => ({ ...m, lessons: m.lessons.map((l) => ({ id: l.id, titleUz: l.titleUz, titleRu: l.titleRu })) })) };
     const lessons = course.modules.flatMap((m) => m.lessons);
     const access = courseAccess(groups);
     return {
@@ -158,6 +167,8 @@ export async function getStudentCourses(userId: string, courseId?: string) {
       trialLimit: access.trialOnly ? access.limit : null,
       lessons,
       completed,
+      /** Done because every task was accepted (the student can't undo these) */
+      completedByTasks,
       open,
       total: lessons.length,
       done: lessons.filter((l) => completed.has(l.id)).length,

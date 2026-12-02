@@ -153,12 +153,14 @@ export default async function StudentLessonPage({ params }: { params: Promise<{ 
               <CheckCircle2 size={20} />
               {t.learn.lessonDone}
             </span>
-            <form action={setLessonCompleted.bind(null, lesson.id, false)}>
-              <SubmitButton className="btn btn-ghost text-sm">
-                <RotateCcw size={16} />
-                {t.learn.undo}
-              </SubmitButton>
-            </form>
+            {!course.completedByTasks.has(lesson.id) && (
+              <form action={setLessonCompleted.bind(null, lesson.id, false)}>
+                <SubmitButton className="btn btn-ghost text-sm">
+                  <RotateCcw size={16} />
+                  {t.learn.undo}
+                </SubmitButton>
+              </form>
+            )}
           </div>
         ) : (
           <form action={setLessonCompleted.bind(null, lesson.id, true)}>

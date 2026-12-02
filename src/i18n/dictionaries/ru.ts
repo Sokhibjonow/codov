@@ -986,6 +986,10 @@ export const ru = {
     validText: "выдан платформой codov",
     notFound: "Сертификат с таким номером не найден",
     platform: "codov — учебная платформа",
+    topics: "Изученные темы",
+    teacher: "Преподаватель",
+    scan: "Наведите камеру на QR-код, чтобы проверить подлинность",
+    seal: "CODOV · УЧЕБНАЯ ПЛАТФОРМА · CODOV.UZ ·",
   },
   assistant: {
     name: "Codic",

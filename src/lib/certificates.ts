@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import QRCode from "qrcode";
 import { prisma } from "./db";
 import { studentCourseWhere } from "./learning";
 import { notify } from "./notifications";
@@ -82,9 +83,40 @@ export async function issueAndNotify(userId: string) {
 export const certificateSelect = {
   id: true,
   code: true,
+  userId: true,
+  courseId: true,
   studentName: true,
   courseTitleUz: true,
   courseTitleRu: true,
   lessonsCount: true,
   issuedAt: true,
 } as const;
+
+/** "Модуль 1 · Знакомство с AI" / "1-modul · AI bilan tanishuv" → just the topic */
+const topicTitle = (title: string) => title.replace(/^\s*((модуль|modul|module)\s*\d+|\d+\s*-\s*(modul|module))\s*[·.:—-]\s*/i, "").trim();
+
+/**
+ * What the certificate shows besides its own record: the course topics (its modules), the teacher who
+ * accepted the student's work (the latest review), and a QR code of the check page.
+ */
+export async function certificateDetails(cert: { userId: string; courseId: string }, verifyUrl: string) {
+  const [course, reviewed, qr] = await Promise.all([
+    prisma.course.findUnique({
+      where: { id: cert.courseId },
+      select: { modules: { orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { titleUz: true, titleRu: true } } },
+    }),
+    prisma.submission.findFirst({
+      where: { studentId: cert.userId, status: "ACCEPTED", reviewerId: { not: null }, assignment: { lesson: { module: { courseId: cert.courseId } } } },
+      orderBy: { reviewedAt: "desc" },
+      select: { reviewer: { select: { firstName: true, lastName: true } } },
+    }),
+    QRCode.toString(verifyUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#141B2DFF", light: "#00000000" } }),
+  ]);
+  return {
+    topics: (course?.modules ?? []).map((m) => ({ uz: topicTitle(m.titleUz), ru: topicTitle(m.titleRu) })).filter((t) => t.uz || t.ru),
+    teacher: reviewed?.reviewer ? `${reviewed.reviewer.firstName} ${reviewed.reviewer.lastName}`.trim() : null,
+    qr,
+  };
+}
+
+export type CertificateDetails = Awaited<ReturnType<typeof certificateDetails>>;
