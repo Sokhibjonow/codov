@@ -69,6 +69,6 @@ Spec: «ТЗ: лендинг Codov» (1 December 2026). Work branch: `landing-de
 - «Temporary password changes on first login» needs a new `mustChangePassword` flag and a small page
   in the student area — the only change outside the landing besides the admin leads section.
 - Teacher photo, works, reviews, platform screenshots: not provided yet, blocks stay hidden / text only.
-- Codov Code price in sum is not approved: config value 600 000 so‘m for now.
+- Codov Code price approved on 2026-12-02: 600 000 so‘m a month.
 - Public offer (oferta) page is referenced by the spec but not part of tasks 1–10: not created.
 - Analytics counter not named: `track()` is an empty wrapper.

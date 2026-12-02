@@ -13,7 +13,7 @@ export const reveal = (index: number) => ({ "--reveal-delay": `${Math.min(index,
 
 export function SectionTitle({ title, subtitle, light = false }: { title: string; subtitle?: string; light?: boolean }) {
   return (
-    <div data-reveal className="mx-auto mb-6 max-w-2xl text-center md:mb-10">
+    <div data-reveal className="mx-auto mb-5 max-w-2xl text-center md:mb-10">
       <h2 className="text-balance text-[1.6rem] font-extrabold leading-tight tracking-tight md:text-4xl">{title}</h2>
       {subtitle && <p className={`mt-3 text-lg ${light ? "text-white/80" : "text-muted"}`}>{subtitle}</p>}
     </div>
@@ -59,8 +59,8 @@ export function LeadSection({
 }) {
   const directions = [...DIRECTIONS.map((d) => ({ value: d.lead, label: d.name })), { value: "UNKNOWN", label: t.leadForm.directionUnknown }];
   return (
-    <section className="bg-background px-4 py-10 md:px-6 md:py-20">
-      <div className="mx-auto grid max-w-6xl items-start gap-8 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <section className="bg-background px-4 pb-8 pt-9 md:px-6 md:py-20">
+      <div className="mx-auto grid max-w-6xl items-start gap-6 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div id="yozilish" className="relative scroll-mt-20">
           {/* the logo's pieces peeking out from behind the form */}
           <Quarter size={84} color="#D9502A" rotate={-90} className="absolute -left-4 -top-5 md:-left-6 md:-top-6" />
@@ -84,12 +84,12 @@ export function TeacherBlock({ teacher, t, locale }: { teacher: Teacher; t: Dict
     .join("")
     .slice(0, 2);
   return (
-    <section id="teacher" className="scroll-mt-20 overflow-hidden bg-background px-4 py-14 md:px-6 md:py-24">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[auto_minmax(0,1fr)] md:gap-16">
+    <section id="teacher" data-motion className="scroll-mt-20 overflow-hidden bg-background px-4 py-10 md:px-6 md:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-7 md:grid-cols-[auto_minmax(0,1fr)] md:gap-16">
         {/* portrait (or initials) framed by the logo's pieces */}
-        <div data-reveal className="relative mx-auto size-36 md:size-64">
-          <Quarter size={90} color="#D9502A" rotate={0} className="absolute -left-6 -top-6 md:-left-8 md:-top-8 md:size-[120px]" />
-          <Circle size={54} color="#F07A57" className="absolute -bottom-3 -right-3 md:size-[72px]" />
+        <div data-reveal className="relative mx-auto hidden size-64 md:block">
+          <Quarter size={120} color="#D9502A" rotate={0} className="absolute -left-8 -top-8" />
+          <Circle size={72} color="#F07A57" className="absolute -bottom-3 -right-3" />
           <Square size={30} color="#F07A57" rotate={14} className="absolute -right-6 top-6" />
           {teacher.photo ? (
             <Image src={teacher.photo} alt={teacher.name} width={256} height={256} className="relative size-full rounded-[2.5rem] object-cover" />
@@ -106,18 +106,26 @@ export function TeacherBlock({ teacher, t, locale }: { teacher: Teacher; t: Dict
           <p data-reveal className="text-sm font-bold uppercase tracking-[0.2em] text-muted">
             {t.landing.teacher.title}
           </p>
-          <h2 data-reveal className="mt-2 text-[2rem] font-extrabold leading-tight tracking-tight md:text-5xl">
+          <h2 data-reveal className="mt-2 flex items-center gap-3 text-[1.7rem] font-extrabold leading-tight tracking-tight md:text-5xl">
+            {/* phones: a small portrait next to the name instead of the big one */}
+            {teacher.photo ? (
+              <Image src={teacher.photo} alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl object-cover md:hidden" />
+            ) : (
+              <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-navy text-xl font-extrabold text-white md:hidden">
+                {initials}
+              </span>
+            )}
             {teacher.name}
           </h2>
-          <p data-reveal className="mt-4 max-w-2xl text-base md:text-lg">
+          <p data-reveal className="mt-3 max-w-2xl text-base md:mt-4 md:text-lg">
             {teacher.text[locale]}
           </p>
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 md:mt-8 md:gap-y-6">
             {teacher.facts.map((fact, index) => (
               <div key={fact.value} data-reveal style={reveal(index)} className="border-l-2 border-brand pl-4">
                 <dt className="sr-only">{fact.label[locale]}</dt>
                 <dd>
-                  <span className="block text-4xl font-extrabold tracking-tight md:text-5xl" style={{ fontFamily: "var(--font-heading)" }}>
+                  <span className="block text-3xl font-extrabold tracking-tight md:text-5xl" style={{ fontFamily: "var(--font-heading)" }}>
                     <CountUp value={fact.value} />
                   </span>
                   <span className="mt-1 block text-sm font-semibold text-muted">{fact.label[locale]}</span>

@@ -8,14 +8,17 @@ import { getThemeMode } from "@/lib/theme-server";
 import "highlight.js/styles/github-dark.min.css";
 import "./globals.css";
 
+// Uzbek Latin (o‘, g‘, sh, ch) is all basic Latin, so latin-ext is not loaded
 const nunito = Nunito({
   variable: "--font-nunito",
-  subsets: ["latin", "latin-ext", "cyrillic"],
+  subsets: ["latin", "cyrillic"],
 });
 
+// Code font: only editors and code samples use it, so it is not preloaded on every page
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin", "cyrillic"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

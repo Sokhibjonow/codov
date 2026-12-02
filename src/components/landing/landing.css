@@ -192,3 +192,16 @@
   from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); }
   to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0)); }
 }
+
+/* ── Off screen = paused (MotionGate); phones get no pointer effects ── */
+[data-motion][data-paused],
+[data-motion][data-paused] * {
+  animation-play-state: paused !important;
+}
+@media (max-width: 767px), (hover: none) {
+  .tilt,
+  .tilt:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}

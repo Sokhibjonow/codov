@@ -252,6 +252,52 @@ const ru: Policy = {
   ],
 };
 
+// Yandex Metrica runs on the public pages only when NEXT_PUBLIC_YANDEX_METRIKA_ID is set; the policy says so then.
+const METRIKA = {
+  uz: {
+    noAnalytics: "Saytda reklama, tahliliy kuzatuv tizimlari va piksellar yo‘q (Google Analytics, Yandex Metrika, Facebook Pixel va shu kabilar ishlatilmaydi).",
+    analytics:
+      "Saytning ochiq sahifalarida tashriflar statistikasi uchun faqat Yandex Metrika ishlaydi: qaysi sahifa ochilgani, qayerdan kelingani, qurilma turi va taxminiy shahar. Ism va telefon unga yuborilmaydi, ekran yozuvi (Webvisor) o‘chirilgan. Reklama va Facebook Pixel yo‘q.",
+    processor:
+      "Yandex (Yandex Metrika) — faqat saytning ochiq sahifalarida tashriflar statistikasi; arizadagi ism va telefon unga yuborilmaydi.",
+    cookies:
+      "Cookie — sayt brauzeringizda saqlaydigan kichik fayl. Biz sayt ishlashi uchun zarur cookie’lardan va ochiq sahifalarda tashriflar statistikasi uchun Yandex Metrika cookie’laridan foydalanamiz; reklama cookie’lari yo‘q. Brauzer sozlamalarida ularni o‘chirishingiz mumkin, lekin unda tizimga kirib bo‘lmaydi.",
+    rows: [
+      ["_ym_uid", "Yandex Metrika: tashrif buyuruvchining anonim raqami", "1 yil"],
+      ["_ym_d", "Yandex Metrika: birinchi tashrif sanasi", "1 yil"],
+      ["_ym_isad", "Yandex Metrika: reklama bloklovchisi bor-yo‘qligi", "2 kun"],
+    ],
+  },
+  ru: {
+    noAnalytics: "На сайте нет рекламы, систем аналитики и пикселей (Google Analytics, Яндекс Метрика, Facebook Pixel и подобные не используются).",
+    analytics:
+      "На открытых страницах сайта для статистики посещений работает только Яндекс Метрика: какие страницы открывали, откуда пришли, тип устройства и примерный город. Имя и телефон в неё не передаются, запись экрана (Вебвизор) выключена. Рекламы и Facebook Pixel нет.",
+    processor:
+      "Яндекс (Яндекс Метрика) — только статистика посещений открытых страниц сайта; имя и телефон из заявки туда не передаются.",
+    cookies:
+      "Cookie — небольшой файл, который сайт сохраняет в вашем браузере. Мы используем cookie, необходимые для работы сайта, и cookie Яндекс Метрики для статистики посещений открытых страниц; рекламных cookie нет. Их можно удалить в настройках браузера, но тогда войти в аккаунт не получится.",
+    rows: [
+      ["_ym_uid", "Яндекс Метрика: анонимный номер посетителя", "1 год"],
+      ["_ym_d", "Яндекс Метрика: дата первого визита", "1 год"],
+      ["_ym_isad", "Яндекс Метрика: есть ли блокировщик рекламы", "2 дня"],
+    ],
+  },
+};
+
+export const metrikaEnabled = () => Boolean(process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID);
+
 export function getPolicy(locale: Locale): Policy {
-  return locale === "ru" ? ru : uz;
+  const policy = locale === "ru" ? ru : uz;
+  if (!metrikaEnabled()) return policy;
+  const m = METRIKA[locale];
+  return {
+    ...policy,
+    blocks: policy.blocks.map((block, index) => {
+      if (block.list?.includes(m.noAnalytics)) return { ...block, list: block.list.map((line) => (line === m.noAnalytics ? m.analytics : line)) };
+      // section 5: who gets the data
+      if (index === 4 && block.list) return { ...block, list: [...block.list, m.processor] };
+      if (block.table) return { ...block, text: [m.cookies], table: { ...block.table, rows: [...block.table.rows, ...m.rows] } };
+      return block;
+    }),
+  };
 }

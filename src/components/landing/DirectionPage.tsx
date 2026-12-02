@@ -57,7 +57,7 @@ export function DirectionPage({ direction: d, t, locale, theme }: { direction: D
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured) }} />
 
       {/* First screen: for whom, what comes out in the end, sign up — and the direction's own little scene */}
-      <section className="relative overflow-hidden bg-navy text-white">
+      <section data-motion className="relative overflow-hidden bg-navy text-white">
         <FloatingShapes variant="page" />
         <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-4 pb-12 pt-6 md:px-6 md:py-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>

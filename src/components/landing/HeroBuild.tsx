@@ -32,7 +32,7 @@ export function HeroBuild({ t }: { t: Dictionary["landing"]["hero"] }) {
           <span className="ml-3 rounded-md bg-white/10 px-2 py-0.5 font-mono text-xs text-white/70">index.html</span>
           <span className="rounded-md px-2 py-0.5 font-mono text-xs text-white/40">style.css</span>
         </div>
-        <div className="min-h-[9.5rem] sm:min-h-[14rem]">
+        <div className="min-h-[8rem] sm:min-h-[14rem]">
           {/* code */}
           <pre className="overflow-hidden p-4 font-mono text-[13px] leading-7 text-[#d4d4d4] sm:p-6 sm:text-[15px] sm:leading-8">
             <span className="mr-3 select-none text-white/25">1</span>
@@ -67,7 +67,7 @@ export function HeroBuild({ t }: { t: Dictionary["landing"]["hero"] }) {
       </div>
 
       {/* the page being built */}
-      <div className="relative -mt-10 ml-auto mr-2 flex w-64 flex-col items-start gap-3 rounded-2xl bg-[#F6F3EC] p-5 text-[#141B2D] shadow-2xl ring-1 ring-black/5 sm:absolute sm:-right-8 sm:bottom-0 sm:mr-0 sm:mt-0">
+      <div className="relative -mt-12 ml-auto mr-2 flex w-64 flex-col items-start gap-2 rounded-2xl bg-[#F6F3EC] p-4 sm:gap-3 sm:p-5 text-[#141B2D] shadow-2xl ring-1 ring-black/5 sm:absolute sm:-right-8 sm:bottom-0 sm:mr-0 sm:mt-0">
         <span className="absolute left-3 top-2 font-mono text-[10px] text-[#141B2D]/40">codov.uz/preview</span>
         <p className="hb-step hb-title mt-3 text-xl font-extrabold leading-tight">{t.previewTitle}</p>
         <span className="relative">

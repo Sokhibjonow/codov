@@ -57,7 +57,7 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
   const error = state && !state.ok ? t.errors[state.error] : null;
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-3 md:space-y-4" noValidate>
       <input type="hidden" name="locale" value={locale} />
       {/* Bots fill every field; people never see this one */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />

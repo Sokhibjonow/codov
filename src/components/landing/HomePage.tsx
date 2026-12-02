@@ -91,9 +91,9 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(t, locale)) }} />
 
       {/* 1. First screen: the promise on the left, the product building itself on the right */}
-      <section className="relative overflow-hidden bg-navy text-white">
+      <section data-motion className="relative overflow-hidden bg-navy text-white">
         <FloatingShapes />
-        <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-4 pb-14 pt-6 md:px-6 md:py-14 lg:min-h-[calc(100svh-13rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:py-10">
+        <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-6 px-4 pb-8 pt-5 md:gap-10 md:px-6 md:py-14 lg:min-h-[calc(100svh-13rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:py-10">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1.5 pr-3 text-sm font-extrabold text-navy">
               <Quarter size={18} color="#D9502A" />
@@ -111,14 +111,14 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
               {/* Phones get two lines at most here, so the demo below still peeks out */}
               <span className="hidden sm:inline"> {l.hero.text}</span>
             </p>
-            <div className="mt-7">
+            <div className="mt-6 md:mt-7">
               <TrackedLink id="hero-cta" href={FORM_ANCHOR} event="cta_click" place="hero" className="cta group w-full sm:w-auto">
                 {l.cta}
                 <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
               </TrackedLink>
               <p className="mt-3 text-sm text-white/75">{l.hero.under}</p>
             </div>
-            <ul className="mt-7 grid gap-2.5 text-base text-white/90 sm:flex sm:flex-wrap sm:gap-x-6">
+            <ul className="mt-5 grid gap-2 text-base text-white/90 md:mt-7 md:gap-2.5 sm:flex sm:flex-wrap sm:gap-x-6">
               {l.hero.facts.map((fact, index) => (
                 <li key={fact} className="flex items-center gap-2.5">
                   {index === 0 ? <Square size={12} color="#F07A57" /> : index === 1 ? <Quarter size={12} color="#F07A57" /> : <Circle size={12} color="#F07A57" />}
@@ -134,7 +134,7 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       </section>
 
       {/* 2. Four directions, each with its own little scene; no prices here */}
-      <section id="directions" className="scroll-mt-20 bg-background px-4 py-12 md:px-6 md:pb-24 md:pt-16">
+      <section id="directions" data-motion className="scroll-mt-20 bg-background px-4 py-8 md:px-6 md:pb-24 md:pt-16">
         <div className="mx-auto max-w-6xl">
           <SectionTitle title={l.directions.title} subtitle={l.directions.subtitle} />
           {/* phones: a row to swipe through, the next card peeking out; wider screens: a grid */}
@@ -169,12 +169,12 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       </section>
 
       {/* 3. The platform: three cabinets and Codic as living screens */}
-      <section className="relative overflow-hidden bg-navy px-4 py-14 text-white md:px-6 md:py-24">
+      <section data-motion className="relative overflow-hidden bg-navy px-4 py-10 text-white md:px-6 md:py-24">
         <FloatingShapes variant="page" />
         <div className="relative mx-auto max-w-6xl">
           <SectionTitle title={l.platform.title} light />
           <PlatformShowcase platform={l.platform} shots={PLATFORM_SHOTS} />
-          <p className="mt-10 flex items-center justify-center gap-2.5 text-center font-bold text-white/85">
+          <p className="mt-6 flex items-center justify-center gap-2.5 text-center font-bold text-white/85 md:mt-10">
             <Circle size={10} color="#F07A57" />
             {l.platform.line}
           </p>
@@ -188,16 +188,16 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       <WorksAndReviews works={works} reviews={reviews} t={t} locale={locale} />
 
       {/* The one coral strip with the call to sign up */}
-      <section className="relative overflow-hidden bg-brand px-4 py-10 text-on-color md:px-6 md:py-14">
+      <section data-motion className="relative overflow-hidden bg-brand px-4 py-6 text-on-color md:px-6 md:py-14">
         <span className="fx-shape -right-10 -top-12" style={{ "--float": "7s" } as React.CSSProperties} aria-hidden="true">
           <Circle size={150} color="rgba(255,255,255,0.14)" />
         </span>
         <span className="fx-shape bottom-[-2.5rem] left-[38%] hidden md:block" style={{ "--float": "9s", "--spin": "-14deg" } as React.CSSProperties} aria-hidden="true">
           <Square size={70} color="rgba(20,27,45,0.16)" rotate={18} />
         </span>
-        <div className="relative mx-auto flex max-w-6xl flex-col items-start gap-5 md:flex-row md:items-center md:justify-between">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">{l.strip.title}</h2>
+            <h2 className="text-2xl font-extrabold tracking-tight md:text-4xl">{l.strip.title}</h2>
             {/* 19px bold: large text, so white on coral meets the 3:1 contrast for large text */}
             <p className="mt-1 text-[1.2rem] font-bold leading-snug">{l.strip.text}</p>
           </div>

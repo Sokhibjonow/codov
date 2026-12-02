@@ -6,13 +6,16 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeSwitcher";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
+import { metrikaEnabled } from "@/lib/privacy";
 import { CONTACTS, PRIVACY_PATH } from "@/lib/site";
 import type { ThemeMode } from "@/lib/theme";
 import { montserrat, poppins } from "./fonts";
+import { MotionGate } from "./fx/MotionGate";
 import { LanguagePill } from "./LanguagePill";
 import { RevealOnScroll } from "./RevealOnScroll";
 import { StickyCta } from "./StickyCta";
 import { TrackedLink } from "./TrackedLink";
+import { YandexMetrika } from "./YandexMetrika";
 import "./landing.css";
 
 export const FORM_ANCHOR = "#yozilish";
@@ -63,6 +66,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
       style={{ "--font-heading": locale === "ru" ? "var(--font-montserrat)" : "var(--font-poppins)" } as React.CSSProperties}
     >
       <RevealOnScroll />
+      <MotionGate />
 
       <header className="sticky top-0 z-30 border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
@@ -120,11 +124,11 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-border px-4 pb-20 pt-6 md:px-6 md:pb-8 md:pt-8">
+      <footer className="border-t border-border px-4 pb-20 pt-5 md:px-6 md:pb-8 md:pt-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted">
           <div className="max-w-sm">
             <Logo size={24} />
-            <p className="mt-2">{l.footer}</p>
+            <p className="mt-2 hidden sm:block">{l.footer}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-5">
             {CONTACTS.telegram && (
@@ -153,7 +157,8 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
       </footer>
 
       <StickyCta label={l.cta} href={FORM_ANCHOR} />
-      <CookieNotice t={t.legal} />
+      <CookieNotice t={t.legal} analytics={metrikaEnabled()} />
+      <YandexMetrika />
     </div>
   );
 }

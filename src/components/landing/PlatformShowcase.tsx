@@ -121,7 +121,7 @@ function CodicScene({ m }: { m: Platform["mock"]["codic"] }) {
 }
 
 /**
- * The four cabinets as small living screens: tabs switch by themselves until the visitor picks one.
+ * The four cabinets as small living screens: the tabs go round once by themselves (or until the visitor picks one).
  * A screenshot added by the owner (showcase.ts) is shown under the scene.
  */
 export function PlatformShowcase({ platform, shots }: { platform: Platform; shots: Record<string, string> }) {
@@ -142,8 +142,10 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
   useEffect(() => {
     if (!auto || !visible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setTimeout(() => {
-      const index = tabs.findIndex((tab) => tab.key === active);
-      setActive(tabs[(index + 1) % tabs.length].key);
+      const next = (tabs.findIndex((tab) => tab.key === active) + 1) % tabs.length;
+      setActive(tabs[next].key);
+      // One round through the tabs, back to the first one, then it stays put
+      if (next === 0) setAuto(false);
     }, AUTO_MS);
     return () => window.clearTimeout(timer);
   }, [active, auto, visible, tabs]);
@@ -153,9 +155,9 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
   const shot = shots[tab.key];
 
   return (
-    <div ref={box} className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div ref={box} className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 md:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div>
-        <div role="tablist" className="grid grid-cols-2 gap-2">
+        <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:px-0">
           {tabs.map((item) => {
             const on = item.key === tab.key;
             return (
@@ -170,7 +172,7 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
                   setActive(item.key);
                   setAuto(false);
                 }}
-                className={`relative flex min-h-12 items-center gap-2 overflow-hidden rounded-xl px-4 py-2 text-left font-bold transition-colors ${
+                className={`relative flex min-h-12 shrink-0 items-center gap-2 overflow-hidden rounded-xl px-4 py-2 text-left font-bold transition-colors ${
                   on ? "bg-white text-navy" : "bg-white/[0.07] text-white hover:bg-white/[0.12]"
                 }`}
               >
@@ -183,7 +185,7 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
             );
           })}
         </div>
-        <p key={tab.key} className="scene-in mt-6 text-base leading-relaxed text-white/90 md:text-lg">
+        <p key={tab.key} className="scene-in mt-4 text-base leading-relaxed text-white/90 md:mt-6 md:text-lg">
           <span>{tab.text}</span>
         </p>
       </div>
@@ -196,8 +198,10 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
             <span className="size-2.5 rounded-full bg-white/30" />
             <span className="size-2.5 rounded-full bg-white/30" />
             <span className="ml-3 rounded-md bg-white/10 px-2 py-0.5 font-mono text-xs text-white/70">{m[tab.key].url}</span>
+            {/* an illustration, not a real account: no names, marked as a sample */}
+            <span className="ml-auto rounded-md bg-[#F07A57] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[#141B2D]">{platform.sample}</span>
           </div>
-          <div key={tab.key} className="min-h-[15.5rem] p-4" aria-hidden="true">
+          <div key={tab.key} className="min-h-[12.5rem] p-3 sm:min-h-[15.5rem] sm:p-4" aria-hidden="true">
             {tab.key === "student" && <StudentScene m={m.student} />}
             {tab.key === "parent" && <ParentScene m={m.parent} />}
             {tab.key === "teacher" && <TeacherScene m={m.teacher} />}

@@ -5,7 +5,7 @@ import { Circle, Quarter, Square } from "./Shapes";
 
 /**
  * Big logo shapes drifting behind a dark section. The pointer nudges them by a few pixels, each at its own
- * depth, which gives the flat page a little room. Touch screens just get the slow drift.
+ * depth, which gives the flat page a little room. Phones don't get them at all (battery, focus).
  */
 export function FloatingShapes({ variant = "hero" }: { variant?: "hero" | "page" }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -30,7 +30,7 @@ export function FloatingShapes({ variant = "hero" }: { variant?: "hero" | "page"
 
   const place = (style: React.CSSProperties) => ({ ...style }) as React.CSSProperties;
   return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block">
       <span className="fx-shape" style={place({ right: "-3rem", top: "-2.5rem", "--depth": "18px", "--float": "11s" } as React.CSSProperties)}>
         <Quarter size={variant === "hero" ? 260 : 200} color="rgba(217,80,42,0.22)" rotate={90} />
       </span>
