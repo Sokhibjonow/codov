@@ -11,8 +11,10 @@ import { formatPhone } from "@/lib/phone";
 const MINUTE = 60_000;
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  // Spaces around a pasted key (in Vercel or in the scheduler) must not lock the reminders out
+  const secret = process.env.CRON_SECRET?.trim();
+  const given = request.headers.get("authorization")?.trim().replace(/^bearer\s+/i, "").trim();
+  if (!secret || given !== secret) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
