@@ -9,8 +9,8 @@ export type Teacher = {
   /** e.g. "/showcase/teacher.webp"; without a photo the block shows the initials */
   photo: string;
   text: Text;
-  /** Short facts under the name */
-  facts: Text[];
+  /** Big numbers under the text; a number like "500+" counts up when it comes into view */
+  facts: { value: string; label: Text }[];
 };
 
 export type StudentWork = {
@@ -47,10 +47,10 @@ export const TEACHER: Teacher | null = {
     ru: "Преподаёт почти 3 года, в IT с 2022 года. Научил программированию более 500 учеников и сделал более 100 проектов, среди них CRM для учебных центров.",
   },
   facts: [
-    { uz: "Deyarli 3 yil dars beradi", ru: "Почти 3 года преподаёт" },
-    { uz: "2022 yildan IT’da", ru: "В IT с 2022 года" },
-    { uz: "500+ o‘quvchi", ru: "500+ учеников" },
-    { uz: "100+ loyiha", ru: "100+ проектов" },
+    { value: "500+", label: { uz: "o‘quvchi", ru: "учеников" } },
+    { value: "100+", label: { uz: "loyiha, jumladan CRM", ru: "проектов, среди них CRM" } },
+    { value: "≈3", label: { uz: "yil dars beradi", ru: "года преподаёт" } },
+    { value: "2022", label: { uz: "yildan IT sohasida", ru: "год прихода в IT" } },
   ],
 };
 

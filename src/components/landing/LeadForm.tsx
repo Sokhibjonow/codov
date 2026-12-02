@@ -9,6 +9,7 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { readAttribution, track } from "@/lib/analytics";
 import { maskUzPhone } from "@/lib/phone";
 import { PRIVACY_PATH } from "@/lib/site";
+import { Burst } from "./fx/Shapes";
 
 type Option = { value: string; label: string };
 
@@ -167,7 +168,11 @@ function Thanks({ t, token, telegram }: { t: Dictionary["leadForm"]; token: stri
   return (
     <div className="space-y-5" role="status">
       <div className="flex items-start gap-3">
-        <CheckCircle2 size={28} className="mt-0.5 shrink-0 text-success" />
+        {/* a little burst of the logo's shapes: the request is in */}
+        <span className="relative mt-0.5 shrink-0">
+          <CheckCircle2 size={28} className="text-success" />
+          <Burst count={16} spread={120} />
+        </span>
         <div>
           <p className="text-xl font-extrabold">{t.thanksTitle}</p>
           <p className="mt-1 text-muted">{t.thanksText}</p>

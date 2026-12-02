@@ -13,6 +13,7 @@ import { montserrat, poppins } from "./fonts";
 import { RevealOnScroll } from "./RevealOnScroll";
 import { StickyCta } from "./StickyCta";
 import { TrackedLink } from "./TrackedLink";
+import "./landing.css";
 
 export const FORM_ANCHOR = "#yozilish";
 

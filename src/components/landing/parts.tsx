@@ -5,6 +5,8 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { DIRECTIONS } from "@/lib/landing/directions";
 import type { Review, StudentWork, Teacher } from "@/lib/landing/showcase";
 import { CONTACTS } from "@/lib/site";
+import { CountUp } from "./fx/CountUp";
+import { Circle, Quarter, Square } from "./fx/Shapes";
 import { LeadForm } from "./LeadForm";
 
 export const reveal = (index: number) => ({ "--reveal-delay": `${Math.min(index, 5) * 60}ms` }) as React.CSSProperties;
@@ -59,10 +61,15 @@ export function LeadSection({
   return (
     <section className="bg-background px-4 py-10 md:px-6 md:py-20">
       <div className="mx-auto grid max-w-6xl items-start gap-8 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div id="yozilish" className="scroll-mt-20 rounded-3xl border border-border bg-surface p-5 shadow-sm md:p-8">
-          <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h2>
-          <p className="mb-5 mt-2 text-muted">{text}</p>
-          <LeadForm t={t.leadForm} locale={locale} directions={directions} fixed={fixedDirection} telegram={CONTACTS.telegram} />
+        <div id="yozilish" className="relative scroll-mt-20">
+          {/* the logo's pieces peeking out from behind the form */}
+          <Quarter size={84} color="#D9502A" rotate={-90} className="absolute -left-4 -top-5 md:-left-6 md:-top-6" />
+          <Circle size={46} color="#F07A57" className="absolute -bottom-4 -right-3" />
+          <div className="relative rounded-3xl border border-border bg-surface p-5 shadow-sm md:p-8">
+            <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h2>
+            <p className="mb-5 mt-2 text-muted">{text}</p>
+            <LeadForm t={t.leadForm} locale={locale} directions={directions} fixed={fixedDirection} telegram={CONTACTS.telegram} />
+          </div>
         </div>
         <Faq title={faqTitle} items={faq} />
       </div>
@@ -77,45 +84,54 @@ export function TeacherBlock({ teacher, t, locale }: { teacher: Teacher; t: Dict
     .join("")
     .slice(0, 2);
   return (
-    <section id="teacher" className="scroll-mt-20 bg-background px-4 py-10 md:px-6 md:py-20">
-      <div data-reveal className="mx-auto grid max-w-4xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 md:gap-x-10">
-        {teacher.photo ? (
-          <Image src={teacher.photo} alt={teacher.name} width={176} height={176} className="size-20 rounded-full object-cover md:row-span-2 md:size-44" />
-        ) : (
-          <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-navy text-2xl font-extrabold text-white md:row-span-2 md:size-36 md:text-4xl">
-            {initials}
-          </span>
-        )}
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.15em] text-muted">{t.landing.teacher.title}</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight md:text-4xl">{teacher.name}</h2>
+    <section id="teacher" className="scroll-mt-20 overflow-hidden bg-background px-4 py-14 md:px-6 md:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[auto_minmax(0,1fr)] md:gap-16">
+        {/* portrait (or initials) framed by the logo's pieces */}
+        <div data-reveal className="relative mx-auto size-36 md:size-64">
+          <Quarter size={90} color="#D9502A" rotate={0} className="absolute -left-6 -top-6 md:-left-8 md:-top-8 md:size-[120px]" />
+          <Circle size={54} color="#F07A57" className="absolute -bottom-3 -right-3 md:size-[72px]" />
+          <Square size={30} color="#F07A57" rotate={14} className="absolute -right-6 top-6" />
+          {teacher.photo ? (
+            <Image src={teacher.photo} alt={teacher.name} width={256} height={256} className="relative size-full rounded-[2.5rem] object-cover" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="relative flex size-full items-center justify-center rounded-[2.5rem] bg-navy text-5xl font-extrabold text-white md:text-7xl"
+            >
+              {initials}
+            </span>
+          )}
         </div>
-        <div className="col-span-2 md:col-span-1 md:col-start-2">
-          <p className="text-base md:text-lg">{teacher.text[locale]}</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {teacher.facts.map((fact) => (
-              <li key={fact.uz} className="rounded-lg bg-foreground/[0.06] px-3 py-1.5 text-sm font-bold">
-                {fact[locale]}
-              </li>
+        <div>
+          <p data-reveal className="text-sm font-bold uppercase tracking-[0.2em] text-muted">
+            {t.landing.teacher.title}
+          </p>
+          <h2 data-reveal className="mt-2 text-[2rem] font-extrabold leading-tight tracking-tight md:text-5xl">
+            {teacher.name}
+          </h2>
+          <p data-reveal className="mt-4 max-w-2xl text-base md:text-lg">
+            {teacher.text[locale]}
+          </p>
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+            {teacher.facts.map((fact, index) => (
+              <div key={fact.value} data-reveal style={reveal(index)} className="border-l-2 border-brand pl-4">
+                <dt className="sr-only">{fact.label[locale]}</dt>
+                <dd>
+                  <span className="block text-4xl font-extrabold tracking-tight md:text-5xl" style={{ fontFamily: "var(--font-heading)" }}>
+                    <CountUp value={fact.value} />
+                  </span>
+                  <span className="mt-1 block text-sm font-semibold text-muted">{fact.label[locale]}</span>
+                </dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </div>
       </div>
     </section>
   );
 }
 
-export function WorksAndReviews({
-  works,
-  reviews,
-  t,
-  locale,
-}: {
-  works: StudentWork[];
-  reviews: Review[];
-  t: Dictionary;
-  locale: Locale;
-}) {
+export function WorksAndReviews({ works, reviews, t, locale }: { works: StudentWork[]; reviews: Review[]; t: Dictionary; locale: Locale }) {
   if (works.length === 0 && reviews.length === 0) return null;
   const l = t.landing;
   const direction = (slug: string) => DIRECTIONS.find((d) => d.slug === slug)?.name ?? "";
@@ -135,7 +151,12 @@ export function WorksAndReviews({
                       {[work.student, work.age && format(l.works.age, { age: work.age }), direction(work.direction)].filter(Boolean).join(" · ")}
                     </p>
                     {work.url && (
-                      <a href={work.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-bold underline underline-offset-2">
+                      <a
+                        href={work.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-bold underline underline-offset-2"
+                      >
                         {l.works.open}
                         <ExternalLink size={16} />
                       </a>
@@ -153,9 +174,7 @@ export function WorksAndReviews({
               {reviews.map((review, index) => (
                 <li key={review.name + index} data-reveal style={reveal(index)} className="flex flex-col rounded-2xl border border-border bg-background p-5">
                   <p className="flex-1 text-base">«{review.text[locale]}»</p>
-                  {review.image && (
-                    <Image src={review.image} alt="" width={600} height={600} loading="lazy" className="mt-4 w-full rounded-xl" />
-                  )}
+                  {review.image && <Image src={review.image} alt="" width={600} height={600} loading="lazy" className="mt-4 w-full rounded-xl" />}
                   {review.video && <video src={review.video} controls preload="none" className="mt-4 w-full rounded-xl" />}
                   <p className="mt-4 font-extrabold">{review.name}</p>
                   <p className="text-sm text-muted">
