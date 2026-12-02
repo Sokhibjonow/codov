@@ -86,8 +86,9 @@ and `/ru/…`: `DirectionPage`), all inside `LandingShell` (header, footer, phon
 strip). Everything specific to a direction — stages, age, price per month — lives in
 `src/lib/landing/directions.ts`; the teacher, student works, reviews and platform screenshots live in
 `src/lib/landing/showcase.ts` and a block with no data is not rendered. The one goal of the site is
-the trial lesson request (`LeadForm` → `submitLead` → `Lead` + the admin's Telegram); `/register` still
-works by direct link but nothing links to it. Headings use Poppins (uz) / Montserrat (ru). Metadata,
+the trial lesson request (`LeadForm` → `submitLead` → `Lead` + the admin's Telegram); `/register` only
+redirects old links to the form (`?kurs=js|start` → `/code`, `?kurs=ai` → `/ai`); accounts are opened by
+the teacher at the trial lesson («Akkaunt ochish»), straight into the trial group of the chosen course. Headings use Poppins (uz) / Montserrat (ru). Metadata,
 JSON-LD, preview pictures (`public/og/<locale>-<page>.png`), `sitemap.ts` and `robots.ts` cover every page.
 
 ## Things worth knowing before changing something

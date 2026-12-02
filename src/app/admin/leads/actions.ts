@@ -5,7 +5,9 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getDictionary } from "@/i18n/server";
 import { fail, isUniqueViolation, type ActionState } from "@/lib/action-state";
+import { format } from "@/i18n/config";
 import { LEAD_STATUSES } from "@/lib/leads";
+import { getTrialCourses } from "@/lib/trial";
 import { generatePassword, hashPassword } from "@/lib/password";
 import { connectBot, telegramConfigured } from "@/lib/telegram";
 
@@ -46,20 +48,37 @@ export async function setTrialTime(id: string, _prev: ActionState, formData: For
  * «Akkaunt ochish» at the trial lesson: a student whose login is the phone from the request and whose temporary
  * password is shown once and replaced at the first login. A second click never makes a second account.
  */
-export async function openLeadAccount(id: string): Promise<ActionState> {
+export async function openLeadAccount(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireUser("ADMIN");
   const { t } = await getDictionary();
   const lead = await prisma.lead.findUnique({ where: { id } });
   if (!lead || !["CAME", "PAID"].includes(lead.status)) return fail(t.leads.accountWrongStatus);
   if (lead.studentId) return fail(t.leads.accountExists);
 
+  // The trial group of the chosen course: its first lessons open at once, no manual access needed
+  const courseId = String(formData.get("courseId") ?? "");
+  const trial = (await getTrialCourses()).find((c) => c.id === courseId);
+  if (courseId && !trial) return fail(t.leads.trialGone);
+  const joinTrial = trial ? { groupMemberships: { create: { groupId: trial.groupId } } } : {};
+
   const login = lead.phone.replace(/\D/g, "");
   const existing = await prisma.user.findUnique({ where: { login }, select: { id: true, role: true } });
   if (existing) {
     // The same phone already has an account (an earlier request or a /register sign-up): link it, keep its password
     if (existing.role !== "STUDENT") return fail(t.common.errors.loginTaken);
-    await prisma.lead.update({ where: { id }, data: { studentId: existing.id } });
-    revalidatePath("/admin/leads");
+    await prisma.$transaction([
+      prisma.lead.update({ where: { id }, data: { studentId: existing.id } }),
+      ...(trial
+        ? [
+            prisma.groupMember.upsert({
+              where: { groupId_userId: { groupId: trial.groupId, userId: existing.id } },
+              update: {},
+              create: { groupId: trial.groupId, userId: existing.id },
+            }),
+          ]
+        : []),
+    ]);
+    revalidatePath("/admin", "layout");
     return { ok: true, message: t.leads.accountLinked };
   }
 
@@ -76,6 +95,7 @@ export async function openLeadAccount(id: string): Promise<ActionState> {
         phone: lead.phone,
         locale: lead.locale,
         mustChangePassword: true,
+        ...joinTrial,
       },
     })
     // Two quick clicks: the login is unique, so the second one only reports that the account exists
@@ -88,7 +108,7 @@ export async function openLeadAccount(id: string): Promise<ActionState> {
   revalidatePath("/admin", "layout");
   return {
     ok: true,
-    message: t.leads.accountOpened,
+    message: trial ? format(t.leads.accountOpenedTrial, { course: trial.titleUz }) : t.leads.accountOpened,
     credentials: [{ name: lead.name, role: "STUDENT", login, password }],
   };
 }

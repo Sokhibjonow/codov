@@ -14,6 +14,7 @@ import { daysAgo, formatDateTime } from "@/lib/format";
 import { LEAD_STATUSES } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
 import { botStatus } from "@/lib/telegram";
+import { getTrialCourses, type TrialCourse } from "@/lib/trial";
 import { connectTelegramBot, deleteLead, openLeadAccount, setLeadStatus, setTrialTime } from "./actions";
 import { OpenAccountButton } from "./OpenAccountButton";
 
@@ -47,7 +48,15 @@ function leadSource(lead: Lead, t: Dictionary) {
   return t.leads.sourceDirect;
 }
 
-function LeadRow({ lead, t, locale }: { lead: Lead; t: Dictionary; locale: "uz" | "ru" }) {
+/** The trial course that fits the request's direction: AI → the AI course, Code → START (then JavaScript) */
+function defaultTrialCourse(lead: Lead, courses: TrialCourse[]) {
+  const find = (word: string) => courses.find((c) => `${c.titleUz} ${c.titleRu}`.toLowerCase().includes(word));
+  if (lead.direction === "AI") return find("ai")?.id;
+  if (lead.direction === "CODE") return (find("start") ?? find("javascript"))?.id;
+  return courses[0]?.id;
+}
+
+function LeadRow({ lead, t, locale, trialCourses }: { lead: Lead; t: Dictionary; locale: "uz" | "ru"; trialCourses: TrialCourse[] }) {
   const status = lead.status as Status;
   const details = [
     lead.direction && t.leads.directions[lead.direction],
@@ -130,6 +139,8 @@ function LeadRow({ lead, t, locale }: { lead: Lead; t: Dictionary; locale: "uz" 
         <OpenAccountButton
           action={openLeadAccount.bind(null, lead.id)}
           t={t}
+          trialCourses={trialCourses.map((c) => ({ id: c.id, title: locale === "ru" ? c.titleRu : c.titleUz }))}
+          defaultCourseId={defaultTrialCourse(lead, trialCourses)}
           studentHref={lead.studentId ? `/admin/students/${lead.studentId}` : null}
         />
       )}
@@ -144,9 +155,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const wanted = (await searchParams).status;
   const filter = LEAD_STATUSES.find((s) => s === wanted);
 
-  const [leads, counts] = await Promise.all([
+  const [leads, counts, trialCourses] = await Promise.all([
     prisma.lead.findMany({ where: filter ? { status: filter } : {}, orderBy: { updatedAt: "desc" }, take: 500 }),
     prisma.lead.groupBy({ by: ["status"], _count: { _all: true } }),
+    getTrialCourses(),
   ]);
   const countOf = (s: Status) => counts.find((c) => c.status === s)?._count._all ?? 0;
   const newCount = countOf("NEW");
@@ -188,7 +200,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       ) : (
         <ul className="card divide-y divide-border p-0">
           {leads.map((lead) => (
-            <LeadRow key={lead.id} lead={lead} t={t} locale={locale} />
+            <LeadRow key={lead.id} lead={lead} t={t} locale={locale} trialCourses={trialCourses} />
           ))}
         </ul>
       )}

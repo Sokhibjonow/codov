@@ -81,7 +81,7 @@ model Group {
   name         String
   description  String?
   isArchived   Boolean   @default(false)
-  // Trial group: people who sign up on /register land here. In its courses only the first
+  // Trial group: students whose account the teacher opened from a trial request land here. In its courses only the first
   // trialLessons lessons open, each after the previous one is submitted (no teacher review needed).
   isTrial      Boolean   @default(false)
   trialLessons Int       @default(3)
