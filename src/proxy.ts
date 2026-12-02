@@ -17,15 +17,18 @@ const areas: [prefix: string, role: Role][] = [
   ["/parent", "PARENT"],
 ];
 
+const DIRECTION_PAGES = ["/kids", "/code", "/ai", "/office"];
+const PUBLIC_PAGES = new Set(["/", "/ru", ...DIRECTION_PAGES, ...DIRECTION_PAGES.map((path) => `/ru${path}`)]);
+
 // Fast cookie-only check. Layouts re-check the user in the database
 // (so deactivated accounts and reset passwords lock the user out immediately).
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // The public page has its own address per language (/ and /ru) so search engines index both
-  if (pathname === "/" || pathname === "/ru") {
+  // The public site has its own address per language (/kids and /ru/kids…) so search engines index both
+  if (PUBLIC_PAGES.has(pathname)) {
     const headers = new Headers(request.headers);
-    headers.set(LOCALE_HEADER, pathname === "/ru" ? "ru" : "uz");
+    headers.set(LOCALE_HEADER, pathname === "/ru" || pathname.startsWith("/ru/") ? "ru" : "uz");
     return NextResponse.next({ request: { headers } });
   }
 
@@ -63,5 +66,21 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/ru", "/login", "/register", "/admin/:path*", "/student/:path*", "/parent/:path*"],
+  matcher: [
+    "/",
+    "/ru",
+    "/kids",
+    "/code",
+    "/ai",
+    "/office",
+    "/ru/kids",
+    "/ru/code",
+    "/ru/ai",
+    "/ru/office",
+    "/login",
+    "/register",
+    "/admin/:path*",
+    "/student/:path*",
+    "/parent/:path*",
+  ],
 };

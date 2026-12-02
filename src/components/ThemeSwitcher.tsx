@@ -29,7 +29,8 @@ function subscribe(onChange: () => void) {
 const currentTheme = () => (document.documentElement.dataset.theme as ThemeMode | undefined) ?? null;
 
 /** Sun / moon switch. Until the user picks one, the site follows the device setting. */
-export function ThemeSwitcher({ initial, labels }: { initial: ThemeMode | null; labels: Labels }) {
+/** `quiet`: the public site keeps coral for the sign-up button only, so the active option is neutral and larger */
+export function ThemeSwitcher({ initial, labels, quiet = false }: { initial: ThemeMode | null; labels: Labels; quiet?: boolean }) {
   const mode = useSyncExternalStore(subscribe, currentTheme, () => initial);
 
   return (
@@ -44,11 +45,17 @@ export function ThemeSwitcher({ initial, labels }: { initial: ThemeMode | null; 
             aria-pressed={option === mode}
             aria-label={labels[option]}
             title={labels[option]}
-            className={`rounded-md px-2 py-1 transition-colors ${
-              option === mode ? "bg-primary text-on-color" : "text-muted hover:bg-primary-soft hover:text-primary"
+            className={`rounded-md transition-colors ${quiet ? "min-h-10 min-w-10 px-2.5" : "px-2 py-1"} ${
+              option === mode
+                ? quiet
+                  ? "bg-foreground/10 text-foreground"
+                  : "bg-primary text-on-color"
+                : quiet
+                  ? "text-muted hover:text-foreground"
+                  : "text-muted hover:bg-primary-soft hover:text-primary"
             }`}
           >
-            <Icon size={14} />
+            <Icon size={quiet ? 16 : 14} />
           </button>
         );
       })}

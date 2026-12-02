@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Landing } from "@/components/landing/Landing";
+import { HomePage } from "@/components/landing/HomePage";
 import { getDictionary, getPreferredLocale } from "@/i18n/server";
 import { landingMetadata } from "@/lib/seo";
 import { getSession } from "@/lib/session";
@@ -10,7 +10,7 @@ import { getThemeMode } from "@/lib/theme-server";
 export const metadata: Metadata = landingMetadata("uz");
 
 /**
- * Uzbek public page. Signed-in users go straight to their cabinet;
+ * Uzbek home page. Signed-in users go straight to their cabinet;
  * visitors who picked Russian before are sent to /ru.
  */
 export default async function Home() {
@@ -19,5 +19,5 @@ export default async function Home() {
   if ((await getPreferredLocale()) === "ru") redirect("/ru");
 
   const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
-  return <Landing t={t} locale={locale} theme={theme} />;
+  return <HomePage t={t} locale={locale} theme={theme} />;
 }

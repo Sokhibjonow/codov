@@ -2,9 +2,9 @@
 export const SITE_URL = "https://www.codov.uz";
 export const SITE_TITLE = "codov — veb-dasturlashni o‘rganish platformasi";
 export const SITE_DESCRIPTION =
-  "codov — dasturlashni noldan o‘rganish: 3 bosqich — asoslar (HTML, CSS, JavaScript), dasturlash (React, Node.js, MySQL) " +
-  "va o‘z loyihangiz (AI, deploy). Oflayn, onlayn yoki mustaqil — har bir ishni o‘qituvchi tekshiradi. Alohida kurs: Word, Excel, PowerPoint. " +
-  "Программирование с нуля за 3 этапа: основы, разработка и собственный проект. Офлайн, онлайн или самостоятельно — каждую работу проверяет преподаватель.";
+  "codov — dasturlash va sun’iy intellekt bo‘yicha onlayn darslar jonli o‘qituvchi bilan: Codov Kids, Code, AI va Office. " +
+  "Har bir ish tekshiriladi, barcha darslar yozib olinadi, birinchi sinov darsi bepul. " +
+  "Онлайн-уроки программирования и ИИ с живым преподавателем: каждая работа проверяется, все уроки записываются, первый пробный урок бесплатно.";
 
 /** Privacy policy and cookie list */
 export const PRIVACY_PATH = "/maxfiylik";

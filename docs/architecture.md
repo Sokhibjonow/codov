@@ -81,10 +81,14 @@ through `pick(locale, uz, ru)`. The theme is a cookie plus an inline script that
 
 ### Public page
 
-One `Landing` component at `/` (uz) and `/ru` (ru), with JSON-LD, per-language metadata,
-`sitemap.ts` and `robots.ts` (cabinets, `/api`, `/files`, `/results` are disallowed). Visitors
-reach the teacher through Telegram and the social links; the sign-up form was removed on 2026-09-29,
-so `Lead` rows and `/admin/leads` only hold the requests sent before that.
+A short home page (`/`, `/ru`: `HomePage`) and four direction pages (`/kids`, `/code`, `/ai`, `/office`
+and `/ru/…`: `DirectionPage`), all inside `LandingShell` (header, footer, phone sticky button, cookie
+strip). Everything specific to a direction — stages, age, price per month — lives in
+`src/lib/landing/directions.ts`; the teacher, student works, reviews and platform screenshots live in
+`src/lib/landing/showcase.ts` and a block with no data is not rendered. The one goal of the site is
+the trial lesson request (`LeadForm` → `submitLead` → `Lead` + the admin's Telegram); `/register` still
+works by direct link but nothing links to it. Headings use Poppins (uz) / Montserrat (ru). Metadata,
+JSON-LD, preview pictures (`public/og/<locale>-<page>.png`), `sitemap.ts` and `robots.ts` cover every page.
 
 ## Things worth knowing before changing something
 

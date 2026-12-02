@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/ru", "/login", "/register", "/maxfiylik"],
+      allow: ["/", "/ru", "/kids", "/code", "/ai", "/office", "/login", "/maxfiylik"],
       // /c/<code>: certificate check pages, shown only to those who have the link
       disallow: ["/admin", "/student", "/parent", "/api", "/files", "/results", "/logout", "/sovga", "/c/"],
     },

@@ -1,93 +1,92 @@
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/config";
+import { directionPath, type Direction } from "./landing/directions";
 import { SITE_URL } from "./site";
 
-// What search engines show for the public page, per language.
-// Titles lead with what people actually search for ("dasturlash kurslari", "курсы программирования").
+// What search engines and link previews (Telegram, Instagram) show for the public pages, per language.
+// Preview pictures are 1200×630, one per page and language: public/og/<locale>-<page>.png.
 
-const SEO: Record<Locale, { title: string; description: string; keywords: string[]; ogLocale: string }> = {
+const OG_LOCALE: Record<Locale, string> = { uz: "uz_UZ", ru: "ru_RU" };
+
+const HOME: Record<Locale, { title: string; description: string; keywords: string[] }> = {
   uz: {
-    title: "Dasturlash kurslari noldan: HTML, JavaScript, React va AI | codov",
+    title: "Dasturlash va sun’iy intellekt kurslari onlayn, jonli o‘qituvchi bilan | codov",
     description:
-      "Dasturlashni noldan o‘rganing: 3 bosqich — asoslar, dasturlash va o‘z loyihangiz. Oflayn, onlayn yoki mustaqil; har bir ishni o‘qituvchi tekshiradi. Word va Excel kursi ham bor.",
+      "Sayt yaratish va sun’iy intellekt bilan ishlashni o‘rganing: jonli o‘qituvchi bilan onlayn darslar, har bir ish tekshiriladi, barcha darslar yozib olinadi. Birinchi sinov darsi bepul.",
     keywords: [
       "dasturlash kurslari",
-      "dasturlash kursi",
+      "onlayn dasturlash kurslari",
       "IT kurslar",
-      "IT kurs",
-      "veb dasturlash kurslari",
-      "web dasturlash",
-      "frontend kurslari",
-      "backend kurslari",
+      "bolalar uchun dasturlash",
+      "Scratch kurslari",
+      "Roblox kurslari",
+      "sun’iy intellekt kurslari",
+      "AI kurslari",
       "HTML CSS o‘rganish",
       "JavaScript kurslari",
       "React kurslari",
-      "Node.js kurslari",
-      "SQL kurslari",
-      "onlayn dasturlash kurslari",
-      "oflayn dasturlash kurslari",
-      "dasturlashni noldan o‘rganish",
-      "IT ta’lim",
-      "operator kurslari",
-      "kompyuter kurslari",
+      "kompyuter savodxonligi",
       "Excel kurslari",
-      "Word va Excel o‘rganish",
       "codov",
     ],
-    ogLocale: "uz_UZ",
   },
   ru: {
-    title: "Курсы программирования с нуля: HTML, JavaScript, React и ИИ | codov",
+    title: "Курсы программирования и ИИ онлайн с живым преподавателем | codov",
     description:
-      "Программирование с нуля за 3 этапа: основы, разработка и собственный проект. Офлайн, онлайн или самостоятельно; каждую работу проверяет преподаватель. Есть курс Word и Excel.",
+      "Научитесь делать сайты и работать с ИИ: онлайн-уроки с живым преподавателем, каждая работа проверяется, все уроки записываются. Первый пробный урок бесплатно.",
     keywords: [
       "курсы программирования",
+      "онлайн курсы программирования",
       "IT курсы",
-      "курсы веб-разработки",
-      "frontend курсы",
-      "backend курсы",
+      "программирование для детей",
+      "курсы Scratch",
+      "курсы Roblox",
+      "курсы искусственного интеллекта",
+      "курсы ИИ",
       "курсы HTML и CSS",
       "курсы JavaScript",
-      "курсы React",
-      "курсы Node.js",
-      "курсы SQL",
-      "онлайн курсы программирования",
-      "офлайн курсы программирования",
-      "программирование с нуля",
-      "обучение программированию Узбекистан",
-      "курсы оператора ПК",
-      "компьютерные курсы",
+      "компьютерная грамотность",
       "курсы Excel",
       "codov",
     ],
-    ogLocale: "ru_RU",
   },
 };
 
-export const LANDING_PATHS: Record<Locale, string> = { uz: "/", ru: "/ru" };
+const HOME_PATHS: Record<Locale, string> = { uz: "/", ru: "/ru" };
 
-/** Metadata for the public page in one language, with links to the other language version. */
-export function landingMetadata(locale: Locale): Metadata {
-  const seo = SEO[locale];
-  const url = `${SITE_URL}${LANDING_PATHS[locale]}`;
+function pageMetadata(locale: Locale, paths: Record<Locale, string>, page: string, title: string, description: string): Metadata {
+  const image = `/og/${locale}-${page}.png`;
   return {
-    title: { absolute: seo.title },
-    description: seo.description,
-    keywords: seo.keywords,
+    title: { absolute: title },
+    description,
     alternates: {
-      canonical: LANDING_PATHS[locale],
-      languages: { uz: "/", ru: "/ru", "x-default": "/" },
+      canonical: paths[locale],
+      languages: { uz: paths.uz, ru: paths.ru, "x-default": paths.uz },
     },
     openGraph: {
       type: "website",
-      url,
+      url: `${SITE_URL}${paths[locale]}`,
       siteName: "codov",
-      title: seo.title,
-      description: seo.description,
-      locale: seo.ogLocale,
-      alternateLocale: [locale === "uz" ? SEO.ru.ogLocale : SEO.uz.ogLocale],
-      images: [{ url: "/og.png", width: 1200, height: 630, alt: seo.title }],
+      title,
+      description,
+      locale: OG_LOCALE[locale],
+      alternateLocale: [OG_LOCALE[locale === "uz" ? "ru" : "uz"]],
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
-    twitter: { card: "summary_large_image", title: seo.title, description: seo.description, images: ["/og.png"] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
+}
+
+/** The home page in one language, with links to the other language version. */
+export function landingMetadata(locale: Locale): Metadata {
+  const seo = HOME[locale];
+  return { ...pageMetadata(locale, HOME_PATHS, "home", seo.title, seo.description), keywords: seo.keywords };
+}
+
+/** A direction page (/kids, /ru/kids…) in one language. */
+export function directionMetadata(direction: Direction, locale: Locale): Metadata {
+  const paths = { uz: directionPath(direction.slug, "uz"), ru: directionPath(direction.slug, "ru") };
+  const title = `${direction.name}: ${direction.subtitle[locale]} | codov`;
+  const description = `${direction.audience[locale]} ${direction.outcome[locale]}`;
+  return pageMetadata(locale, paths, direction.slug, title, description);
 }

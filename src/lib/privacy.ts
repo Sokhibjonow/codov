@@ -3,7 +3,7 @@
 // a new field, cookie, service or AI provider means a new line here and a new UPDATED date.
 import type { Locale } from "@/i18n/config";
 import { CONTACTS, SITE_URL } from "./site";
-const UPDATED = { uz: "2026-yil 28-noyabr", ru: "28 ноября 2026 г." };
+const UPDATED = { uz: "2026-yil 2-dekabr", ru: "2 декабря 2026 г." };
 
 export type PolicyBlock = { title: string; text?: string[]; list?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Policy = { title: string; updated: string; intro: string; blocks: PolicyBlock[] };
@@ -22,6 +22,7 @@ const uz: Policy = {
     {
       title: "1. Qanday ma’lumotlarni to‘playmiz",
       list: [
+        "Sinov darsiga arizada: ism, telefon raqami, kim uchun (o‘zingiz yoki farzandingiz) va farzandning yoshi, yo‘nalish, xohlasangiz format va qulay vaqt; shuningdek saytga qaysi havoladan kelganingiz (utm belgilari va oldingi sahifa manzili) — qaysi e’lon yoki post foydali bo‘lganini bilish uchun. Ariza o‘qituvchiga Telegram orqali ham yuboriladi. Ariza akkaunt yaratmaydi.",
         "Ro‘yxatdan o‘tishda: ism, familiya (ixtiyoriy), telefon raqami, tanlangan kurs va parol. Parol ochiq holda saqlanmaydi — faqat qaytarib bo‘lmaydigan xesh ko‘rinishida.",
         "O‘qish jarayonida: darslar bo‘yicha natijalar, topshiriqlar kodi va qoralamalari, baholar va o‘qituvchi izohlari, davomat, guruh chatidagi xabarlar, bildirishnomalar, til va ko‘rinish sozlamalari, oxirgi kirish vaqti.",
         "Ota-ona akkaunti: qaysi farzand bilan bog‘langani — farzandning natijalarini ko‘rsatish uchun.",
@@ -53,6 +54,7 @@ const uz: Policy = {
     {
       title: "4. Rozilik va voyaga yetmaganlar",
       text: [
+        "Sinov darsiga ariza yuborib, siz ushbu siyosatga muvofiq arizadagi ma’lumotlarni qayta ishlashga rozilik berasiz. Farzand uchun arizani ota-ona yoki qonuniy vakil yuboradi.",
         "Ro‘yxatdan o‘tish shaklida belgi qo‘yib, siz ushbu siyosatga muvofiq ma’lumotlaringizni qayta ishlashga rozilik berasiz. Telegram-botda «Start» tugmasini bosish bot uchun ma’lumotlarni (1-bo‘limda) qayta ishlashga rozilik hisoblanadi.",
         "Agar siz 18 yoshga to‘lmagan bo‘lsangiz, ro‘yxatdan o‘tishdan oldin ota-onangiz yoki qonuniy vakilingiz roziligini oling. O‘qituvchi yaratgan o‘quvchi akkauntlari ota-ona bilan kelishilgan holda ochiladi.",
         "Roziligingizni istalgan vaqtda qaytarib olishingiz mumkin (8-bo‘lim).",
@@ -141,6 +143,7 @@ const ru: Policy = {
     {
       title: "1. Какие данные мы собираем",
       list: [
+        "В заявке на пробный урок: имя, номер телефона, для кого урок (для вас или ребёнка) и возраст ребёнка, направление, по желанию формат и удобное время; а также по какой ссылке вы пришли на сайт (utm-метки и адрес предыдущей страницы) — чтобы понимать, какая реклама или пост работают. Заявка также приходит преподавателю в Telegram. Заявка не создаёт аккаунт.",
         "При регистрации: имя, фамилия (необязательно), номер телефона, выбранный курс и пароль. Пароль не хранится в открытом виде — только как необратимый хеш.",
         "Во время учёбы: прогресс по урокам, код заданий и черновики, оценки и комментарии преподавателя, посещаемость, сообщения в чате группы, уведомления, настройки языка и оформления, время последнего входа.",
         "Аккаунт родителя: с каким ребёнком он связан — чтобы показывать результаты ребёнка.",
@@ -172,6 +175,7 @@ const ru: Policy = {
     {
       title: "4. Согласие и несовершеннолетние",
       text: [
+        "Отправляя заявку на пробный урок, вы соглашаетесь на обработку данных из заявки по этой политике. Заявку за ребёнка отправляет родитель или законный представитель.",
         "Отмечая галочку в форме регистрации, вы даёте согласие на обработку данных по этой политике. Нажатие «Start» в Telegram-боте — согласие на обработку данных бота (раздел 1).",
         "Если вам нет 18 лет, перед регистрацией получите согласие родителей или законного представителя. Аккаунты учеников, которые создаёт преподаватель, открываются по договорённости с родителями.",
         "Согласие можно отозвать в любой момент (раздел 8).",

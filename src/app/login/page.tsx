@@ -77,7 +77,7 @@ export default async function LoginPage() {
           <LoginForm t={t.auth} />
           <p className="mt-6 text-center text-sm text-muted">
             {t.auth.noAccount}{" "}
-            <Link href="/register" className="font-bold text-primary hover:underline">
+            <Link href={locale === "ru" ? "/ru#yozilish" : "/#yozilish"} className="font-bold text-primary hover:underline">
               {t.auth.tryFree}
             </Link>
           </p>
