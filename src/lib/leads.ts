@@ -10,7 +10,7 @@ import { tg } from "./telegram";
 export const LEAD_DIRECTIONS = ["KIDS", "CODE", "AI", "OFFICE", "UNKNOWN"] as const satisfies readonly LeadDirection[];
 export const LEAD_STATUSES = ["NEW", "CONTACTED", "BOOKED", "CAME", "PAID", "REJECTED"] as const;
 export const LEAD_FORMATS = ["GROUP", "INDIVIDUAL"] as const;
-export const LEAD_TIMES = ["morning", "day", "evening", "weekend"] as const;
+export const LEAD_TIMES = ["morning", "day", "evening", "late", "weekend"] as const;
 
 /** A repeat request within this window updates the existing one instead of creating a new row. */
 const REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -26,10 +26,10 @@ export function normalizeLeadPhone(input: string) {
   return `+998${digits}`;
 }
 
-/** Requests are answered 8:00–19:00 Tashkent time (UTC+5, no daylight saving). */
+/** Requests are answered 8:00–00:00 Tashkent time (UTC+5, no daylight saving); 0:00–8:00 is night. */
 export function isWorkingHours(date = new Date()) {
   const hour = (date.getUTCHours() + 5) % 24;
-  return hour >= 8 && hour < 19;
+  return hour >= 8;
 }
 
 // The thank-you screen may add format and time to the request it just created, and nothing else:
