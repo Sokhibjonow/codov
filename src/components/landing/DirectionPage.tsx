@@ -123,15 +123,15 @@ export function DirectionPage({ direction: d, t, locale, theme }: { direction: D
       </section>
 
       {/* How lessons go, Codic included */}
-      <section className="bg-navy px-4 py-14 text-white md:px-6 md:py-20">
+      <section className="bg-surface px-4 py-14 text-foreground md:px-6 md:py-20 dark:bg-navy dark:text-white">
         <div className="mx-auto max-w-6xl">
           <SectionTitle title={dl.howTitle} subtitle={dl.howLine} light />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {dl.how.map((item, index) => (
-              <li key={item.title} data-reveal style={reveal(index)} className="rounded-2xl bg-white/[0.06] p-5 ring-1 ring-white/10">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-white/10">{HOW_ICONS[index]}</span>
+              <li key={item.title} data-reveal style={reveal(index)} className="rounded-2xl bg-background p-5 ring-1 ring-border dark:bg-white/[0.06] dark:ring-white/10">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-foreground/[0.06] dark:bg-white/10">{HOW_ICONS[index]}</span>
                 <h3 className="mt-4 text-lg font-extrabold">{item.title}</h3>
-                <p className="mt-1 text-base text-white/85">{item.text}</p>
+                <p className="mt-1 text-base text-muted dark:text-white/85">{item.text}</p>
               </li>
             ))}
           </ul>

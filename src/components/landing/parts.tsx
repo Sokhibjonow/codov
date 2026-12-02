@@ -11,11 +11,12 @@ import { LeadForm } from "./LeadForm";
 
 export const reveal = (index: number) => ({ "--reveal-delay": `${Math.min(index, 5) * 60}ms` }) as React.CSSProperties;
 
+/** `light`: the section is a dark band in the dark theme (light text there, normal text in the light theme) */
 export function SectionTitle({ title, subtitle, light = false }: { title: string; subtitle?: string; light?: boolean }) {
   return (
     <div data-reveal className="mx-auto mb-5 max-w-2xl text-center md:mb-10">
       <h2 className="text-balance text-[1.6rem] font-extrabold leading-tight tracking-tight md:text-4xl">{title}</h2>
-      {subtitle && <p className={`mt-3 text-lg ${light ? "text-white/80" : "text-muted"}`}>{subtitle}</p>}
+      {subtitle && <p className={`mt-3 text-lg ${light ? "text-muted dark:text-white/80" : "text-muted"}`}>{subtitle}</p>}
     </div>
   );
 }
@@ -65,7 +66,7 @@ export function LeadSection({
           {/* the logo's pieces peeking out from behind the form */}
           <Quarter size={84} color="#D9502A" rotate={-90} className="absolute -left-4 -top-5 md:-left-6 md:-top-6" />
           <Circle size={46} color="#F07A57" className="absolute -bottom-4 -right-3" />
-          <div className="relative rounded-3xl border border-border bg-surface p-5 shadow-sm md:p-8">
+          <div className="relative rounded-3xl border border-border bg-surface p-4 shadow-sm sm:p-5 md:p-8">
             <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h2>
             <p className="mb-5 mt-2 text-muted">{text}</p>
             <LeadForm t={t.leadForm} locale={locale} directions={directions} fixed={fixedDirection} telegram={CONTACTS.telegram} />
@@ -84,7 +85,7 @@ export function TeacherBlock({ teacher, t, locale }: { teacher: Teacher; t: Dict
     .join("")
     .slice(0, 2);
   return (
-    <section id="teacher" data-motion className="scroll-mt-20 overflow-hidden bg-background px-4 py-10 md:px-6 md:py-24">
+    <section id="teacher" data-motion className="scroll-mt-20 overflow-hidden bg-background px-4 py-8 md:px-6 md:py-24">
       <div className="mx-auto grid max-w-6xl items-center gap-7 md:grid-cols-[auto_minmax(0,1fr)] md:gap-16">
         {/* portrait (or initials) framed by the logo's pieces */}
         <div data-reveal className="relative mx-auto hidden size-64 md:block">

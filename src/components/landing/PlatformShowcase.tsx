@@ -155,9 +155,9 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
   const shot = shots[tab.key];
 
   return (
-    <div ref={box} className="grid grid-cols-[minmax(0,1fr)] items-center gap-5 md:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div ref={box} className="grid grid-cols-[minmax(0,1fr)] items-center gap-4 md:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div>
-        <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:px-0">
+        <div role="tablist" className="grid grid-cols-2 gap-2">
           {tabs.map((item) => {
             const on = item.key === tab.key;
             return (
@@ -172,8 +172,10 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
                   setActive(item.key);
                   setAuto(false);
                 }}
-                className={`relative flex min-h-12 shrink-0 items-center gap-2 overflow-hidden rounded-xl px-4 py-2 text-left font-bold transition-colors ${
-                  on ? "bg-white text-navy" : "bg-white/[0.07] text-white hover:bg-white/[0.12]"
+                className={`relative flex min-h-11 min-w-0 items-center sm:min-h-12 gap-2 overflow-hidden rounded-xl px-3 py-2 text-left text-sm leading-tight font-bold transition-colors sm:px-4 sm:text-base ${
+                  on
+                    ? "bg-foreground text-background dark:bg-white dark:text-navy"
+                    : "border border-border bg-background text-foreground hover:border-foreground/40 dark:border-transparent dark:bg-white/[0.07] dark:text-white dark:hover:bg-white/[0.12]"
                 }`}
               >
                 {ICONS[item.key]}
@@ -185,13 +187,13 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
             );
           })}
         </div>
-        <p key={tab.key} className="scene-in mt-4 text-base leading-relaxed text-white/90 md:mt-6 md:text-lg">
+        <p key={tab.key} className="scene-in mt-3 text-base leading-relaxed text-foreground/85 md:mt-6 md:text-lg dark:text-white/90">
           <span>{tab.text}</span>
         </p>
       </div>
 
       {/* the device */}
-      <div id="platform-panel" role="tabpanel" aria-labelledby={`tab-${tab.key}`} className="rounded-[1.6rem] bg-white/[0.06] p-2 ring-1 ring-white/10">
+      <div id="platform-panel" role="tabpanel" aria-labelledby={`tab-${tab.key}`} className="rounded-[1.6rem] bg-foreground/[0.04] p-2 ring-1 ring-border dark:bg-white/[0.06] dark:ring-white/10">
         <div className="overflow-hidden rounded-[1.2rem] bg-[#E8E3D8]">
           <div className="flex items-center gap-1.5 bg-[#141B2D] px-4 py-2.5">
             <span className="size-2.5 rounded-full bg-white/30" />
@@ -201,7 +203,7 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
             {/* an illustration, not a real account: no names, marked as a sample */}
             <span className="ml-auto rounded-md bg-[#F07A57] px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-[#141B2D]">{platform.sample}</span>
           </div>
-          <div key={tab.key} className="min-h-[12.5rem] p-3 sm:min-h-[15.5rem] sm:p-4" aria-hidden="true">
+          <div key={tab.key} className="min-h-[11rem] p-3 sm:min-h-[15.5rem] sm:p-4" aria-hidden="true">
             {tab.key === "student" && <StudentScene m={m.student} />}
             {tab.key === "parent" && <ParentScene m={m.parent} />}
             {tab.key === "teacher" && <TeacherScene m={m.teacher} />}

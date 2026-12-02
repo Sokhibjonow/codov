@@ -174,12 +174,13 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
       </section>
 
       {/* 3. The platform: three cabinets and Codic as living screens */}
-      <section data-motion className="relative overflow-hidden bg-navy px-4 py-10 text-white md:px-6 md:py-24">
+      {/* light theme: a light band (only the first screen is dark-ish there); dark theme: the navy band */}
+      <section data-motion className="relative overflow-hidden bg-surface px-4 py-8 text-foreground md:px-6 md:py-24 dark:bg-navy dark:text-white">
         <FloatingShapes variant="page" />
         <div className="relative mx-auto max-w-6xl">
           <SectionTitle title={l.platform.title} light />
           <PlatformShowcase platform={l.platform} shots={PLATFORM_SHOTS} />
-          <p className="mt-6 flex items-center justify-center gap-2.5 text-center font-bold text-white/85 md:mt-10">
+          <p className="mt-4 flex items-center justify-center gap-2 text-center text-sm font-bold text-foreground/80 md:mt-10 md:gap-2.5 md:text-base dark:text-white/85">
             <Circle size={10} color="#F07A57" />
             {l.platform.line}
           </p>
