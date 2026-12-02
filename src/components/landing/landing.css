@@ -76,17 +76,6 @@
 }
 @keyframes fx-float { to { transform: translateY(-14px) rotate(var(--spin, 8deg)); } }
 
-/* ── Running line of the things we teach ── */
-.marquee-track {
-  display: flex;
-  width: max-content;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .marquee-track { animation: marquee 40s linear infinite; }
-  .marquee:hover .marquee-track { animation-play-state: paused; }
-}
-@keyframes marquee { to { transform: translateX(-50%); } }
-
 /* ── Direction illustrations: always alive a little, livelier under the pointer ── */
 @media (prefers-reduced-motion: no-preference) {
   .art-jump { animation: art-jump 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; transform-box: fill-box; transform-origin: bottom; }
@@ -186,4 +175,20 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tilt { transform: none; }
+}
+
+/* ── Theme switch: the new theme spreads in a circle from the button (ThemeToggle) ── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) {
+    animation: theme-reveal 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); }
+  to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0)); }
 }

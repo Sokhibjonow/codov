@@ -832,7 +832,6 @@ export const uz: Dictionary = {
       line: "Guruhda 6 kishigacha, barcha darslar yozib olinadi",
       shotAlt: "Skrinshot: {tab}",
     },
-    marquee: ["HTML", "CSS", "JavaScript", "React", "Node.js", "Scratch", "Roblox", "ChatGPT", "Gemini", "Excel", "PowerPoint", "Telegram-bot", "Git", "Figma"],
     teacher: { title: "O‘qituvchi" },
     works: { title: "O‘quvchilar ishlari", open: "Ochish", age: "{age} yosh" },
     reviews: { title: "Fikrlar" },

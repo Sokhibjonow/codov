@@ -133,22 +133,6 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
         </div>
       </section>
 
-      {/* What we teach, running past */}
-      <div className="marquee overflow-hidden border-b border-border bg-background py-4" aria-hidden="true">
-        <div className="marquee-track gap-10">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="flex shrink-0 items-center gap-10 pr-10">
-              {l.marquee.map((word, index) => (
-                <span key={word} className="flex items-center gap-10 whitespace-nowrap text-2xl font-extrabold tracking-tight text-foreground/80 md:text-3xl" style={{ fontFamily: "var(--font-heading)" }}>
-                  {word}
-                  {index % 3 === 0 ? <Quarter size={18} color="#D9502A" /> : index % 3 === 1 ? <Circle size={14} color="#F07A57" /> : <Square size={14} color="currentColor" />}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* 2. Four directions, each with its own little scene; no prices here */}
       <section id="directions" className="scroll-mt-20 bg-background px-4 py-12 md:px-6 md:pb-24 md:pt-16">
         <div className="mx-auto max-w-6xl">

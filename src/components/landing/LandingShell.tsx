@@ -2,14 +2,14 @@ import { LogIn, Megaphone, Menu, Send } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CookieNotice } from "@/components/CookieNotice";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { ThemeToggle } from "@/components/ThemeSwitcher";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { CONTACTS, PRIVACY_PATH } from "@/lib/site";
 import type { ThemeMode } from "@/lib/theme";
 import { montserrat, poppins } from "./fonts";
+import { LanguagePill } from "./LanguagePill";
 import { RevealOnScroll } from "./RevealOnScroll";
 import { StickyCta } from "./StickyCta";
 import { TrackedLink } from "./TrackedLink";
@@ -78,10 +78,10 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
           </nav>
           <div className="flex items-center gap-2">
             <div className="hidden items-center gap-2 md:flex">
-              <ThemeSwitcher initial={theme} labels={t.common.theme} quiet />
-              <LanguageSwitcher current={locale} label={t.common.language} paths={paths} quiet />
+              <LanguagePill current={locale} label={t.common.language} paths={paths} />
+              <ThemeToggle initial={theme} labels={t.common.theme} />
             </div>
-            <Link href="/login" className="btn min-h-11 border border-border px-3 text-sm hover:border-foreground/40" aria-label={l.nav.login}>
+            <Link href="/login" className="btn min-h-11 rounded-full border border-border px-4 text-sm hover:border-foreground/40" aria-label={l.nav.login}>
               <LogIn size={16} />
               <span className="hidden sm:inline">{l.nav.login}</span>
             </Link>
@@ -109,8 +109,8 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
                   ))}
                 </nav>
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-3 md:hidden">
-                  <LanguageSwitcher current={locale} label={t.common.language} paths={paths} quiet />
-                  <ThemeSwitcher initial={theme} labels={t.common.theme} quiet />
+                  <LanguagePill current={locale} label={t.common.language} paths={paths} />
+                  <ThemeToggle initial={theme} labels={t.common.theme} />
                 </div>
               </div>
             </details>

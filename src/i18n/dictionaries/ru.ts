@@ -830,7 +830,6 @@ export const ru = {
       line: "В группе до 6 человек, все уроки записываются",
       shotAlt: "Скриншот: {tab}",
     },
-    marquee: ["HTML", "CSS", "JavaScript", "React", "Node.js", "Scratch", "Roblox", "ChatGPT", "Gemini", "Excel", "PowerPoint", "Telegram-bot", "Git", "Figma"],
     teacher: { title: "Преподаватель" },
     works: { title: "Работы учеников", open: "Открыть", age: "{age} лет" },
     reviews: { title: "Отзывы" },

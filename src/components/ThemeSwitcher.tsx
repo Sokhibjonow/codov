@@ -62,3 +62,45 @@ export function ThemeSwitcher({ initial, labels, quiet = false }: { initial: The
     </div>
   );
 }
+
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => unknown };
+
+/**
+ * Public site: one round button. The sun turns into the moon, and where the browser can, the new theme
+ * spreads over the page in a circle from the button (see ::view-transition in landing.css).
+ */
+export function ThemeToggle({ initial, labels }: { initial: ThemeMode | null; labels: Labels }) {
+  const mode = useSyncExternalStore(subscribe, currentTheme, () => initial) ?? "light";
+  const next: ThemeMode = mode === "dark" ? "light" : "dark";
+
+  const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const doc = document as ViewTransitionDocument;
+    if (!doc.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      saveTheme(next);
+      return;
+    }
+    const box = event.currentTarget.getBoundingClientRect();
+    document.documentElement.style.setProperty("--vt-x", `${box.left + box.width / 2}px`);
+    document.documentElement.style.setProperty("--vt-y", `${box.top + box.height / 2}px`);
+    doc.startViewTransition(() => saveTheme(next));
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={labels[next]}
+      title={labels[next]}
+      className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-foreground transition-colors hover:border-foreground/40"
+    >
+      <Sun
+        size={19}
+        className={`absolute transition-all duration-300 ${mode === "light" ? "rotate-0 scale-100 opacity-100" : "rotate-90 scale-50 opacity-0"}`}
+      />
+      <Moon
+        size={18}
+        className={`absolute transition-all duration-300 ${mode === "dark" ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0"}`}
+      />
+    </button>
+  );
+}
