@@ -798,8 +798,8 @@ export const uz: Dictionary = {
     ctaShort: "Bepul sinov darsi",
     hero: {
       badge: "Birinchi sinov darsi bepul",
-      title: "Sayt yaratish va sun’iy intellekt bilan ishlashni o‘rganing",
-      highlight: "sun’iy intellekt",
+      title: "Dasturlash va sun’iy intellektni noldan o‘rganing",
+      highlight: "sun’iy intellektni",
       lead: "Jonli o‘qituvchi bilan onlayn darslar.",
       text: "Har bir ishingiz shaxsan tekshiriladi, barcha darslar yozib olinadi.",
       under: "O‘qituvchi bilan yakkama-yakka · 60 daqiqa · to‘lov talab qilinmaydi",
