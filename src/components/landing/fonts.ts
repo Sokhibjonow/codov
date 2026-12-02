@@ -8,9 +8,9 @@ export const poppins = Poppins({
   display: "swap",
 });
 
+// Montserrat is a variable font: one file covers every weight (listing weights breaks the Vercel build)
 export const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin", "cyrillic"],
-  weight: ["600", "700", "800"],
   display: "swap",
 });
