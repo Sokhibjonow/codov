@@ -51,7 +51,7 @@ export function CookieNotice({ t }: { t: Dictionary["legal"] }) {
           {t.cookieMore}
         </Link>
       </p>
-      <button type="button" onClick={dismiss} className="shrink-0 rounded-lg border border-border px-3 py-1.5 font-bold hover:bg-background">
+      <button type="button" onClick={dismiss} className="min-h-11 shrink-0 rounded-lg border border-border px-3 font-bold hover:bg-background">
         {t.cookieOk}
       </button>
     </div>

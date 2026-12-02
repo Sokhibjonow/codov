@@ -24,7 +24,7 @@ export function LanguageSwitcher({ current, label, publicPage = false, paths, qu
           name="locale"
           value={locale}
           aria-pressed={locale === current}
-          className={`rounded-md text-xs font-bold uppercase transition-colors ${quiet ? "min-h-10 min-w-10 px-2.5" : "px-2.5 py-1"} ${
+          className={`rounded-md text-xs font-bold uppercase transition-colors ${quiet ? "min-h-11 min-w-11 px-2.5" : "px-2.5 py-1"} ${
             locale === current
               ? quiet
                 ? "bg-foreground/10 text-foreground"

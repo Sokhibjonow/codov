@@ -94,8 +94,8 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
               {l.ctaShort}
             </TrackedLink>
 
-            {/* Phones and tablets: menu, language and theme in one dropdown */}
-            <details className="group relative md:hidden">
+            {/* Phones and tablets: the menu in a dropdown; on phones language and theme move into it too */}
+            <details className="group relative lg:hidden">
               <summary className="btn min-h-11 min-w-11 cursor-pointer list-none border border-border px-0 [&::-webkit-details-marker]:hidden" aria-label={l.nav.menu}>
                 <Menu size={20} />
               </summary>
@@ -107,7 +107,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
                     </a>
                   ))}
                 </nav>
-                <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-3 md:hidden">
                   <LanguageSwitcher current={locale} label={t.common.language} paths={paths} quiet />
                   <ThemeSwitcher initial={theme} labels={t.common.theme} quiet />
                 </div>

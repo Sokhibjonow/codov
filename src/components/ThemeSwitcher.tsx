@@ -45,7 +45,7 @@ export function ThemeSwitcher({ initial, labels, quiet = false }: { initial: The
             aria-pressed={option === mode}
             aria-label={labels[option]}
             title={labels[option]}
-            className={`rounded-md transition-colors ${quiet ? "min-h-10 min-w-10 px-2.5" : "px-2 py-1"} ${
+            className={`rounded-md transition-colors ${quiet ? "min-h-11 min-w-11 px-2.5" : "px-2 py-1"} ${
               option === mode
                 ? quiet
                   ? "bg-foreground/10 text-foreground"
