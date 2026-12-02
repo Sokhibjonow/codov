@@ -451,7 +451,7 @@ export const uz: Dictionary = {
   leads: {
     status: { NEW: "Yangi", CONTACTED: "Bog‘lanildi", BOOKED: "Darsga yozildi", CAME: "Keldi", PAID: "To‘ladi", REJECTED: "Rad etdi" },
     filterAll: "Hammasi",
-    repeat: "Qayta",
+    repeat: "Qayta · {time}",
     directions: { KIDS: "Codov Kids", CODE: "Codov Code", AI: "Codov AI", OFFICE: "Codov Office", UNKNOWN: "Hali bilmaydi" },
     forChild: "Farzandi, {age} yosh",
     forSelf: "O‘zi uchun",

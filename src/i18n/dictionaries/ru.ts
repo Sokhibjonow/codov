@@ -455,7 +455,7 @@ export const ru = {
     call: "Позвонить",
     status: { NEW: "Новая", CONTACTED: "Связались", BOOKED: "Записан на урок", CAME: "Пришёл", PAID: "Оплатил", REJECTED: "Отказ" },
     filterAll: "Все",
-    repeat: "Повторно",
+    repeat: "Повторно · {time}",
     directions: { KIDS: "Codov Kids", CODE: "Codov Code", AI: "Codov AI", OFFICE: "Codov Office", UNKNOWN: "Пока не знает" },
     forChild: "Ребёнок, {age} лет",
     forSelf: "Для себя",

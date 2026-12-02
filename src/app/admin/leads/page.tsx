@@ -76,14 +76,15 @@ function LeadRow({ lead, t, locale, trialCourses }: { lead: Lead; t: Dictionary;
           <p className="flex flex-wrap items-center gap-2 font-bold">
             {lead.name}
             <Badge tone={STATUS_TONE[status]}>{t.leads.status[status]}</Badge>
-            {lead.isRepeat && <Badge tone="accent">{t.leads.repeat}</Badge>}
+            {lead.isRepeat && <Badge tone="accent">{format(t.leads.repeat, { time: formatDateTime(lead.updatedAt, locale) })}</Badge>}
           </p>
           <p className="text-sm text-muted">
             <a href={`tel:${lead.phone}`} className="font-mono font-semibold text-foreground hover:text-primary">
               {formatPhone(lead.phone)}
             </a>
             {" · "}
-            {formatDateTime(lead.updatedAt, locale)}
+            {/* when the request came in; a repeat shows its own time on the badge */}
+            {formatDateTime(lead.createdAt, locale)}
           </p>
           {details.length > 0 && <p className="mt-1 text-sm">{details.join(" · ")}</p>}
           <p className="text-xs text-muted">
