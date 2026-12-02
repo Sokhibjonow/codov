@@ -18,6 +18,7 @@ export const getCurrentUser = cache(async () => {
       lastName: true,
       isActive: true,
       sessionVersion: true,
+      mustChangePassword: true,
     },
   });
 
@@ -32,5 +33,7 @@ export async function requireUser(role: Role) {
   // The cookie may still be valid (e.g. account disabled, password reset) – clear it via the route handler
   if (!user) redirect("/logout");
   if (user.role !== role) redirect(homePathFor(user.role));
+  // A temporary password from the trial lesson is replaced before anything else
+  if (user.mustChangePassword) redirect("/login/password");
   return user;
 }

@@ -15,10 +15,11 @@ import { AppShell } from "@/components/shell/AppShell";
 import type { NavItem } from "@/components/shell/NavLinks";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requireUser("ADMIN");
-  const { t } = await getDictionary();
+  const [{ t }, newLeads] = await Promise.all([getDictionary(), prisma.lead.count({ where: { status: "NEW" } })]);
 
   const nav: NavItem[] = [
     { href: "/admin", label: t.nav.dashboard, icon: <LayoutDashboard size={18} />, exact: true },
@@ -27,7 +28,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/parents", label: t.nav.parents, icon: <HeartHandshake size={18} /> },
     { href: "/admin/courses", label: t.nav.courses, icon: <BookOpen size={18} /> },
     { href: "/admin/submissions", label: t.nav.submissions, icon: <ClipboardCheck size={18} /> },
-    { href: "/admin/leads", label: t.nav.leads, icon: <Inbox size={18} /> },
+    {
+      href: "/admin/leads",
+      label: t.nav.leads,
+      icon: <Inbox size={18} />,
+      badge: newLeads > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-on-color">{newLeads}</span> : undefined,
+    },
     { href: "/admin/stats", label: t.nav.stats, icon: <BarChart3 size={18} /> },
     { href: "/admin/codic", label: t.nav.codic, icon: <CodicMascot size={20} /> },
     { href: "/admin/chat", label: t.nav.chat, icon: <MessageCircle size={18} /> },

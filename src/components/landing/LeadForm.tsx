@@ -38,7 +38,11 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
       return { ok: false, error: "network" } satisfies LeadFormState;
     }
   }, undefined);
+  // Controlled fields: React resets uncontrolled ones after every submit, even a failed one
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [age, setAge] = useState("");
+  const [direction, setDirection] = useState("UNKNOWN");
   const [forWhom, setForWhom] = useState<"CHILD" | "SELF" | "">("");
 
   // Remember where the visit came from before the visitor moves to another page of the site
@@ -59,7 +63,15 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
 
       <label className="block">
         <span className="mb-1.5 block text-sm font-bold">{t.name}</span>
-        <input name="name" required maxLength={80} autoComplete="given-name" className="input min-h-11" />
+        <input
+          name="name"
+          required
+          maxLength={80}
+          autoComplete="given-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="input min-h-11"
+        />
       </label>
 
       <label className="block">
@@ -100,6 +112,8 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
                 min={4}
                 max={18}
                 disabled={forWhom !== "CHILD"}
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
                 className="input min-h-11 w-28"
               />
             </label>
@@ -115,7 +129,7 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
       ) : (
         <label className="block">
           <span className="mb-1.5 block text-sm font-bold">{t.direction}</span>
-          <select name="direction" defaultValue="UNKNOWN" className="input min-h-11">
+          <select name="direction" value={direction} onChange={(e) => setDirection(e.target.value)} className="input min-h-11">
             {directions.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}

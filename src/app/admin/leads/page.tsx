@@ -1,24 +1,155 @@
-import { Bot, Check, Inbox, Phone, RotateCcw, Trash2 } from "lucide-react";
+import { Bot, Inbox, MessageCircle, Phone, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import type { Lead } from "@/generated/prisma/client";
 import { format } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { daysAgo, formatDateTime } from "@/lib/format";
+import { LEAD_STATUSES } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
 import { botStatus } from "@/lib/telegram";
-import { connectTelegramBot, deleteLead, setLeadContacted } from "./actions";
+import { connectTelegramBot, deleteLead, openLeadAccount, setLeadStatus, setTrialTime } from "./actions";
+import { OpenAccountButton } from "./OpenAccountButton";
 
-/** Sign-up requests from the public page, newest and unanswered first. */
-export default async function LeadsPage() {
+type Status = (typeof LEAD_STATUSES)[number];
+
+const STATUS_TONE: Record<Status, "primary" | "neutral" | "accent" | "success" | "danger"> = {
+  NEW: "primary",
+  CONTACTED: "neutral",
+  BOOKED: "accent",
+  CAME: "accent",
+  PAID: "success",
+  REJECTED: "danger",
+};
+
+/** «2026-12-03T15:00» in Tashkent time, for the datetime input */
+function tashkentInput(date: Date) {
+  return new Date(date.getTime() + 5 * 3600_000).toISOString().slice(0, 16);
+}
+
+function leadSource(lead: Lead, t: Dictionary) {
+  if (lead.source === "register") return t.leads.sourceRegister;
+  const utm = [lead.utmSource, lead.utmMedium, lead.utmCampaign, lead.utmContent].filter(Boolean).join(" / ");
+  if (utm) return utm;
+  if (lead.referrer) {
+    try {
+      return new URL(lead.referrer).hostname;
+    } catch {
+      return lead.referrer;
+    }
+  }
+  return t.leads.sourceDirect;
+}
+
+function LeadRow({ lead, t, locale }: { lead: Lead; t: Dictionary; locale: "uz" | "ru" }) {
+  const status = lead.status as Status;
+  const details = [
+    lead.direction && t.leads.directions[lead.direction],
+    lead.forWhom === "CHILD" ? format(t.leads.forChild, { age: lead.childAge ?? "?" }) : lead.forWhom === "SELF" ? t.leads.forSelf : null,
+    lead.format && t.leads.formats[lead.format],
+    lead.preferredTime &&
+      lead.preferredTime
+        .split(", ")
+        .map((key) => t.leadForm.times[key as keyof Dictionary["leadForm"]["times"]] ?? key)
+        .join(", "),
+  ].filter(Boolean);
+
+  return (
+    <li className={`space-y-3 px-5 py-4 ${status === "REJECTED" ? "opacity-60" : ""}`}>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 font-bold">
+            {lead.name}
+            <Badge tone={STATUS_TONE[status]}>{t.leads.status[status]}</Badge>
+            {lead.isRepeat && <Badge tone="accent">{t.leads.repeat}</Badge>}
+          </p>
+          <p className="text-sm text-muted">
+            <a href={`tel:${lead.phone}`} className="font-mono font-semibold text-foreground hover:text-primary">
+              {formatPhone(lead.phone)}
+            </a>
+            {" · "}
+            {formatDateTime(lead.updatedAt, locale)}
+          </p>
+          {details.length > 0 && <p className="mt-1 text-sm">{details.join(" · ")}</p>}
+          <p className="text-xs text-muted">
+            {t.leads.source}: {leadSource(lead, t)}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <a href={`tel:${lead.phone}`} className="btn btn-ghost p-2" title={t.leads.call} aria-label={t.leads.call}>
+            <Phone size={18} />
+          </a>
+          <a href={`https://t.me/${lead.phone}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost p-2" title="Telegram" aria-label="Telegram">
+            <MessageCircle size={18} />
+          </a>
+          <form action={deleteLead.bind(null, lead.id)}>
+            <SubmitButton className="btn btn-ghost p-2 hover:text-danger" confirmText={t.common.confirmDelete} title={t.leads.delete} aria-label={t.leads.delete}>
+              <Trash2 size={18} />
+            </SubmitButton>
+          </form>
+        </div>
+      </div>
+
+      {/* One click changes the status */}
+      <div className="flex flex-wrap gap-1.5">
+        {LEAD_STATUSES.map((option) => (
+          <form key={option} action={setLeadStatus.bind(null, lead.id, option)}>
+            <SubmitButton
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                option === status ? "bg-foreground text-background" : "border border-border bg-surface text-muted hover:text-foreground"
+              }`}
+            >
+              {t.leads.status[option]}
+            </SubmitButton>
+          </form>
+        ))}
+      </div>
+
+      {(status === "CONTACTED" || status === "BOOKED") && (
+        <ActionForm action={setTrialTime.bind(null, lead.id)} submitLabel={t.leads.trialSave} className="flex flex-wrap items-end gap-3">
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold">{t.leads.trialAt}</span>
+            <input type="datetime-local" name="trialAt" required defaultValue={lead.trialAt ? tashkentInput(lead.trialAt) : undefined} className="input w-auto" />
+          </label>
+          <p className="w-full text-xs text-muted">{t.leads.trialHint}</p>
+        </ActionForm>
+      )}
+      {status !== "BOOKED" && lead.trialAt && (
+        <p className="text-xs text-muted">
+          {t.leads.trialAt}: {formatDateTime(lead.trialAt, locale)}
+        </p>
+      )}
+
+      {(lead.studentId || status === "CAME" || status === "PAID") && (
+        <OpenAccountButton
+          action={openLeadAccount.bind(null, lead.id)}
+          t={t}
+          studentHref={lead.studentId ? `/admin/students/${lead.studentId}` : null}
+        />
+      )}
+    </li>
+  );
+}
+
+/** Trial lesson requests, newest (and freshly repeated) first, with a status filter. */
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireUser("ADMIN");
   const { t, locale } = await getDictionary();
+  const wanted = (await searchParams).status;
+  const filter = LEAD_STATUSES.find((s) => s === wanted);
 
-  const leads = await prisma.lead.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 500 });
-  const newCount = leads.filter((lead) => lead.status === "NEW").length;
+  const [leads, counts] = await Promise.all([
+    prisma.lead.findMany({ where: filter ? { status: filter } : {}, orderBy: { updatedAt: "desc" }, take: 500 }),
+    prisma.lead.groupBy({ by: ["status"], _count: { _all: true } }),
+  ]);
+  const countOf = (s: Status) => counts.find((c) => c.status === s)?._count._all ?? 0;
+  const newCount = countOf("NEW");
   const dayStart = daysAgo(1);
   const [bot, botUsers, botTotal, botToday, bySource] = await Promise.all([
     botStatus(),
@@ -27,6 +158,8 @@ export default async function LeadsPage() {
     prisma.botUser.count({ where: { createdAt: { gte: dayStart } } }),
     prisma.botUser.groupBy({ by: ["source"], _count: { _all: true }, orderBy: { _count: { source: "desc" } }, take: 12 }),
   ]);
+  const chip = (active: boolean) =>
+    `rounded-full px-3 py-1.5 text-sm font-bold ${active ? "bg-foreground text-background" : "border border-border bg-surface text-muted hover:text-foreground"}`;
 
   return (
     <>
@@ -36,6 +169,17 @@ export default async function LeadsPage() {
         actions={newCount > 0 ? <Badge tone="primary">{format(t.leads.newCount, { count: newCount })}</Badge> : undefined}
       />
 
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label={t.fields.status}>
+        <Link href="/admin/leads" className={chip(!filter)}>
+          {t.leads.filterAll}
+        </Link>
+        {LEAD_STATUSES.map((s) => (
+          <Link key={s} href={`/admin/leads?status=${s}`} className={chip(filter === s)}>
+            {t.leads.status[s]} · {countOf(s)}
+          </Link>
+        ))}
+      </nav>
+
       {leads.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 py-12 text-center text-muted">
           <Inbox size={32} />
@@ -43,47 +187,9 @@ export default async function LeadsPage() {
         </div>
       ) : (
         <ul className="card divide-y divide-border p-0">
-          {leads.map((lead) => {
-            const isNew = lead.status === "NEW";
-            return (
-              <li key={lead.id} className={`flex flex-wrap items-center gap-3 px-5 py-3.5 ${isNew ? "" : "opacity-70"}`}>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-bold">
-                    {lead.name}
-                    <Badge tone={isNew ? "primary" : "success"}>{isNew ? t.leads.statusNew : t.leads.statusContacted}</Badge>
-                  </p>
-                  <p className="text-sm text-muted">
-                    <a href={`tel:${lead.phone}`} className="font-mono font-semibold text-foreground hover:text-primary">
-                      {formatPhone(lead.phone)}
-                    </a>
-                    {" · "}
-                    {formatDateTime(lead.createdAt, locale)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <a href={`tel:${lead.phone}`} className="btn btn-ghost p-2" title={t.leads.call} aria-label={t.leads.call}>
-                    <Phone size={18} />
-                  </a>
-                  <form action={setLeadContacted.bind(null, lead.id, isNew)}>
-                    <SubmitButton className={isNew ? "btn btn-primary px-3 py-2 text-sm" : "btn btn-ghost px-3 py-2 text-sm"}>
-                      {isNew ? <Check size={16} /> : <RotateCcw size={16} />}
-                      {isNew ? t.leads.markContacted : t.leads.markNew}
-                    </SubmitButton>
-                  </form>
-                  <form action={deleteLead.bind(null, lead.id)}>
-                    <SubmitButton
-                      className="btn btn-ghost p-2 hover:text-danger"
-                      confirmText={t.common.confirmDelete}
-                      title={t.leads.delete}
-                      aria-label={t.leads.delete}
-                    >
-                      <Trash2 size={18} />
-                    </SubmitButton>
-                  </form>
-                </div>
-              </li>
-            );
-          })}
+          {leads.map((lead) => (
+            <LeadRow key={lead.id} lead={lead} t={t} locale={locale} />
+          ))}
         </ul>
       )}
 
