@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated or local-only, never committed: the Monaco copy and helper scripts
+    "public/monaco/**",
+    "scripts/tmp/**",
   ]),
 ]);
 

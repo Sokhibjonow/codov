@@ -4,7 +4,7 @@ const MAX_ATTEMPTS = 10;
 
 const attempts = new Map<string, { count: number; resetAt: number }>();
 
-export function checkRateLimit(key: string) {
+export function checkRateLimit(key: string, max = MAX_ATTEMPTS) {
   const now = Date.now();
 
   if (attempts.size > 10_000) {
@@ -18,7 +18,7 @@ export function checkRateLimit(key: string) {
   }
 
   entry.count++;
-  return entry.count <= MAX_ATTEMPTS;
+  return entry.count <= max;
 }
 
 export function resetRateLimit(key: string) {

@@ -64,7 +64,7 @@ editor and the "Yechim" tab of the review page); student queries never select th
 |---|---|
 | `Chat`, `ChatMember`, `Message` | `DIRECT` chats are keyed by `directKey` (both user ids sorted, joined with `:`), so a pair has exactly one chat. `GROUP` chats belong to a group. Messages are soft-deleted with `deletedAt`. |
 | `Notification` | Per user, `type` + free-form `data`, `readAt` for the unread badge. |
-| `Lead` | Sign-up request from the public page: name, phone, `NEW` / `CONTACTED`. |
+| `Lead` | Trial lesson request from the public page (older rows: `/register` sign-ups, `source = "register"`). Name, phone `+998XXXXXXXXX`, for whom and child's age, direction, optional format and time, utm tags and referrer, status `NEW` → `CONTACTED` → `BOOKED` (with `trialAt`) → `CAME` → `PAID`, or `REJECTED`. A repeat from the same phone within 24 h updates the row and sets `isRepeat`. `studentId` is the account the teacher opened from it. |
 
 ## Cascades
 

@@ -27,6 +27,8 @@ import { Logo } from "@/components/Logo";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { CookieNotice } from "@/components/CookieNotice";
 import { RevealOnScroll } from "./RevealOnScroll";
+import { LeadForm } from "./LeadForm";
+import { DIRECTIONS } from "@/lib/landing/directions";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { CONTACTS, PRIVACY_PATH, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
@@ -510,6 +512,15 @@ export function Landing({ t, locale, theme }: LandingProps) {
                     </a>
                   )}
                   <SocialLinks labels={l.contact} />
+                </div>
+                <div className="mt-8 max-w-md">
+                  <h3 className="mb-4 text-xl font-extrabold">{t.leadForm.title}</h3>
+                  <LeadForm
+                    t={t.leadForm}
+                    locale={locale}
+                    telegram={CONTACTS.telegram}
+                    directions={[...DIRECTIONS.map((d) => ({ value: d.lead, label: d.name })), { value: "UNKNOWN", label: t.leadForm.directionUnknown }]}
+                  />
                 </div>
               </div>
               {/* Q / A speech bubbles */}

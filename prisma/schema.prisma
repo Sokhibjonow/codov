@@ -23,22 +23,24 @@ enum Locale {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  login          String    @unique
-  passwordHash   String
-  role           Role
-  firstName      String
-  lastName       String    @default("")
-  phone          String?
-  locale         Locale?
-  isActive       Boolean   @default(true)
+  id                 String    @id @default(cuid())
+  login              String    @unique
+  passwordHash       String
+  role               Role
+  firstName          String
+  lastName           String    @default("")
+  phone              String?
+  locale             Locale?
+  isActive           Boolean   @default(true)
   // Signed up on /register (a free trial), not created by the teacher
-  selfRegistered Boolean   @default(false)
+  selfRegistered     Boolean   @default(false)
+  // A temporary password from a trial lesson: the student sets their own on first login
+  mustChangePassword Boolean   @default(false)
   // Bumped on password reset: invalidates every session issued before
-  sessionVersion Int       @default(0)
-  lastLoginAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  sessionVersion     Int       @default(0)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   groupMemberships    GroupMember[]
   children            ParentChild[]             @relation("ParentLinks")
@@ -54,6 +56,7 @@ model User {
   messages            Message[]
   notifications       Notification[]
   certificates        Certificate[]
+  leads               Lead[]                    @relation("LeadStudent")
   assistantMessages   AssistantMessage[]
 
   @@index([role])
@@ -491,17 +494,66 @@ model Notification {
 enum LeadStatus {
   NEW
   CONTACTED
+  BOOKED
+  CAME
+  PAID
+  REJECTED
 }
 
+enum LeadFor {
+  CHILD
+  SELF
+}
+
+enum LeadDirection {
+  KIDS
+  CODE
+  AI
+  OFFICE
+  UNKNOWN
+}
+
+enum LeadFormat {
+  GROUP
+  INDIVIDUAL
+}
+
+// Trial lesson requests from the public page (and older /register sign-ups). A repeat request from the
+// same phone within 24 hours updates the existing row instead of creating a new one.
 model Lead {
-  id          String     @id @default(cuid())
-  name        String
-  phone       String
-  status      LeadStatus @default(NEW)
-  createdAt   DateTime   @default(now())
-  contactedAt DateTime?
+  id            String         @id @default(cuid())
+  name          String
+  phone         String
+  status        LeadStatus     @default(NEW)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  contactedAt   DateTime?
+  forWhom       LeadFor?
+  childAge      Int?
+  direction     LeadDirection?
+  format        LeadFormat?
+  preferredTime String         @default("")
+  // Where the request came from: "site" (the form) or "register" (old self sign-up)
+  source        String         @default("register")
+  utmSource     String         @default("")
+  utmMedium     String         @default("")
+  utmCampaign   String         @default("")
+  utmContent    String         @default("")
+  utmTerm       String         @default("")
+  referrer      String         @default("")
+  locale        Locale?
+  isRepeat      Boolean        @default(false)
+  // The trial lesson (status BOOKED) and the Telegram reminders already sent for it
+  trialAt       DateTime?
+  reminded2hAt  DateTime?
+  reminded30mAt DateTime?
+  // The student account the teacher opened from this request
+  studentId     String?
+  student       User?          @relation("LeadStudent", fields: [studentId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([phone, createdAt])
+  @@index([updatedAt])
 }
 
 // People who pressed Start in the Telegram bot (the gift from the videos). `source` is the deep-link
@@ -548,26 +600,40 @@ enum AssistantRole {
 }
 
 enum AssistantKind {
-  /** A question the student asked and the answer to it */
+  /**
+   * A question the student asked and the answer to it
+   */
   CHAT
-  /** A tip the helper gave on its own while the student worked on a task */
+  /**
+   * A tip the helper gave on its own while the student worked on a task
+   */
   NUDGE
-  /** Praise shown when every check of a task passed (not part of the chat) */
+  /**
+   * Praise shown when every check of a task passed (not part of the chat)
+   */
   PRAISE
 }
 
-/** The student helper Codic: questions, answers, unasked tips and praise; also the daily limits and the teacher page. */
+/**
+ * The student helper Codic: questions, answers, unasked tips and praise; also the daily limits and the teacher page.
+ */
 model AssistantMessage {
   id        String        @id @default(cuid())
   userId    String
   role      AssistantRole
   kind      AssistantKind @default(CHAT)
   text      String        @db.Text
-  /** Lessons the answer points to (links under the message) */
+  /**
+   * Lessons the answer points to (links under the message)
+   */
   lessonIds String[]      @default([])
-  /** Why a tip was given: stuck, error, slow or passed (empty for chat messages) */
+  /**
+   * Why a tip was given: stuck, error, slow or passed (empty for chat messages)
+   */
   signal    String        @default("")
-  /** The page it was asked on, e.g. /student/assignments/<id> */
+  /**
+   * The page it was asked on, e.g. /student/assignments/<id>
+   */
   page      String        @default("")
   createdAt DateTime      @default(now())
 

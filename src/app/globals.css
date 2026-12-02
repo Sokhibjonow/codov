@@ -93,6 +93,11 @@ body {
   .btn-primary {
     @apply bg-primary text-on-color hover:bg-primary-hover;
   }
+  /* The one coral call to action of the public site: sign up for the free trial lesson.
+     19px bold counts as large text, so coral with white (light) or navy (dark) text stays readable. */
+  .cta {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-center text-[1.2rem] leading-snug font-extrabold text-on-color transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60;
+  }
   .btn-ghost {
     @apply text-muted hover:bg-primary-soft hover:text-primary;
   }
