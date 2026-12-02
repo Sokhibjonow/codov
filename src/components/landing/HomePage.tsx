@@ -101,8 +101,12 @@ export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; 
               {l.hero.badge}
             </p>
             <h1
-              className={`mt-5 text-balance font-extrabold leading-[1.12] tracking-tight md:text-[3.4rem] ${
-                locale === "ru" ? "text-[1.55rem] sm:text-[2rem]" : "text-[1.8rem] sm:text-[2.2rem]"
+              className={`mt-5 text-balance font-extrabold leading-[1.12] tracking-tight ${
+                // Russian words are long («Программирование»): on two-column screens the size follows the width,
+                // so the longest word always fits its column
+                locale === "ru"
+                  ? "text-[1.55rem] sm:text-[2rem] md:text-[3.1rem] lg:text-[clamp(2.2rem,3.5vw,2.85rem)]"
+                  : "text-[1.8rem] sm:text-[2.2rem] md:text-[3.4rem] lg:text-[clamp(2.6rem,4vw,3.4rem)]"
               }`}
             >
               <Highlight text={l.hero.title} word={l.hero.highlight} />
