@@ -14,6 +14,17 @@ const nextConfig: NextConfig = {
       allowedOrigins: ["*.trycloudflare.com"],
     },
   },
+  async redirects() {
+    return [
+      {
+        // The old Vercel address keeps working but always lands on the real domain
+        source: "/:path*",
+        has: [{ type: "host", value: "codov.vercel.app" }],
+        destination: "https://www.codov.uz/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
