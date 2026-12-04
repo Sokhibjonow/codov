@@ -5,111 +5,118 @@ import { PageHeader } from "@/components/PageHeader";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
 import { formatDateTime, isPast } from "@/lib/format";
-import { assignmentProgress, pick, studentOpenAssignmentWhere, type AssignmentProgress } from "@/lib/learning";
+import { pick } from "@/lib/learning";
+import { getStudentTasks, TASK_TABS, type StudentTask, type TaskTab } from "@/lib/student-tasks";
 
-const sectionOf: Record<AssignmentProgress, "todo" | "review" | "done"> = {
-  NOT_STARTED: "todo",
-  IN_PROGRESS: "todo",
-  RETURNED: "todo",
-  SUBMITTED: "review",
-  NEEDS_REVIEW: "review",
-  ACCEPTED: "done",
-};
-
-export default async function StudentAssignmentsPage() {
+export default async function StudentAssignmentsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireUser("STUDENT");
   const { t, locale } = await getDictionary();
+  const [tasks, { tab: asked }] = await Promise.all([getStudentTasks(user.id), searchParams]);
 
-  const assignments = await prisma.assignment.findMany({
-    where: await studentOpenAssignmentWhere(user.id),
-    orderBy: [
-      { lesson: { module: { course: { order: "asc" } } } },
-      { lesson: { module: { order: "asc" } } },
-      { lesson: { order: "asc" } },
-      { order: "asc" },
-    ],
-    select: {
-      id: true,
-      titleUz: true,
-      titleRu: true,
-      lesson: { select: { titleUz: true, titleRu: true } },
-      deadlines: {
-        where: { group: { members: { some: { userId: user.id } } } },
-        orderBy: { dueAt: "asc" },
-        take: 1,
-        select: { dueAt: true },
-      },
-      drafts: { where: { userId: user.id }, select: { updatedAt: true } },
-      maxScore: true,
-      submissions: { where: { studentId: user.id }, orderBy: { attempt: "desc" }, take: 1, select: { status: true, score: true } },
-    },
-  });
+  const count = (tab: TaskTab) => tasks.filter((task) => task.tab === tab).length;
+  // Returned work needs fixing first, so it opens by default when there is any
+  const tab: TaskTab = TASK_TABS.includes(asked as TaskTab) ? (asked as TaskTab) : count("returned") > 0 ? "returned" : "todo";
+  const label = (key: TaskTab) => (key === "returned" ? t.assignments.sections.returned : t.assignments.sections[key]);
 
-  const items = assignments.map((a) => ({ ...a, status: assignmentProgress(a), dueAt: a.deadlines[0]?.dueAt ?? null }));
+  // Course order, so the tasks of one lesson stay together; each shows its own deadline
+  const shown = tasks.filter((task) => task.tab === tab);
 
-  // Nearest deadline first; assignments without a deadline keep the course order
-  const byDeadline = (a: (typeof items)[number], b: (typeof items)[number]) =>
-    (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity);
-
-  const sections = (["todo", "review", "done"] as const).map((key) => ({
-    key,
-    items: items.filter((i) => sectionOf[i.status] === key).sort(key === "todo" ? byDeadline : () => 0),
-  }));
+  // Grouped by lesson, so a long list reads as a few short ones
+  const byLesson = new Map<string, { key: string; course: string; lesson: string; items: StudentTask[] }>();
+  for (const task of shown) {
+    const group = byLesson.get(task.lesson.id);
+    if (group) group.items.push(task);
+    else
+      byLesson.set(task.lesson.id, {
+        key: task.lesson.id,
+        course: pick(locale, task.course.titleUz, task.course.titleRu),
+        lesson: pick(locale, task.lesson.titleUz, task.lesson.titleRu),
+        items: [task],
+      });
+  }
+  const groups = [...byLesson.values()];
 
   return (
     <>
       <PageHeader title={t.nav.assignments} />
 
-      {items.length === 0 ? (
+      {tasks.length === 0 ? (
         <p className="card py-10 text-center text-muted">{t.assignments.empty}</p>
       ) : (
-        <div className="space-y-6">
-          {sections.map(({ key, items: sectionItems }) =>
-            sectionItems.length === 0 && key !== "todo" ? null : (
-              <section key={key}>
-                <h2 className="mb-2 text-lg font-extrabold">
-                  {t.assignments.sections[key]} <span className="text-muted">· {sectionItems.length}</span>
-                </h2>
-                {sectionItems.length === 0 ? (
-                  <p className="card text-muted">{t.assignments.emptyTodo}</p>
-                ) : (
-                  <ul className="card divide-y divide-border overflow-hidden p-0">
-                    {sectionItems.map((item) => {
-                      const overdue = key === "todo" && item.dueAt !== null && isPast(item.dueAt);
+        <>
+          <nav className="mb-5" aria-label={t.nav.assignments}>
+            <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {TASK_TABS.map((key) => {
+                const n = count(key);
+                const active = key === tab;
+                return (
+                  <li key={key}>
+                    <Link
+                      href={`/student/assignments?tab=${key}`}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center justify-between gap-2 rounded-full border px-4 py-2 text-sm font-bold transition-colors ${
+                        active ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-muted hover:text-foreground"
+                      }`}
+                    >
+                      {label(key)}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                          key === "returned" && n > 0 ? "bg-danger text-on-color" : active ? "bg-background/20" : "bg-background"
+                        }`}
+                      >
+                        {n}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {groups.length === 0 ? (
+            <p className="card py-10 text-center text-muted">{tab === "todo" ? t.assignments.emptyTodo : t.assignments.emptyTab[tab]}</p>
+          ) : (
+            <div className="space-y-4">
+              {groups.map((group) => (
+                <section key={group.key} className="card overflow-hidden p-0">
+                  <header className="border-b border-border px-4 py-3">
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-primary">{group.course}</p>
+                    <h2 className="truncate font-extrabold">{group.lesson}</h2>
+                  </header>
+                  <ul className="divide-y divide-border">
+                    {group.items.map((item) => {
+                      const overdue = tab === "todo" && item.dueAt !== null && isPast(item.dueAt);
                       return (
                         <li key={item.id}>
-                          <Link href={`/student/assignments/${item.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-background">
+                          <Link href={`/student/assignments/${item.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-background">
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-bold">{pick(locale, item.titleUz, item.titleRu)}</p>
-                              <p className="truncate text-xs text-muted">{pick(locale, item.lesson.titleUz, item.lesson.titleRu)}</p>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                                <AssignmentStatusBadge status={item.status} t={t} />
-                                {item.submissions[0]?.score != null && (
-                                  <span className="text-xs font-bold text-success">
-                                    {format(t.submissions.scoreOf, { score: item.submissions[0].score, max: item.maxScore })}
-                                  </span>
-                                )}
-                                {item.dueAt && key === "todo" && (
-                                  <span className={`flex items-center gap-1 text-xs font-semibold ${overdue ? "text-danger" : "text-muted"}`}>
-                                    <CalendarClock size={14} />
-                                    {overdue ? t.assignments.overdue : format(t.assignments.due, { date: formatDateTime(item.dueAt, locale) })}
-                                  </span>
-                                )}
-                              </div>
+                              {item.dueAt && (tab === "todo" || tab === "returned") && (
+                                <p className={`mt-0.5 flex items-center gap-1 text-xs font-semibold ${overdue ? "text-danger" : "text-muted"}`}>
+                                  <CalendarClock size={14} />
+                                  {overdue ? t.assignments.overdue : format(t.assignments.due, { date: formatDateTime(item.dueAt, locale) })}
+                                </p>
+                              )}
                             </div>
+                            {item.score != null ? (
+                              <span className="shrink-0 text-sm font-extrabold text-success">
+                                {format(t.submissions.scoreOf, { score: item.score, max: item.maxScore })}
+                              </span>
+                            ) : (
+                              item.status !== "NOT_STARTED" && <AssignmentStatusBadge status={item.status} t={t} />
+                            )}
                             <ChevronRight size={18} className="shrink-0 text-muted" />
                           </Link>
                         </li>
                       );
                     })}
                   </ul>
-                )}
-              </section>
-            ),
+                </section>
+              ))}
+            </div>
           )}
-        </div>
+        </>
       )}
     </>
   );

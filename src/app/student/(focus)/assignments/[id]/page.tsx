@@ -135,6 +135,8 @@ export default async function AssignmentWorkspacePage({ params }: Props) {
   return (
     <Workspace
       {...common}
+      locale={locale}
+      downloadName={assignment.titleUz}
       starter={starter}
       initialCode={assignment.drafts[0] ?? starter}
       tests={parseRules(assignment.tests)}

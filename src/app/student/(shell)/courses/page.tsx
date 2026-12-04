@@ -1,5 +1,6 @@
-import { ArrowRight, BookOpen, PartyPopper } from "lucide-react";
+import { ArrowRight, PartyPopper } from "lucide-react";
 import Link from "next/link";
+import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
 import { ProgressBar } from "@/components/learn/ProgressBar";
 import { PageHeader } from "@/components/PageHeader";
 import { format } from "@/i18n/config";
@@ -19,41 +20,43 @@ export default async function StudentCoursesPage() {
       {courses.length === 0 ? (
         <p className="card py-10 text-center text-muted">{t.learn.noCourses}</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3">
-          {courses.map((course) => (
-            <div key={course.id} className="card flex flex-col gap-4">
-              <Link href={`/student/courses/${course.id}`} className="flex items-start gap-3 hover:text-primary">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                  <BookOpen size={22} />
-                </span>
-                <span className="min-w-0">
-                  <span className="line-clamp-2 block text-lg font-extrabold leading-snug">
-                    {pick(locale, course.titleUz, course.titleRu)}
-                  </span>
-                  <span className="line-clamp-2 block text-sm text-muted">
-                    {pick(locale, course.descriptionUz, course.descriptionRu)}
-                  </span>
-                </span>
-              </Link>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {courses.map((course) => {
+            const label = format(t.learn.progress, { done: course.done, total: course.total });
+            return (
+              <div key={course.id} className="card flex flex-col gap-4 overflow-hidden p-0">
+                <Link href={`/student/courses/${course.id}`} className="student-hero flex min-h-28 items-center justify-center border-b border-border px-5 py-6">
+                  {course.total > 0 ? (
+                    <LessonMosaic states={mosaicStates(course)} label={label} className="[--mosaic-tile:1.35rem]" />
+                  ) : (
+                    <span className="text-sm text-muted">{t.learn.noLessonsYet}</span>
+                  )}
+                </Link>
 
-              <div className="mt-auto space-y-3">
-                <ProgressBar done={course.done} total={course.total} label={format(t.learn.progress, { done: course.done, total: course.total })} />
-                {course.total === 0 ? (
-                  <p className="text-sm text-muted">{t.learn.noLessonsYet}</p>
-                ) : course.nextLesson ? (
-                  <Link href={`/student/lessons/${course.nextLesson.id}`} className="btn btn-primary w-full">
-                    {course.done === 0 ? t.learn.start : t.learn.continue}
-                    <ArrowRight size={18} />
+                <div className="flex flex-1 flex-col gap-4 px-5 pb-5">
+                  <Link href={`/student/courses/${course.id}`} className="block hover:text-primary">
+                    <h2 className="line-clamp-2 text-lg font-extrabold leading-snug">{pick(locale, course.titleUz, course.titleRu)}</h2>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted">{pick(locale, course.descriptionUz, course.descriptionRu)}</p>
                   </Link>
-                ) : (
-                  <p className="flex items-center justify-center gap-2 rounded-xl bg-success/10 py-2.5 font-bold text-success">
-                    <PartyPopper size={18} />
-                    {t.learn.courseCompleted}
-                  </p>
-                )}
+
+                  <div className="mt-auto space-y-3">
+                    <ProgressBar done={course.done} total={course.total} label={label} />
+                    {course.total === 0 ? null : course.nextLesson ? (
+                      <Link href={`/student/lessons/${course.nextLesson.id}`} className="btn btn-primary w-full">
+                        {course.done === 0 ? t.learn.start : t.learn.continue}
+                        <ArrowRight size={18} />
+                      </Link>
+                    ) : (
+                      <p className="flex items-center justify-center gap-2 rounded-xl bg-success/10 py-2.5 font-bold text-success">
+                        <PartyPopper size={18} />
+                        {t.learn.courseCompleted}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </>

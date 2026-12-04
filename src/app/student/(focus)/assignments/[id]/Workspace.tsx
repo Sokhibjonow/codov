@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowDown, ArrowLeft, CalendarClock, CheckCircle2, Sparkles, ClipboardCheck, Code2, Hourglass, Loader2, RotateCcw, Send, Undo2, X } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowLeft, BookOpen, CalendarClock, CheckCircle2, Download, Sparkles, ClipboardCheck, Hourglass, Loader2, RotateCcw, Send, Undo2, X } from "lucide-react";
 import { AutotestResults } from "@/components/autotests/AutotestResults";
 import { useAutotestRunner } from "@/components/autotests/useAutotestRunner";
 import type { AutotestResult, AutotestRule } from "@/lib/autotests";
@@ -9,9 +9,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeTabsEditor } from "@/components/code/CodeTabsEditor";
 import { PreviewPane } from "@/components/code/PreviewPane";
-import { format } from "@/i18n/config";
+import { format, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import type { ReplaySegment } from "@/lib/integrity";
+import { downloadCode } from "@/lib/export-code";
 import type { CodeFiles } from "@/lib/preview";
 import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
 import { useIntegrityRecorder } from "./useIntegrityRecorder";
@@ -28,8 +29,11 @@ export type WorkspaceSubmission = {
 
 type WorkspaceProps = {
   t: Dictionary;
+  locale: Locale;
   assignmentId: string;
   title: string;
+  /** Latin title for the archive name (works on every system) */
+  downloadName: string;
   lessonTitle: string;
   backHref: string;
   due: { label: string; overdue: boolean } | null;
@@ -48,8 +52,8 @@ type WorkspaceProps = {
 };
 
 const AUTOSAVE_DELAY = 1500;
-/** After the student stops typing, the autotests run quietly so the helper knows how the work goes */
-const QUIET_CHECK_DELAY = 10_000;
+/** The checklist follows the code live: a moment after the student stops typing, the autotests run again */
+const LIVE_CHECK_DELAY = 700;
 
 /**
  * The task (with the full-size result the student has to build) on top,
@@ -57,8 +61,10 @@ const QUIET_CHECK_DELAY = 10_000;
  */
 export function Workspace({
   t,
+  locale,
   assignmentId,
   title,
+  downloadName,
   lessonTitle,
   backHref,
   due,
@@ -73,7 +79,8 @@ export function Workspace({
 }: WorkspaceProps) {
   const runAutotests = useAutotestRunner();
   const [testResults, setTestResults] = useState<AutotestResult[] | null>(null);
-  const [testsOpen, setTestsOpen] = useState(false);
+  // The task slides in next to the code, so the steps stay in sight while typing
+  const [taskOpen, setTaskOpen] = useState(false);
   const [testing, setTesting] = useState(false);
   const router = useRouter();
   const [code, setCode] = useState<CodeFiles>(initialCode);
@@ -114,17 +121,24 @@ export function Workspace({
     if (testResults) updateLiveTask(assignmentId, { failing: testResults.filter((r) => !r.passed).map((r) => r.id) });
   }, [assignmentId, testResults]);
 
-  const quietlyChecked = useRef<string | null>(null);
+  // Live checks: the ticks and crosses next to each step follow the code as it is typed.
+  // Runs can overlap (a slow one may still wait for a timer), so only the latest one is shown.
+  const lastChecked = useRef<string | null>(null);
+  const latestRun = useRef(0);
   useEffect(() => {
     const snapshot = JSON.stringify(code);
-    if (locked || tests.length === 0 || snapshot === quietlyChecked.current) return;
+    if (tests.length === 0 || snapshot === lastChecked.current) return;
     const timer = setTimeout(async () => {
-      quietlyChecked.current = snapshot;
+      lastChecked.current = snapshot;
+      const run = ++latestRun.current;
+      setTesting(true);
       const results = await runAutotests(code, tests);
-      updateLiveTask(assignmentId, { failing: results.filter((r) => !r.passed).map((r) => r.id) });
-    }, QUIET_CHECK_DELAY);
+      if (run !== latestRun.current) return;
+      setTestResults(results);
+      setTesting(false);
+    }, LIVE_CHECK_DELAY);
     return () => clearTimeout(timer);
-  }, [assignmentId, code, locked, tests, runAutotests]);
+  }, [code, tests, runAutotests]);
 
   // Autosave a moment after the student stops typing
   useEffect(() => {
@@ -161,20 +175,20 @@ export function Workspace({
     }
   };
 
+  useEffect(() => {
+    if (!taskOpen) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setTaskOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [taskOpen]);
+
+  const passedCount = testResults?.filter((r) => r.passed).length ?? 0;
+  const allPassed = testResults !== null && tests.length > 0 && passedCount === tests.length;
+
   const reset = () => {
     if (!window.confirm(t.assignments.resetConfirm)) return;
     setCode(starter);
     setSaveStatus("unsaved");
-  };
-
-  const checkTests = async () => {
-    setTesting(true);
-    setTestsOpen(true);
-    try {
-      setTestResults(await runAutotests(code, tests));
-    } finally {
-      setTesting(false);
-    }
   };
 
   const submit = async () => {
@@ -183,7 +197,11 @@ export function Workspace({
     setSubmitError(null);
     try {
       const autotestResults = tests.length > 0 ? await runAutotests(code, tests) : null;
-      if (autotestResults) setTestResults(autotestResults);
+      if (autotestResults) {
+        latestRun.current++;
+        setTestResults(autotestResults);
+        setTesting(false);
+      }
       const result = await submitWork(code, recorder.snapshot(), autotestResults);
       if (result.ok) {
         lastSaved.current = JSON.stringify(code);
@@ -224,13 +242,28 @@ export function Workspace({
           <ArrowDown size={16} />
           <span className="hidden lg:inline">{t.assignments.goToCode}</span>
         </a>
+        {/* The work as files for the student's own computer — also after it is submitted */}
+        <button
+          type="button"
+          onClick={() => downloadCode(code, downloadName)}
+          className="btn btn-ghost p-2"
+          title={t.assignments.download}
+          aria-label={t.assignments.download}
+        >
+          <Download size={18} />
+        </button>
         {!locked && (
           <>
             <SaveIndicator status={saveStatus} t={t} />
             <button type="button" onClick={reset} className="btn btn-ghost p-2" title={t.assignments.reset} aria-label={t.assignments.reset}>
               <RotateCcw size={18} />
             </button>
-            <button type="button" onClick={submit} disabled={submitting} className="btn btn-primary px-3 py-2 text-sm">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={submitting}
+              className={`btn btn-primary px-3 py-2 text-sm ${allPassed ? "submit-ready ring-4 ring-success/30" : ""}`}
+            >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               <span className="hidden sm:inline">{submission?.status === "RETURNED" ? t.submissions.resubmit : t.submissions.submit}</span>
             </button>
@@ -261,10 +294,10 @@ export function Workspace({
             <section className="card">
               <h2 className="flex items-center gap-2 text-lg font-extrabold">
                 <ClipboardCheck size={20} className="text-primary" />
-                {t.autotests.title}
+                {t.autotests.listTitle}
               </h2>
               <p className="mb-3 mt-1 text-sm text-muted">{t.autotests.studentHint}</p>
-              <AutotestResults t={t} rules={tests} results={null} />
+              <AutotestResults t={t} locale={locale} rules={tests} results={testResults} />
             </section>
           )}
         </div>
@@ -272,32 +305,39 @@ export function Workspace({
 
       {/* The student's own work */}
       <section id="workspace" className="scroll-mt-14">
-        <div className="flex h-10 items-center gap-2 border-b border-border bg-surface px-4">
-          <h2 className="flex flex-1 items-center gap-2 text-sm font-extrabold">
-            <Code2 size={16} className="text-primary" />
-            {t.assignments.yourSolution}
-          </h2>
+        <div className="flex h-12 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
+          <button type="button" onClick={() => setTaskOpen(true)} className="btn btn-ghost px-2.5 py-1.5 text-sm text-foreground" aria-expanded={taskOpen}>
+            <BookOpen size={16} className="text-primary" />
+            {t.autotests.showTask}
+          </button>
+          <span className="flex-1" />
           {tests.length > 0 && (
-            <button type="button" onClick={checkTests} disabled={testing} className="btn border border-border bg-surface px-2.5 py-1 text-xs">
-              {testing ? <Loader2 size={14} className="animate-spin" /> : <ClipboardCheck size={14} />}
-              {testing ? t.autotests.checking : `${t.autotests.check} (${tests.length})`}
+            <button
+              type="button"
+              onClick={() => setTaskOpen(true)}
+              className="flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-extrabold hover:bg-background"
+              title={t.autotests.listTitle}
+              aria-label={format(t.autotests.summary, { passed: passedCount, total: tests.length, percent: Math.round((passedCount / tests.length) * 100) })}
+            >
+              {testing ? <Loader2 size={14} className="animate-spin text-muted" /> : <ClipboardCheck size={14} className={allPassed ? "text-success" : "text-muted"} />}
+              <span className="hidden gap-0.5 sm:flex" aria-hidden="true">
+                {tests.map((rule) => {
+                  const result = testResults?.find((r) => r.id === rule.id);
+                  return (
+                    <span
+                      key={rule.id}
+                      className={`h-3 w-1.5 rounded-full transition-colors ${result?.passed ? "bg-success" : result ? "bg-danger/50" : "bg-border"}`}
+                    />
+                  );
+                })}
+              </span>
+              <span className={allPassed ? "text-success" : "text-muted"}>
+                {passedCount}/{tests.length}
+              </span>
             </button>
           )}
         </div>
-        {testsOpen && (testResults || testing) && (
-          <div className="relative max-h-72 overflow-y-auto border-b border-border bg-surface px-4 py-3">
-            <button
-              type="button"
-              onClick={() => setTestsOpen(false)}
-              className="btn btn-ghost absolute right-2 top-2 p-1.5"
-              aria-label={t.common.close}
-            >
-              <X size={16} />
-            </button>
-            <AutotestResults t={t} rules={tests} results={testResults} />
-          </div>
-        )}
-        <div className="grid grid-cols-1 lg:h-[calc(100dvh-6rem)] lg:grid-cols-2">
+        <div className="grid grid-cols-1 lg:h-[calc(100dvh-6.5rem)] lg:grid-cols-2">
           <div className="flex h-[70vh] min-h-0 min-w-0 flex-col border-b border-border lg:h-auto lg:border-b-0 lg:border-r">
             <CodeTabsEditor code={code} onChange={updateFile} readOnly={locked} onEdit={recorder.record} className="min-h-0 flex-1" />
           </div>
@@ -315,6 +355,33 @@ export function Workspace({
           </div>
         </div>
       </section>
+
+      {taskOpen && (
+        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={t.autotests.showTask}>
+          <div className="absolute inset-0 bg-navy/40" onClick={() => setTaskOpen(false)} />
+          <aside className="task-drawer absolute inset-y-0 left-0 flex w-[min(40rem,100vw)] flex-col bg-surface shadow-2xl">
+            <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+              <BookOpen size={18} className="text-primary" />
+              <h2 className="min-w-0 flex-1 truncate font-extrabold">{title}</h2>
+              <button type="button" onClick={() => setTaskOpen(false)} className="btn btn-ghost p-1.5" aria-label={t.common.close}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
+              {description}
+              {tests.length > 0 && (
+                <section className="card">
+                  <h3 className="mb-3 flex items-center gap-2 font-extrabold">
+                    <ClipboardCheck size={18} className="text-primary" />
+                    {t.autotests.listTitle}
+                  </h3>
+                  <AutotestResults t={t} locale={locale} rules={tests} results={testResults} />
+                </section>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

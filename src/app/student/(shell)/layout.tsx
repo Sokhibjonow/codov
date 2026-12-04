@@ -12,15 +12,15 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   const { t } = await getDictionary();
 
   const nav: NavItem[] = [
-    { href: "/student", label: t.nav.dashboard, icon: <LayoutDashboard size={18} />, exact: true },
-    { href: "/student/courses", label: t.nav.courses, icon: <BookOpen size={18} /> },
-    { href: "/student/assignments", label: t.nav.assignments, icon: <ClipboardList size={18} /> },
-    { href: "/student/progress", label: t.nav.progress, icon: <TrendingUp size={18} /> },
-    { href: "/student/chat", label: t.nav.chat, icon: <MessageCircle size={18} /> },
+    { href: "/student", label: t.nav.dashboard, icon: <LayoutDashboard size={20} />, exact: true },
+    { href: "/student/courses", label: t.nav.courses, icon: <BookOpen size={20} /> },
+    { href: "/student/assignments", label: t.nav.assignments, icon: <ClipboardList size={20} /> },
+    { href: "/student/progress", label: t.nav.progress, icon: <TrendingUp size={20} /> },
+    { href: "/student/chat", label: t.nav.chat, icon: <MessageCircle size={20} /> },
   ];
 
   return (
-    <AppShell user={user} nav={nav}>
+    <AppShell user={user} nav={nav} tabBar>
       {children}
       {geminiConfigured() && <AssistantWidget t={t.assistant} firstName={user.firstName} />}
     </AppShell>

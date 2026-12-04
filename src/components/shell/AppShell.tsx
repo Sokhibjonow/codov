@@ -12,18 +12,22 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { getThemeMode } from "@/lib/theme-server";
 import { Logo } from "@/components/Logo";
+import { montserrat, poppins } from "@/components/landing/fonts";
 import { getDictionary } from "@/i18n/server";
 import type { CurrentUser } from "@/lib/auth";
 import { MobileNav } from "./MobileNav";
+import { MobileTabBar } from "./MobileTabBar";
 import { NavLinks, type NavItem } from "./NavLinks";
 
 type AppShellProps = {
   user: CurrentUser;
   nav: NavItem[];
   children: ReactNode;
+  /** Phones: the sections as a bottom tab bar — all of them (short menus), or the given few main ones */
+  tabBar?: boolean | NavItem[];
 };
 
-export async function AppShell({ user, nav: items, children }: AppShellProps) {
+export async function AppShell({ user, nav: items, children, tabBar = false }: AppShellProps) {
   const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
   const fullName = `${user.firstName} ${user.lastName}`.trim();
   const home = items[0]?.href ?? "/";
@@ -62,7 +66,10 @@ export async function AppShell({ user, nav: items, children }: AppShellProps) {
 
   return (
     <RealtimeProvider polling={Boolean(process.env.VERCEL)}>
-    <div className="min-h-screen md:flex">
+    <div
+      className={`app-shell ${poppins.variable} ${montserrat.variable} min-h-screen md:flex ${tabBar ? "has-tabbar" : ""}`}
+      style={{ "--font-heading": locale === "ru" ? "var(--font-montserrat)" : "var(--font-poppins)" } as React.CSSProperties}
+    >
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-surface md:flex">
         <div className="flex h-16 items-center justify-between gap-2 px-5">
           <Link href={home}>
@@ -83,6 +90,8 @@ export async function AppShell({ user, nav: items, children }: AppShellProps) {
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      {tabBar && <MobileTabBar items={tabBar === true ? nav : tabBar} />}
     </div>
     </RealtimeProvider>
   );

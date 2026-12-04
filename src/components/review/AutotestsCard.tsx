@@ -4,12 +4,14 @@ import { ClipboardCheck, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AutotestResults } from "@/components/autotests/AutotestResults";
 import { useAutotestRunner } from "@/components/autotests/useAutotestRunner";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import type { AutotestResult, AutotestRule } from "@/lib/autotests";
 import type { CodeFiles } from "@/lib/preview";
 
 type AutotestsCardProps = {
   t: Dictionary;
+  locale: Locale;
   rules: AutotestRule[];
   code: CodeFiles;
   stored: AutotestResult[] | null;
@@ -17,7 +19,7 @@ type AutotestsCardProps = {
 };
 
 /** Re-runs the autotests in the teacher's browser and stores them when they differ from the student's run. */
-export function AutotestsCard({ t, rules, code, stored, save }: AutotestsCardProps) {
+export function AutotestsCard({ t, locale, rules, code, stored, save }: AutotestsCardProps) {
   const runAutotests = useAutotestRunner();
   const [results, setResults] = useState(stored);
   const [running, setRunning] = useState(true);
@@ -60,7 +62,7 @@ export function AutotestsCard({ t, rules, code, stored, save }: AutotestsCardPro
           {running ? t.autotests.checking : t.autotests.rerun}
         </button>
       </div>
-      <AutotestResults t={t} rules={rules} results={results} />
+      <AutotestResults t={t} locale={locale} rules={rules} results={results} />
     </section>
   );
 }

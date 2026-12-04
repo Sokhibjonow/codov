@@ -8,6 +8,8 @@ const text = z.string().max(300);
 const base = {
   id: z.string().min(1).max(64),
   points: z.number().int().min(1).max(100),
+  /** What the check means in plain words, per language; without it the text is built from the rule */
+  label: z.object({ uz: z.string().max(200), ru: z.string().max(200) }).partial().optional(),
 };
 
 export const autotestRuleSchema = z.discriminatedUnion("type", [

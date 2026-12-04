@@ -314,3 +314,94 @@ body {
     transform: scaleY(0.1);
   }
 }
+
+/* ───────────── Cabinets (components/shell, student pages) ───────────── */
+/* Same headings as the public site: Poppins (Uzbek) or Montserrat (Russian), set per locale in AppShell.
+   Lesson text keeps the reading font. */
+.app-shell :where(h1, h2, h3):not(.markdown *) {
+  font-family: var(--font-heading), var(--font-nunito), system-ui, sans-serif;
+}
+
+/* Student home: a calm card in the light theme, a deeper one in the dark, with a corner of logo pieces */
+.student-hero {
+  background:
+    radial-gradient(60rem 22rem at 100% 0%, var(--primary-soft), transparent 70%),
+    var(--surface);
+}
+:root[data-theme="dark"] .student-hero {
+  background:
+    radial-gradient(60rem 22rem at 100% 0%, #2a1d22, transparent 70%),
+    #121a2c;
+}
+@media (max-width: 639px) {
+  .lesson-mosaic {
+    --mosaic-tile: 1.4rem;
+  }
+}
+
+/* Bottom tab bar on phones (students): everything fixed to the bottom moves above it */
+@media (max-width: 767px) {
+  .has-tabbar {
+    --tabbar: calc(4rem + env(safe-area-inset-bottom));
+  }
+  .has-tabbar main {
+    padding-bottom: calc(var(--tabbar) + 1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mosaic-tile {
+    animation: mosaic-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+    animation-delay: calc(var(--i) * 22ms);
+  }
+  .mosaic-next {
+    animation:
+      mosaic-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards calc(var(--i) * 22ms),
+      mosaic-pulse 2.4s ease-in-out 1s infinite;
+  }
+  .path-next-dot {
+    animation: mosaic-pulse 2.4s ease-in-out infinite;
+  }
+}
+@keyframes mosaic-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes mosaic-pulse {
+  50% {
+    transform: scale(0.82);
+  }
+}
+
+/* Autotest checklist: a passed check pops in */
+@media (prefers-reduced-motion: no-preference) {
+  .check-pop {
+    animation: check-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  }
+}
+@keyframes check-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-drawer {
+    animation: task-drawer-in 0.25s ease-out;
+  }
+  .submit-ready {
+    animation: submit-ready 1.6s ease-in-out 3;
+  }
+}
+@keyframes task-drawer-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes submit-ready {
+  50% {
+    transform: scale(1.06);
+  }
+}

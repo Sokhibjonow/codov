@@ -260,7 +260,7 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-24 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary/30 bg-surface p-4 shadow-xl ${side}`}
+          className={`fixed bottom-[calc(6rem+var(--tabbar,0px))] z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary/30 bg-surface p-4 shadow-xl ${side}`}
         >
           <div className="mb-1.5 flex items-center gap-2">
             <CodicMascot size={26} className="shrink-0" />
@@ -288,7 +288,7 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         <section
           role="dialog"
           aria-label={t.name}
-          className={`fixed bottom-24 z-50 flex h-[min(36rem,calc(100dvh-7.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ${side}`}
+          className={`fixed bottom-[calc(6rem+var(--tabbar,0px))] z-50 flex h-[min(36rem,calc(100dvh-7.5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl ${side}`}
         >
           <header className="flex items-center gap-2 border-b border-border px-4 py-3">
             <CodicMascot size={38} className="shrink-0" />
@@ -397,7 +397,7 @@ export function AssistantWidget({ t, firstName }: { t: Labels; firstName: string
         aria-label={open ? t.close : t.open}
         aria-expanded={open}
         title={t.name}
-        className={`codic-float fixed bottom-3 z-40 rounded-2xl drop-shadow-[0_6px_14px_rgba(20,27,45,0.35)] transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${side}`}
+        className={`codic-float fixed bottom-[calc(0.75rem+var(--tabbar,0px))] z-40 rounded-2xl drop-shadow-[0_6px_14px_rgba(20,27,45,0.35)] transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${side}`}
       >
         <CodicMascot size={64} />
         {open && (

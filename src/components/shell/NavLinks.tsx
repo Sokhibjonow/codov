@@ -29,10 +29,11 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
+              className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
                 active ? "bg-primary-soft text-primary" : "text-muted hover:bg-background hover:text-foreground"
               }`}
             >
+              {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand" />}
               {item.icon}
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.badge}

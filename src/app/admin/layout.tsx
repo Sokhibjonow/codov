@@ -19,7 +19,13 @@ import { prisma } from "@/lib/db";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requireUser("ADMIN");
-  const [{ t }, newLeads] = await Promise.all([getDictionary(), prisma.lead.count({ where: { status: "NEW" } })]);
+  const [{ t }, newLeads, waiting] = await Promise.all([
+    getDictionary(),
+    prisma.lead.count({ where: { status: "NEW" } }),
+    prisma.submission.count({ where: { status: "NEEDS_REVIEW" } }),
+  ]);
+  const countBadge = (n: number) =>
+    n > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-on-color">{n}</span> : undefined;
 
   const nav: NavItem[] = [
     { href: "/admin", label: t.nav.dashboard, icon: <LayoutDashboard size={18} />, exact: true },
@@ -27,20 +33,29 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/students", label: t.nav.students, icon: <GraduationCap size={18} /> },
     { href: "/admin/parents", label: t.nav.parents, icon: <HeartHandshake size={18} /> },
     { href: "/admin/courses", label: t.nav.courses, icon: <BookOpen size={18} /> },
-    { href: "/admin/submissions", label: t.nav.submissions, icon: <ClipboardCheck size={18} /> },
+    { href: "/admin/submissions", label: t.nav.submissions, icon: <ClipboardCheck size={18} />, badge: countBadge(waiting) },
     {
       href: "/admin/leads",
       label: t.nav.leads,
       icon: <Inbox size={18} />,
-      badge: newLeads > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-on-color">{newLeads}</span> : undefined,
+      badge: countBadge(newLeads),
     },
     { href: "/admin/stats", label: t.nav.stats, icon: <BarChart3 size={18} /> },
     { href: "/admin/codic", label: t.nav.codic, icon: <CodicMascot size={20} /> },
     { href: "/admin/chat", label: t.nav.chat, icon: <MessageCircle size={18} /> },
   ];
 
+  // Phones: the five sections a teacher opens every day; the rest stay in the menu
+  const tabBar: NavItem[] = [
+    { href: "/admin", label: t.nav.dashboard, icon: <LayoutDashboard size={20} />, exact: true },
+    { href: "/admin/submissions", label: t.nav.reviewShort, icon: <ClipboardCheck size={20} />, badge: countBadge(waiting) },
+    { href: "/admin/groups", label: t.nav.groups, icon: <UsersRound size={20} /> },
+    { href: "/admin/students", label: t.nav.students, icon: <GraduationCap size={20} /> },
+    { href: "/admin/leads", label: t.nav.leads, icon: <Inbox size={20} />, badge: countBadge(newLeads) },
+  ];
+
   return (
-    <AppShell user={user} nav={nav}>
+    <AppShell user={user} nav={nav} tabBar={tabBar}>
       {children}
     </AppShell>
   );

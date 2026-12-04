@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -94,12 +94,43 @@ export default async function SubmissionReviewPage({ params }: { params: Promise
     select: { id: true, attempt: true, status: true, score: true, createdAt: true },
   });
 
+  // Where this work stands in the review queue, and the one after it (wrapping to the oldest)
+  const [queueLeft, following, oldest] = await Promise.all([
+    prisma.submission.count({ where: { status: "NEEDS_REVIEW", id: { not: submission.id } } }),
+    prisma.submission.findFirst({
+      where: { status: "NEEDS_REVIEW", id: { not: submission.id }, createdAt: { gt: submission.createdAt } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    }),
+    prisma.submission.findFirst({ where: { status: "NEEDS_REVIEW", id: { not: submission.id } }, orderBy: { createdAt: "asc" }, select: { id: true } }),
+  ]);
+  const nextInQueue = following ?? oldest;
+
   const name = fullName(submission.student);
   const description = pick(locale, submission.assignment.descriptionUz, submission.assignment.descriptionRu);
 
   return (
     <>
       <BackLink href="/admin/submissions" label={t.submissions.title} />
+
+      {submission.status === "NEEDS_REVIEW" && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-2.5">
+          <span className="flex gap-1" aria-hidden="true">
+            {Array.from({ length: Math.min(queueLeft + 1, 12) }, (_, i) => (
+              <span key={i} className={`size-2.5 ${i === 0 ? "rounded-sm bg-brand" : "rounded-full bg-border"}`} />
+            ))}
+          </span>
+          <span className="flex-1 text-sm font-bold text-muted">
+            {queueLeft > 0 ? format(t.teacherHome.queueLeft, { n: queueLeft }) : t.teacherHome.queueLast}
+          </span>
+          {nextInQueue && (
+            <Link href={`/admin/submissions/${nextInQueue.id}`} className="btn border border-border bg-surface px-3 py-1.5 text-sm">
+              {t.teacherHome.nextWork}
+              <ArrowRight size={16} />
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <Avatar name={name} size={48} />
@@ -171,6 +202,7 @@ export default async function SubmissionReviewPage({ params }: { params: Promise
           {rules.length > 0 && (
             <AutotestsCard
               t={t}
+              locale={locale}
               rules={rules}
               code={code}
               stored={submission.autotestResults ? parseResults(submission.autotestResults, rules) : null}

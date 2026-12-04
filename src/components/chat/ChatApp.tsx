@@ -93,7 +93,7 @@ export function ChatApp({ t, locale, me, chats: initialChats, thread, contacts, 
   };
 
   return (
-    <div className="card flex h-[calc(100dvh-7rem)] overflow-hidden p-0 md:h-[calc(100dvh-4rem)]">
+    <div className="card flex h-[calc(100dvh-7rem-var(--tabbar,0px))] overflow-hidden p-0 md:h-[calc(100dvh-4rem)]">
       <aside className={`${activeId ? "hidden md:flex" : "flex"} w-full min-w-0 flex-col border-border md:w-80 md:shrink-0 md:border-r`}>
         <div className="flex items-center gap-2 border-b border-border p-3">
           <label className="relative min-w-0 flex-1">
