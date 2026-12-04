@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { createSession, deleteSession } from "@/lib/session";
-import { homePathFor } from "@/lib/session-token";
+import { nextPathFor } from "@/lib/session-token";
 
 export type LoginState =
   | { error: "required" | "invalid" | "blocked" | "tooMany"; login: string }
@@ -48,7 +48,8 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     sv: user.sessionVersion,
     remember: formData.get("remember") === "on",
   });
-  redirect(homePathFor(user.role));
+  // Back to the page that asked for the sign-in (an online lesson link), if it belongs to this role
+  redirect(nextPathFor(user.role, formData.get("next")));
 }
 
 export async function logout() {

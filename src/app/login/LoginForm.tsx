@@ -5,12 +5,13 @@ import { useActionState, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { login } from "./actions";
 
-export function LoginForm({ t }: { t: Dictionary["auth"] }) {
+export function LoginForm({ t, next }: { t: Dictionary["auth"]; next?: string }) {
   const [state, formAction, pending] = useActionState(login, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <form action={formAction} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       {state?.error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger">
           {t.errors[state.error]}

@@ -89,3 +89,13 @@ export function homePathFor(role: Role) {
       return "/parent";
   }
 }
+
+/**
+ * Where to go after signing in: the page that asked for it (`/login?next=…`, e.g. an online lesson link from
+ * Telegram), if it is a page of this person's own area; otherwise their home page.
+ */
+export function nextPathFor(role: Role, next: unknown) {
+  const home = homePathFor(role);
+  if (typeof next !== "string" || next.length > 300 || next.startsWith("//") || !/^\/[\w\-/?=&.%]*$/.test(next)) return home;
+  return next === home || next.startsWith(`${home}/`) || next.startsWith(`${home}?`) ? next : home;
+}

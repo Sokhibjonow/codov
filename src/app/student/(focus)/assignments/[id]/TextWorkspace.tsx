@@ -31,6 +31,8 @@ type TextWorkspaceProps = {
 };
 
 const AUTOSAVE_DELAY = 1500;
+// Typing without a pause still saves this often: the teacher sees the answer live during an online lesson
+const AUTOSAVE_MAX_WAIT = 5000;
 
 /** A TEXT task (AI course): the task on top, the written answer below, autosaved like code. */
 export function TextWorkspace({
@@ -57,6 +59,7 @@ export function TextWorkspace({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const lastSaved = useRef(initialAnswer);
+  const dirtySince = useRef<number | null>(null);
   const ta = t.textAnswer;
 
   const locked = submission !== null && submission.status !== "RETURNED";
@@ -75,7 +78,10 @@ export function TextWorkspace({
   // Autosave a moment after the student stops typing
   useEffect(() => {
     if (locked || answer === lastSaved.current) return;
+    dirtySince.current ??= Date.now();
+    const wait = Math.max(0, Math.min(AUTOSAVE_DELAY, AUTOSAVE_MAX_WAIT - (Date.now() - dirtySince.current)));
     const timer = setTimeout(async () => {
+      dirtySince.current = null;
       setSaveStatus("saving");
       try {
         const result = await saveDraft(answer);
@@ -85,7 +91,7 @@ export function TextWorkspace({
       } catch {
         setSaveStatus("error");
       }
-    }, AUTOSAVE_DELAY);
+    }, wait);
     return () => clearTimeout(timer);
   }, [answer, locked, saveDraft]);
 

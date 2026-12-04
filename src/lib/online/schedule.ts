@@ -81,7 +81,7 @@ export async function ensureLessons(now = new Date()) {
   const slots = await prisma.onlineSlot.findMany({ where: { isActive: true, student: { isActive: true } } });
   if (slots.length === 0) return 0;
   const today = tashkentToday();
-  const rows: { slotId: string; studentId: string; startsAt: Date; durationMin: number; fallbackUrl: string | null; joinToken: string }[] = [];
+  const rows: { slotId: string; studentId: string; startsAt: Date; durationMin: number; fallbackUrl: string | null; guestLink: boolean; joinToken: string }[] = [];
   for (let i = 0; i < AHEAD_DAYS; i++) {
     const day = addDays(today, i);
     const weekday = isoWeekday(day);
@@ -95,6 +95,7 @@ export async function ensureLessons(now = new Date()) {
         startsAt,
         durationMin: slot.durationMin,
         fallbackUrl: slot.fallbackUrl,
+        guestLink: slot.guestLink,
         joinToken: newJoinToken(),
       });
     }
@@ -145,4 +146,18 @@ export function cleanFallbackUrl(value: string) {
   const url = value.trim();
   if (!url) return null;
   return SAFE_URL.test(url) && url.length <= 300 ? url : undefined;
+}
+
+/** The student's online lesson today or tomorrow that isn't over yet: the card on their home page */
+export async function nextOnlineLesson(studentId: string, now = new Date()) {
+  const lessons = await prisma.onlineLesson.findMany({
+    where: {
+      studentId,
+      status: "SCHEDULED",
+      startsAt: { gte: new Date(now.getTime() - 4 * 60 * MINUTE), lte: new Date(now.getTime() + 24 * 60 * MINUTE) },
+    },
+    orderBy: { startsAt: "asc" },
+    select: { id: true, startsAt: true, durationMin: true },
+  });
+  return lessons.find((lesson) => closesAt(lesson) > now) ?? null;
 }

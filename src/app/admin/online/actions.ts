@@ -21,6 +21,7 @@ export async function saveSlotAction(_prev: ActionState, formData: FormData): Pr
   const startMinute = parseTime(formText(formData, "time"));
   const durationMin = Number(formText(formData, "duration") || 60);
   const fallbackUrl = cleanFallbackUrl(formText(formData, "fallbackUrl"));
+  const guestLink = formData.get("guestLink") === "on";
 
   if (!studentId) return fail(to.noStudent);
   if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) return fail(to.badTime);
@@ -38,12 +39,12 @@ export async function saveSlotAction(_prev: ActionState, formData: FormData): Pr
   });
   if (taken) return fail(to.slotTaken);
 
-  const data = { studentId, weekday, startMinute, durationMin, fallbackUrl };
+  const data = { studentId, weekday, startMinute, durationMin, fallbackUrl, guestLink };
   if (id) {
     await prisma.onlineSlot.update({ where: { id }, data });
     await dropUntouchedLessons(id);
-    // Lessons that stay (already opened or reminded) still get the new spare link
-    await prisma.onlineLesson.updateMany({ where: { slotId: id, status: "SCHEDULED" }, data: { fallbackUrl } });
+    // Lessons that stay (already opened or reminded) still get the new spare link and way in
+    await prisma.onlineLesson.updateMany({ where: { slotId: id, status: "SCHEDULED" }, data: { fallbackUrl, guestLink } });
   } else {
     await prisma.onlineSlot.create({ data });
   }
@@ -82,7 +83,8 @@ export async function lessonAction(_prev: ActionState, formData: FormData): Prom
       const fallbackUrl = cleanFallbackUrl(formText(formData, "fallbackUrl"));
       if (fallbackUrl === undefined) return fail(t.online.badUrl);
       const topic = formText(formData, "topic").slice(0, 200) || null;
-      await prisma.onlineLesson.update({ where: { id }, data: { fallbackUrl, topic } });
+      const sendToStudent = formData.get("sendToStudent") === "on";
+      await prisma.onlineLesson.update({ where: { id }, data: { fallbackUrl, topic, sendToStudent } });
       break;
     }
     default:

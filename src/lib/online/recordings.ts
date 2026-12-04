@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
+import { isLocale, type Locale } from "@/i18n/config";
 import { prisma } from "../db";
-import { escapeHtml } from "../telegram-notify";
-import { tg } from "../telegram";
+import { copyToChat, tg } from "../telegram";
+import { escapeHtml, forgetChat } from "../telegram-notify";
 import { closesAt, tashkentClock } from "./schedule";
 
 // Recordings of online lessons: the teacher's browser records MP4 parts and uploads each one through the
@@ -178,6 +179,7 @@ export async function maybeSendSummary(lessonId: string, now = new Date()) {
   if (claimed.count === 0) return;
 
   const head = `<b>${escapeHtml(studentName(lesson.student))}</b> · ${lessonWhen(lesson.startsAt)}`;
+  const copies = problems.length ? null : await studentCopies(lessonId);
   const text = problems.length
     ? [
         `⚠️ Запись неполная · ${head}`,
@@ -185,8 +187,83 @@ export async function maybeSendSummary(lessonId: string, now = new Date()) {
         ...problems.map((p) => `• ${p}`),
         "",
         "Недошедшие части остались в браузере преподавателя и уйдут сами, когда страница онлайн-уроков снова откроется на том же компьютере.",
+        "Ученику неполная запись не отправляется: перешлите ему нужные части сами.",
       ].join("\n")
-    : `✅ Запись полная · ${head}\nОтрезков: ${lesson.segments.length}, частей: ${parts}`;
+    : [
+        `✅ Запись полная · ${head}`,
+        `Отрезков: ${lesson.segments.length}, частей: ${parts}`,
+        copies?.note ?? "",
+      ]
+        .filter(Boolean)
+        .join("\n");
   const chat = recordingsChat() ?? process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (chat) await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
+  if (copies?.send) await copies.send();
+}
+
+const STUDENT_CAPTION: Record<Locale, (c: { when: string; topic: string | null; segment: number; part: number; total: number }) => string> = {
+  uz: (c) =>
+    [
+      `🎥 <b>Yangi mavzu tushuntirishi</b> · ${c.when}`,
+      c.topic ? `Mavzu: ${escapeHtml(c.topic)}` : "",
+      `${c.segment}-bo‘lak · ${c.part}/${c.total}-qism`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  ru: (c) =>
+    [`🎥 <b>Объяснение новой темы</b> · ${c.when}`, c.topic ? `Тема: ${escapeHtml(c.topic)}` : "", `Отрезок ${c.segment} · часть ${c.part} из ${c.total}`]
+      .filter(Boolean)
+      .join("\n"),
+};
+
+/**
+ * The complete recording goes to the student and their parents who linked Telegram: every part is copied
+ * from the channel (copyMessage, the file is not uploaded again), with a caption in the person's language.
+ * Claimed by studentSentAt first, so nobody gets it twice. Returns the line for the channel's summary and
+ * the sending itself, which runs after the summary.
+ */
+async function studentCopies(lessonId: string, now = new Date()) {
+  const lesson = await prisma.onlineLesson.findUniqueOrThrow({
+    where: { id: lessonId },
+    include: {
+      segments: { orderBy: { number: "asc" }, include: { parts: { orderBy: { number: "asc" } } } },
+      student: {
+        select: {
+          isActive: true,
+          locale: true,
+          telegramChatId: true,
+          parents: { select: { parent: { select: { isActive: true, locale: true, telegramChatId: true } } } },
+        },
+      },
+    },
+  });
+  if (!lesson.sendToStudent) return { note: "Ученику не отправлено: в карточке урока отправка выключена." };
+  const channel = recordingsChat();
+  if (!channel) return { note: "Ученику не отправлено: не задан TELEGRAM_RECORDINGS_CHAT_ID." };
+
+  const people = [lesson.student, ...lesson.student.parents.map((p) => p.parent)].filter((p) => p.isActive && p.telegramChatId);
+  const chats = new Map<string, Locale>();
+  for (const person of people) if (!chats.has(person.telegramChatId!)) chats.set(person.telegramChatId!, isLocale(person.locale) ? person.locale : "uz");
+  if (chats.size === 0) return { note: "Ученику не отправлено: ни ученик, ни родители не подключили Telegram." };
+
+  const claimed = await prisma.onlineLesson.updateMany({ where: { id: lessonId, studentSentAt: null }, data: { studentSentAt: now } });
+  if (claimed.count === 0) return null;
+
+  const when = `${DAY.format(lesson.startsAt)}, ${tashkentClock(lesson.startsAt)}`;
+  const send = async () => {
+    chat: for (const [chatId, locale] of chats) {
+      for (const segment of lesson.segments) {
+        for (const part of segment.parts) {
+          if (!part.telegramMessageId) continue;
+          const caption = STUDENT_CAPTION[locale]({ when, topic: segment.topic, segment: segment.number, part: part.number, total: segment.partsTotal ?? part.number });
+          const result = await copyToChat(chatId, channel, part.telegramMessageId, caption);
+          if (result === "blocked") {
+            await forgetChat(chatId);
+            continue chat;
+          }
+        }
+      }
+    }
+  };
+  return { note: `Ученику и родителям с Telegram: копии уходят (чатов: ${chats.size}).`, send };
 }

@@ -16,6 +16,7 @@ export type SlotValues = {
   time: string;
   durationMin: number;
   fallbackUrl: string;
+  guestLink: boolean;
 };
 
 /** Add or change one weekly slot */
@@ -72,6 +73,13 @@ export function SlotForm({
         <input name="fallbackUrl" type="url" className="input" placeholder="https://meet.google.com/…" defaultValue={values?.fallbackUrl ?? ""} />
         <span className="mt-1 block text-xs text-muted">{t.fallbackHint}</span>
       </label>
+      <label className="flex items-start gap-2">
+        <input name="guestLink" type="checkbox" className="mt-1" defaultChecked={values?.guestLink ?? false} />
+        <span>
+          <span className="block text-sm font-bold">{t.guestLink}</span>
+          <span className="block text-xs text-muted">{t.guestLinkHint}</span>
+        </span>
+      </label>
       {state && <FormAlert ok={state.ok} message={state.message} />}
       <SubmitButton>{values?.id ? t.save : t.add}</SubmitButton>
     </form>
@@ -113,7 +121,7 @@ export function LessonCard({
 }: {
   action: FormAction;
   t: T;
-  lesson: { id: string; topic: string; fallbackUrl: string; status: string };
+  lesson: { id: string; topic: string; fallbackUrl: string; status: string; sendToStudent: boolean };
 }) {
   const [state, formAction] = useActionState(action, undefined);
   return (
@@ -126,6 +134,13 @@ export function LessonCard({
       <label className="block">
         <span className="mb-1.5 block text-sm font-bold">{t.fallback}</span>
         <input name="fallbackUrl" type="url" className="input" placeholder="https://meet.google.com/…" defaultValue={lesson.fallbackUrl} />
+      </label>
+      <label className="flex items-start gap-2">
+        <input name="sendToStudent" type="checkbox" className="mt-1" defaultChecked={lesson.sendToStudent} />
+        <span>
+          <span className="block text-sm font-bold">{t.sendToStudent}</span>
+          <span className="block text-xs text-muted">{t.sendToStudentHint}</span>
+        </span>
       </label>
       {state && <FormAlert ok={state.ok} message={state.message} />}
       <div className="flex flex-wrap gap-2">

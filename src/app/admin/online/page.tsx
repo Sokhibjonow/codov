@@ -9,7 +9,7 @@ import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
-import { joinUrl } from "@/lib/online/jobs";
+import { studentLessonUrl } from "@/lib/online/jobs";
 import { relayConfigured } from "@/lib/online/recordings";
 import { callProvider } from "@/lib/online/rooms";
 import { closesAt, ensureLessons, formatTime, lessonPhase, tashkentClock } from "@/lib/online/schedule";
@@ -98,6 +98,7 @@ export default async function OnlineLessonsPage() {
                           time: formatTime(slot.startMinute),
                           durationMin: slot.durationMin,
                           fallbackUrl: slot.fallbackUrl ?? "",
+                          guestLink: slot.guestLink,
                         }}
                       />
                       <form action={removeSlotAction}>
@@ -153,9 +154,10 @@ export default async function OnlineLessonsPage() {
                         {lesson.status === "CANCELLED" && <Badge tone="danger">{to.statusCancelled}</Badge>}
                         {phase === "over" && lesson.status !== "CANCELLED" && <Badge>{to.statusEnded}</Badge>}
                         {live && <Badge tone="success">{to.statusLive}</Badge>}
+                        {lesson.studentSentAt && <Badge tone="success">{to.sentToStudent}</Badge>}
                         {lesson.status === "SCHEDULED" && phase !== "over" && (
                           <>
-                            <CopyLink url={joinUrl(lesson.joinToken)} label={to.copyLink} copiedLabel={to.copied} />
+                            <CopyLink url={studentLessonUrl(lesson)} label={to.copyLink} copiedLabel={to.copied} />
                             <Link href={`/admin/online/${lesson.id}/room`} className="btn btn-primary text-sm">
                               <Video size={16} />
                               {to.openRoom}
@@ -169,7 +171,13 @@ export default async function OnlineLessonsPage() {
                         <LessonCard
                           action={lessonAction}
                           t={to}
-                          lesson={{ id: lesson.id, topic: lesson.topic ?? "", fallbackUrl: lesson.fallbackUrl ?? "", status: lesson.status }}
+                          lesson={{
+                            id: lesson.id,
+                            topic: lesson.topic ?? "",
+                            fallbackUrl: lesson.fallbackUrl ?? "",
+                            status: lesson.status,
+                            sendToStudent: lesson.sendToStudent,
+                          }}
                         />
                       </details>
                     </li>

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { StudentRoom } from "@/components/online/StudentRoom";
+import { notFound, redirect } from "next/navigation";
+import { StudentCallProvider } from "@/components/online/StudentCall";
+import { StudentLessonEntry } from "@/components/online/StudentLessonEntry";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { opensAt, tashkentClock } from "@/lib/online/schedule";
 
-// The student's online lesson, opened by the secret link from the teacher or the Telegram reminder.
-// No login: the link itself is the key, and it works for this one lesson only.
+// The secret link of an online lesson. No password: the link is the key, for this one lesson only, and only
+// for a student without a platform account (the slot's "вход по секретной ссылке"). A student with an account
+// is sent to the lesson in their cabinet, signing in first if needed.
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -24,16 +26,20 @@ export default async function OnlineLessonPage({ params }: { params: Promise<{ t
     include: { student: { select: { firstName: true, isActive: true } } },
   });
   if (!lesson || !lesson.student.isActive) notFound();
+  if (!lesson.guestLink) redirect(`/student/online/${lesson.id}`);
   const to = t.online;
   const when = `${formatDay(tashkentDay(lesson.startsAt), locale, { weekday: "long", day: "numeric", month: "long" })}, ${tashkentClock(lesson.startsAt)}`;
 
   return (
-    <StudentRoom
-      t={to}
-      token={token}
-      helloText={format(to.studentHello, { name: lesson.student.firstName, when })}
-      earlyText={format(to.studentEarly, { time: tashkentClock(opensAt(lesson, "student")) })}
-      fallbackUrl={lesson.fallbackUrl}
-    />
+    <StudentCallProvider t={to} mode="full">
+      <main className="grid min-h-dvh place-items-center bg-background p-4">
+        <StudentLessonEntry
+          lessonKey={{ token }}
+          helloText={format(to.studentHello, { name: lesson.student.firstName, when })}
+          earlyText={format(to.studentEarly, { time: tashkentClock(opensAt(lesson, "student")) })}
+          fallbackUrl={lesson.fallbackUrl}
+        />
+      </main>
+    </StudentCallProvider>
   );
 }

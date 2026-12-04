@@ -34,7 +34,7 @@ export default async function TeacherRoomPage({
     <TeacherRoom
       // A new lesson is a new room: everything starts fresh
       key={lesson.id}
-      t={t.online}
+      dict={t}
       teacherName={`${teacher.firstName} ${teacher.lastName}`.trim()}
       autoJoin={auto === "1"}
       lesson={{

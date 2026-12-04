@@ -17,7 +17,9 @@ const MINUTE = 60_000;
 /** With a 5-minute scheduler, the reminder lands 10–15 minutes before the start */
 const REMIND_BEFORE_MIN = 15;
 
-export const joinUrl = (token: string) => `${SITE_URL}/onlayn/${token}`;
+/** Where the student enters: their cabinet (with sign-in if needed), or the secret link for a student without an account */
+export const studentLessonUrl = (lesson: { id: string; joinToken: string; guestLink: boolean }) =>
+  lesson.guestLink ? `${SITE_URL}/onlayn/${lesson.joinToken}` : `${SITE_URL}/student/online/${lesson.id}`;
 
 const REMINDER: Record<Locale, (time: string) => string> = {
   uz: (time) => `⏰ <b>Onlayn dars bugun ${time} da</b>\nXona dars boshlanishidan 5 daqiqa oldin ochiladi. Kamera va mikrofonni tayyorlab qo‘ying.`,
@@ -69,7 +71,7 @@ export async function runOnlineJobs(now = new Date()) {
         chats.add(person.telegramChatId!);
         const locale: Locale = isLocale(person.locale) ? person.locale : "uz";
         await sendToChat(person.telegramChatId!, REMINDER[locale](tashkentClock(lesson.startsAt)), [
-          [{ text: BUTTON[locale], url: joinUrl(lesson.joinToken) }],
+          [{ text: BUTTON[locale], url: studentLessonUrl(lesson) }],
         ]);
         reminders++;
       }

@@ -191,14 +191,29 @@ The same bot also writes to students and parents who linked it, and to the teach
 ## Online lessons
 
 One-to-one video lessons on the site itself: /admin/online (schedule), `/admin/online/<id>/room` (teacher),
-`/onlayn/<token>` (student, public, noindex). Recordings go only to a private Telegram channel; the site, its
-servers and the database never hold a video file.
+`/student/online/<id>` (student, inside their cabinet, under their own session). Recordings go only to a private
+Telegram channel; the site, its servers and the database never hold a video file.
 
 - **Schedule.** A slot is a student + weekday + Tashkent time + length (60 min by default) + an optional spare link
   (Google Meet). Lessons for the next 8 days are created from active slots on every visit of /admin/online and on
-  every cron call (`src/lib/online/schedule.ts`). Each lesson has its own secret `joinToken`, so the student link is
-  new every time; «Новая ссылка» replaces it. Changing or removing a slot drops only future lessons nobody has
+  every cron call (`src/lib/online/schedule.ts`). Changing or removing a slot drops only future lessons nobody has
   touched. A lesson card can be cancelled/restored and has its own topic and spare link.
+- **Student link.** Normally `/student/online/<lessonId>` (reminders, the copy button and the cabinet's home card
+  «Ближайший онлайн-урок» all lead there). Without a session the proxy sends the student to
+  `/login?next=<that path>` and back after sign-in (`nextPathFor` in `src/lib/session-token.ts` only accepts paths
+  inside the role's own area). «Вход по секретной ссылке без пароля» in the slot is for a student who has no
+  account they use: their link is `/onlayn/<joinToken>` (public, noindex, the call fills the page), new every
+  lesson; «Новая ссылка» replaces it. For other lessons that address only redirects to the cabinet, and the call API
+  refuses the token.
+- **Call across the cabinet.** The call lives in `StudentCallProvider` (`src/components/online/StudentCall.tsx`),
+  mounted in `src/app/student/layout.tsx`, so it is not recreated while the student moves between the lesson,
+  tasks and the editor. Once in, the video shrinks into a floating window (drag by its header, small/large; place
+  kept per tab in sessionStorage). A full page reload does end the call: the student knocks again.
+- **Student's work.** «Открыть работу ученика» in the teacher room shows, next to the video, the task the student
+  has open (the page path is reported with every state poll, `OnlineLesson.studentPath`), its code as last
+  autosaved (`CodeDraft`, read only, refreshed every 4 s; the editor saves at most 5 s after the first change while
+  typing) and the result run in the teacher's own isolated frame (`src/lib/online/work.ts`,
+  `StudentWorkPanel.tsx`). The console there is the teacher's run, not the student's.
 - **Entry.** The student's «Войти на урок» opens 5 minutes before the start, the teacher's 15; both close 15 minutes after
   the end. The student waits in the waiting room until the teacher lets them in («Впустить»); a room holds two
   people at most. With lessons back to back the next student's knock is shown in the room, and «Завершить урок и перейти к следующему»
@@ -227,6 +242,12 @@ servers and the database never hold a video file.
   Caption: student, date and time, topic, «Отрезок N · часть k из M» (M is added by editing the caption once the
   segment stops). After the lesson the channel gets «✅ Запись полная» or «⚠️ Запись неполная» with the parts that
   did not arrive (waits up to 20 minutes for late parts).
+- **To the student.** Right after «Запись полная» the bot copies every part from the channel (`copyMessage`, the
+  file is not uploaded again) to the student and their parents who linked Telegram, with a caption in their
+  language (date, topic, segment, part k of M). Claimed in `OnlineLesson.studentSentAt` first: never twice. The
+  summary in the channel says whom it went to, or why not (switched off, nobody linked, no
+  `TELEGRAM_RECORDINGS_CHAT_ID`). «Отправить запись ученику» in the lesson card (on by default) switches it off for
+  one lesson. An incomplete recording is not sent: forward the parts by hand. A blocked bot unlinks that chat.
 - **Cron.** `/api/cron/telegram` also runs `runOnlineJobs()` (`src/lib/online/jobs.ts`): creates lessons, closes
   finished lessons and their Daily rooms, sends summaries, and 10–15 minutes before a lesson sends the student and
   their parents (if their Telegram is linked) a reminder with the link, in their language. No new scheduler job.
@@ -255,7 +276,8 @@ servers and the database never hold a video file.
 ### Testing locally
 
 Without `DAILY_API_KEY` the room uses the local provider: open the teacher room and the student link in two tabs
-of one Chrome. For recordings without real Telegram, run the Worker under Node with a stand-in Telegram
+of one Chrome. Tabs of one browser share one session, so for a click-through use a slot with the secret link on
+(`/onlayn/<token>` needs no sign-in). The cabinet room itself needs Daily (two browsers, two sessions). For recordings without real Telegram, run the Worker under Node with a stand-in Telegram
 (`TELEGRAM_API` points to it) and set `RECORDING_RELAY_URL`/`RECORDING_RELAY_SECRET` in the dev server's env.
 Never use the production bot token for tests.
 

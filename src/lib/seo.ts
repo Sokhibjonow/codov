@@ -12,7 +12,7 @@ const HOME: Record<Locale, { title: string; description: string; keywords: strin
   uz: {
     title: "Dasturlash va sun’iy intellekt kurslari onlayn, jonli o‘qituvchi bilan | codov",
     description:
-      "Sayt yaratish va sun’iy intellekt bilan ishlashni o‘rganing: jonli o‘qituvchi bilan onlayn darslar, har bir ish tekshiriladi, yangi mavzular tushuntirishi yozib olinadi. Birinchi sinov darsi bepul.",
+      "Sayt yaratish va sun’iy intellekt bilan ishlashni o‘rganing: jonli o‘qituvchi bilan onlayn darslar, har bir ish tekshiriladi, yangi mavzu tushuntirishlari yozib olinadi va Telegram orqali yuboriladi. Birinchi sinov darsi bepul.",
     keywords: [
       "dasturlash kurslari",
       "onlayn dasturlash kurslari",
@@ -33,7 +33,7 @@ const HOME: Record<Locale, { title: string; description: string; keywords: strin
   ru: {
     title: "Курсы программирования и ИИ онлайн с живым преподавателем | codov",
     description:
-      "Научитесь делать сайты и работать с ИИ: онлайн-уроки с живым преподавателем, каждая работа проверяется, записываются объяснения новых тем. Первый пробный урок бесплатно.",
+      "Научитесь делать сайты и работать с ИИ: онлайн-уроки с живым преподавателем, каждая работа проверяется, объяснения новых тем записываются и приходят в Telegram. Первый пробный урок бесплатно.",
     keywords: [
       "курсы программирования",
       "онлайн курсы программирования",

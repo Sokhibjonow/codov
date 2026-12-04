@@ -46,24 +46,42 @@ export const BOT_LINK = `https://t.me/${BOT_USERNAME}`;
  * One HTML message to one chat. "blocked": the person stopped the bot or deleted the chat, so the
  * caller can forget that chat instead of trying it again every time.
  */
-export async function sendToChat(chatId: string, html: string, buttons?: InlineButton[][]): Promise<"ok" | "blocked" | "failed"> {
+export async function sendToChat(chatId: string, html: string, buttons?: InlineButton[][]) {
+  return toChat("sendMessage", {
+    chat_id: chatId,
+    text: html,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    ...(buttons ? { reply_markup: keyboard(buttons) } : {}),
+  });
+}
+
+/** A message already in Telegram (a recording in the channel) copied to a person, with a caption of its own. */
+export async function copyToChat(chatId: string, fromChatId: string, messageId: number, html: string) {
+  return toChat("copyMessage", { chat_id: chatId, from_chat_id: fromChatId, message_id: messageId, caption: html, parse_mode: "HTML" });
+}
+
+async function toChat(method: string, body: Record<string, unknown>, retry = true): Promise<"ok" | "blocked" | "failed"> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return "failed";
-  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      text: html,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      ...(buttons ? { reply_markup: keyboard(buttons) } : {}),
-    }),
+    body: JSON.stringify(body),
     cache: "no-store",
   }).catch(() => null);
   if (res?.ok) return "ok";
-  const data = (await res?.json().catch(() => null)) as { error_code?: number; description?: string } | null;
-  console.error("[telegram] sendMessage", data?.description ?? res?.status ?? "network error");
+  const data = (await res?.json().catch(() => null)) as {
+    error_code?: number;
+    description?: string;
+    parameters?: { retry_after?: number };
+  } | null;
+  // Too many messages to one chat at once (several recording parts): wait as Telegram asks, once
+  if (data?.error_code === 429 && retry) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min(data.parameters?.retry_after ?? 1, 10) * 1000));
+    return toChat(method, body, false);
+  }
+  console.error("[telegram]", method, data?.description ?? res?.status ?? "network error");
   // 403: blocked by the user or the account is gone; 400 "chat not found": the chat is gone
   if (data?.error_code === 403 || /chat not found/i.test(data?.description ?? "")) return "blocked";
   return "failed";

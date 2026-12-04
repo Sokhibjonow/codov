@@ -56,6 +56,8 @@ type WorkspaceProps = {
 };
 
 const AUTOSAVE_DELAY = 1500;
+// Typing without a pause still saves this often: the teacher sees the code live during an online lesson
+const AUTOSAVE_MAX_WAIT = 5000;
 /** The checklist follows the code live: a moment after the student stops typing, the autotests run again */
 const LIVE_CHECK_DELAY = 700;
 
@@ -94,6 +96,7 @@ export function Workspace({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const lastSaved = useRef(JSON.stringify(initialCode));
+  const dirtySince = useRef<number | null>(null);
   const recorder = useIntegrityRecorder(initialCode);
 
   const locked = submission !== null && submission.status !== "RETURNED";
@@ -150,8 +153,11 @@ export function Workspace({
   useEffect(() => {
     const snapshot = JSON.stringify(code);
     if (locked || snapshot === lastSaved.current) return;
+    dirtySince.current ??= Date.now();
+    const wait = Math.max(0, Math.min(AUTOSAVE_DELAY, AUTOSAVE_MAX_WAIT - (Date.now() - dirtySince.current)));
 
     const timer = setTimeout(async () => {
+      dirtySince.current = null;
       setSaveStatus("saving");
       try {
         const result = await saveDraft(code, recorder.snapshot());
@@ -161,7 +167,7 @@ export function Workspace({
       } catch {
         setSaveStatus("error");
       }
-    }, AUTOSAVE_DELAY);
+    }, wait);
     return () => clearTimeout(timer);
   }, [code, locked, saveDraft, recorder]);
 

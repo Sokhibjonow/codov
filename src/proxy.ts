@@ -3,6 +3,7 @@ import {
   homePathFor,
   isHttpsRequest,
   needsRenewal,
+  nextPathFor,
   SESSION_COOKIE,
   sessionCookieOptions,
   signSession,
@@ -36,14 +37,17 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === "/login" || pathname === "/register") {
     return session
-      ? NextResponse.redirect(new URL(homePathFor(session.role), request.url))
+      ? NextResponse.redirect(new URL(nextPathFor(session.role, request.nextUrl.searchParams.get("next")), request.url))
       : NextResponse.next();
   }
 
   const area = areas.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (area) {
     if (!session) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      // Back to this page after signing in: a lesson link from Telegram opens the lesson, not the home page
+      const login = new URL("/login", request.url);
+      if (pathname !== area[0]) login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      return NextResponse.redirect(login);
     }
     if (session.role !== area[1]) {
       return NextResponse.redirect(new URL(homePathFor(session.role), request.url));

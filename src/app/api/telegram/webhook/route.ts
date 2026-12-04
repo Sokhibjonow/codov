@@ -122,7 +122,7 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown
   group: (chat) =>
     send(
       chat,
-      "<b>👨‍🏫 Ustoz bilan onlayn guruh</b>\n\n• 6 kishigacha — ustoz har biriga vaqt ajratadi\n• haftasiga 3 dars, 1 soatdan\n• har bir ishingizni ustoz tekshiradi, yangi mavzular tushuntirishi yozib olinadi\n• ota-onalar natijani ko‘radi\n\nBirinchi sinov darsi bepul:",
+      "<b>👨‍🏫 Ustoz bilan onlayn guruh</b>\n\n• 6 kishigacha — ustoz har biriga vaqt ajratadi\n• haftasiga 3 dars, 1 soatdan\n• har bir ishingizni ustoz tekshiradi, yangi mavzu tushuntirishlari yozib olinadi va Telegram orqali yuboriladi\n• ota-onalar natijani ko‘radi\n\nBirinchi sinov darsi bepul:",
       keyboard([[{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl("/", "group") }], [{ text: "✍️ Ustozga yozish", url: adminUrl }]]),
     ),
   courses: (chat) =>

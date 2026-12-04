@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Download, Gift as GiftIcon, LayoutGrid, PartyPopper, RotateCcw } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Download, Gift as GiftIcon, LayoutGrid, PartyPopper, RotateCcw, Video } from "lucide-react";
 import Link from "next/link";
 import { AssignmentStatusBadge } from "@/components/learn/AssignmentStatusBadge";
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
@@ -14,11 +14,12 @@ import { getStudentHelp } from "@/lib/help-data";
 import { getStudentCourses, getTrialOffer, pick } from "@/lib/learning";
 import { countAcceptedWorks, getOwnPortfolio } from "@/lib/portfolio";
 import { getStudentTasks, getTeacherReplies, nextTasks } from "@/lib/student-tasks";
+import { nextOnlineLesson } from "@/lib/online/schedule";
 
 export default async function StudentDashboard() {
   const user = await requireUser("STUDENT");
   const { t, locale } = await getDictionary();
-  const [courses, offer, tasks, replies, help, portfolio, worksCount] = await Promise.all([
+  const [courses, offer, tasks, replies, help, portfolio, worksCount, onlineLesson] = await Promise.all([
     getStudentCourses(user.id),
     getTrialOffer(user.id),
     getStudentTasks(user.id),
@@ -26,6 +27,7 @@ export default async function StudentDashboard() {
     getStudentHelp(user.id),
     getOwnPortfolio(user.id),
     countAcceptedWorks(user.id),
+    nextOnlineLesson(user.id),
   ]);
   const portfolioOn = !!portfolio?.isPublic;
 
@@ -39,6 +41,18 @@ export default async function StudentDashboard() {
 
   return (
     <>
+      {onlineLesson && (
+        <Link
+          href={`/student/online/${onlineLesson.id}`}
+          className="card mb-5 flex flex-wrap items-center gap-3 border-primary/40 bg-primary/5 transition-colors hover:bg-primary/10"
+        >
+          <Video size={22} className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 font-extrabold">
+            {format(t.online.upcomingLesson, { when: formatDateTime(onlineLesson.startsAt, locale) })}
+          </span>
+          <span className="btn btn-primary text-sm">{t.online.openLesson}</span>
+        </Link>
+      )}
       <section className="student-hero relative mb-5 overflow-hidden rounded-3xl border border-border p-5 sm:p-7 md:p-8">
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
           <div className="min-w-0">

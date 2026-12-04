@@ -774,6 +774,9 @@ model OnlineSlot {
   durationMin Int            @default(60)
   // A spare room (Google Meet) shown on the lesson page if the video doesn't work
   fallbackUrl String?
+  // A student without a platform account: enters by the secret link /onlayn/<token>, no password.
+  // Otherwise the lesson opens in the student's cabinet under their own session.
+  guestLink   Boolean        @default(false)
   isActive    Boolean        @default(true)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
@@ -799,6 +802,8 @@ model OnlineLesson {
   status         OnlineLessonStatus @default(SCHEDULED)
   // The student's secret link for this one lesson: /onlayn/<joinToken>
   joinToken      String             @unique
+  // Copied from the slot: the secret link works only for a student without an account
+  guestLink      Boolean            @default(false)
   fallbackUrl    String?
   // The call provider's room, made when someone first opens the lesson
   providerRoom   String?
@@ -807,10 +812,15 @@ model OnlineLesson {
   // The teacher is recording now (the student's page shows the indicator)
   recordingNow   Boolean            @default(false)
   studentSeenAt  DateTime?
+  // The cabinet page the student has open during the lesson (the teacher sees their current task)
+  studentPath    String?
   teacherSeenAt  DateTime?
   endedAt        DateTime?
   reminderSentAt DateTime?
   summarySentAt  DateTime?
+  // After "Запись полная" the parts are copied to the student and their parents (unless switched off)
+  sendToStudent  Boolean            @default(true)
+  studentSentAt  DateTime?
   createdAt      DateTime           @default(now())
   segments       RecordingSegment[]
 

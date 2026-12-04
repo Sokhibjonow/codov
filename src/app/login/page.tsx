@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function LoginPage() {
-  const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const [{ locale, t }, theme, { next }] = await Promise.all([getDictionary(), getThemeMode(), searchParams]);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -74,7 +74,7 @@ export default async function LoginPage() {
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-extrabold tracking-tight">{t.auth.title}</h1>
           <p className="mb-8 mt-2 text-muted">{t.auth.subtitle}</p>
-          <LoginForm t={t.auth} />
+          <LoginForm t={t.auth} next={typeof next === "string" ? next : undefined} />
           <p className="mt-6 text-center text-sm text-muted">
             {t.auth.noAccount}{" "}
             <Link href={locale === "ru" ? "/ru#yozilish" : "/#yozilish"} className="font-bold text-primary hover:underline">

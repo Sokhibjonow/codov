@@ -1,13 +1,17 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { getDictionary } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { captionForUpload, finishSegment, markDelivered, MAX_PART_BYTES, maybeSendSummary, relayConfigured, ticketFor } from "@/lib/online/recordings";
 import { closeRoom, joinInfo } from "@/lib/online/rooms";
 import { lessonEnd, lessonPhase } from "@/lib/online/schedule";
+import { studentWork } from "@/lib/online/work";
 
 // The teacher's side of a lesson (admin session). One route, one `action` per call:
 //   state          — every ~10 s: "I'm here", recording flag, and the next lesson (is its student waiting?)
+//   work           — every few seconds while "Открыть работу ученика" is on: the task the student has open in
+//                    their cabinet and its current code (the draft the editor autosaves), read only
 //   join           — how to join the video room (as its owner: lets the student in)
 //   topic          — the topic for the next recording's captions
 //   end            — the lesson is over: room deleted, summary sent once every part has arrived
@@ -20,6 +24,7 @@ import { lessonEnd, lessonPhase } from "@/lib/online/schedule";
 const id = z.string().min(1).max(40);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("state"), lessonId: id }),
+  z.object({ action: z.literal("work"), lessonId: id }),
   z.object({ action: z.literal("join"), lessonId: id }),
   z.object({ action: z.literal("topic"), lessonId: id, topic: z.string().max(200) }),
   z.object({ action: z.literal("end"), lessonId: id }),
@@ -79,6 +84,9 @@ export async function POST(request: Request) {
         },
       });
     }
+
+    case "work":
+      return NextResponse.json(await studentWork(lesson, (await getDictionary()).locale, now));
 
     case "join": {
       if (lessonPhase(lesson, "teacher", now) !== "open") return NextResponse.json({ error: "closed" }, { status: 409 });

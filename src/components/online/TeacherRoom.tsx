@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Circle, Loader2, Mic, MicOff, MonitorUp, MonitorX, PhoneOff, SkipForward, Square, Video, VideoOff } from "lucide-react";
+import { ArrowLeft, Circle, Code2, Loader2, Mic, MicOff, MonitorUp, MonitorX, PhoneOff, SkipForward, Square, Video, VideoOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,11 +10,13 @@ import { createCall, type Call, type CallStatus, type Guest, type JoinInfo, type
 import { canRecordMp4, SegmentRecorder } from "@/lib/online/recorder";
 import { uploadQueue, type UploadState } from "@/lib/online/uploads";
 import { canShareScreen, clock, getCameraAndMic, getScreen, postJson, presentTracks, RemoteAudio, VideoTile } from "./media";
+import { StudentWorkPanel } from "./StudentWorkPanel";
 
 type T = Dictionary["online"];
 
 type Props = {
-  t: T;
+  // The whole dictionary: the student-work panel runs code in the same result frame as the rest of the site
+  dict: Dictionary;
   lesson: { id: string; studentName: string; whenText: string; opensText: string; topic: string; fallbackUrl: string | null };
   teacherName: string;
   autoJoin: boolean;
@@ -36,7 +38,8 @@ type Segment = { id: string; number: number; startedAt: number; recorder: Segmen
 const api = (body: Record<string, unknown>) => postJson<Record<string, unknown>>("/api/online/teacher", body);
 const timeOf = (iso: string) => new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tashkent" }).format(new Date(iso));
 
-export function TeacherRoom({ t, lesson, teacherName, autoJoin }: Props) {
+export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
+  const t: T = dict.online;
   const router = useRouter();
   const [state, setState] = useState<LessonState | null>(null);
   const [status, setStatus] = useState<CallStatus | "idle">("idle");
@@ -56,6 +59,7 @@ export function TeacherRoom({ t, lesson, teacherName, autoJoin }: Props) {
   const [includeStudent, setIncludeStudent] = useState(false);
   const [topic, setTopic] = useState(lesson.topic);
   const [recordError, setRecordError] = useState<string | null>(null);
+  const [workOpen, setWorkOpen] = useState(false);
   const [uploads, setUploads] = useState<UploadState[]>([]);
   const [ended, setEnded] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -292,13 +296,16 @@ export function TeacherRoom({ t, lesson, teacherName, autoJoin }: Props) {
   const main = peer?.screen ?? peer?.video ?? null;
   const recordDisabled = busy || canRecord === false || state?.relay === false;
   const pending = uploads.filter((u) => u.status !== "sent").length;
+  // Next to the student's work the video column is narrow: small tiles, buttons without words
+  const tile = workOpen ? "h-16 w-24" : "h-28 w-40";
+  const label = workOpen ? "sr-only" : "";
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#0b0f17] text-white lg:flex-row">
       <RemoteAudio track={peer?.audio ?? null} />
 
-      {/* Stage */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* Stage: with the student's work open, a narrow video column next to it */}
+      <div className={`relative flex min-h-0 flex-col ${workOpen ? "h-[40vh] shrink-0 lg:h-auto lg:w-[min(34%,440px)]" : "flex-1"}`}>
         <div className="relative min-h-0 flex-1">
           {main ? (
             <VideoTile track={main} fit={peer?.screen ? "contain" : "cover"} className="absolute inset-0 h-full w-full" />
@@ -308,18 +315,18 @@ export function TeacherRoom({ t, lesson, teacherName, autoJoin }: Props) {
             </div>
           )}
           {peer?.screen && peer.video && (
-            <VideoTile track={peer.video} className="absolute left-4 top-4 h-28 w-40 rounded-xl border border-white/20" />
+            <VideoTile track={peer.video} className={`absolute left-3 top-3 rounded-xl border border-white/20 ${tile}`} />
           )}
           {inCall && (
-            <div className="absolute bottom-4 right-4 flex gap-2">
+            <div className="absolute bottom-3 right-3 flex gap-2">
               {screen && (
-                <VideoTile track={screen.getVideoTracks()[0] ?? null} fit="contain" className="h-28 w-44 rounded-xl border border-white/20 bg-black" />
+                <VideoTile track={screen.getVideoTracks()[0] ?? null} fit="contain" className={`rounded-xl border border-white/20 bg-black ${tile}`} />
               )}
-              {camera && camOn && <VideoTile track={camera} mirror className="h-28 w-40 rounded-xl border border-white/20" />}
+              {camera && camOn && <VideoTile track={camera} mirror className={`rounded-xl border border-white/20 ${tile}`} />}
             </div>
           )}
           {segment && (
-            <div className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold">
+            <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold">
               <Circle size={10} className="animate-pulse fill-white" />
               {format(t.recordingNow, { n: segment.number, time: clock(elapsed) })}
             </div>
@@ -333,30 +340,60 @@ export function TeacherRoom({ t, lesson, teacherName, autoJoin }: Props) {
 
         {inCall && (
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 p-3">
-            <button type="button" onClick={toggleMic} className={`btn ${micOn ? "bg-white/10" : "bg-red-600"}`} disabled={!mic}>
+            <button type="button" onClick={toggleMic} className={`btn ${micOn ? "bg-white/10" : "bg-red-600"}`} disabled={!mic} title={t.mic}>
               {micOn ? <Mic size={18} /> : <MicOff size={18} />}
-              {t.mic}
+              <span className={label}>{t.mic}</span>
             </button>
-            <button type="button" onClick={toggleCam} className={`btn ${camOn ? "bg-white/10" : "bg-red-600"}`} disabled={!camera}>
+            <button type="button" onClick={toggleCam} className={`btn ${camOn ? "bg-white/10" : "bg-red-600"}`} disabled={!camera} title={t.camera}>
               {camOn ? <Video size={18} /> : <VideoOff size={18} />}
-              {t.camera}
+              <span className={label}>{t.camera}</span>
             </button>
             {canShareScreen() && (
-              <button type="button" onClick={() => void (screen ? stopScreen() : shareScreen())} className={`btn ${screen ? "bg-primary" : "bg-white/10"}`}>
+              <button
+                type="button"
+                onClick={() => void (screen ? stopScreen() : shareScreen())}
+                className={`btn ${screen ? "bg-primary" : "bg-white/10"}`}
+                title={screen ? t.stopScreen : t.shareScreen}
+              >
                 {screen ? <MonitorX size={18} /> : <MonitorUp size={18} />}
-                {screen ? t.stopScreen : t.shareScreen}
+                <span className={label}>{screen ? t.stopScreen : t.shareScreen}</span>
               </button>
             )}
-            <button type="button" onClick={onRecordClick} disabled={recordDisabled} className={`btn ${segment ? "bg-red-600" : "bg-white/10"}`}>
+            <button
+              type="button"
+              onClick={onRecordClick}
+              disabled={recordDisabled}
+              className={`btn ${segment ? "bg-red-600" : "bg-white/10"}`}
+              title={segment ? t.stopRecording : t.startRecording}
+            >
               {segment ? <Square size={16} className="fill-white" /> : <Circle size={16} className="fill-red-500 text-red-500" />}
-              {segment ? t.stopRecording : t.startRecording}
+              <span className={label}>{segment ? t.stopRecording : t.startRecording}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkOpen(!workOpen)}
+              className={`btn ${workOpen ? "bg-primary" : "bg-white/10"}`}
+              title={workOpen ? t.closeWork : t.openWork}
+            >
+              <Code2 size={18} />
+              <span className={label}>{workOpen ? t.closeWork : t.openWork}</span>
             </button>
           </div>
         )}
       </div>
 
+      {inCall && workOpen && (
+        <section className="min-h-0 min-w-0 flex-1 border-white/10 lg:border-l">
+          <StudentWorkPanel lessonId={lesson.id} dict={dict} />
+        </section>
+      )}
+
       {/* Panel */}
-      <aside className="flex max-h-[45vh] w-full shrink-0 flex-col gap-4 overflow-y-auto border-white/10 bg-white/5 p-4 text-sm lg:max-h-none lg:w-96 lg:border-l">
+      <aside
+        className={`flex max-h-[45vh] w-full shrink-0 flex-col gap-4 overflow-y-auto border-white/10 bg-white/5 p-4 text-sm lg:max-h-none lg:border-l ${
+          workOpen ? "hidden lg:flex lg:w-72" : "lg:w-96"
+        }`}
+      >
         <div>
           <Link href="/admin/online" className="inline-flex items-center gap-1 text-white/60 hover:text-white">
             <ArrowLeft size={16} />
