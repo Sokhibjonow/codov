@@ -52,29 +52,35 @@ curl -s https://api.github.com/repos/Sokhibjonow/codov/commits/<sha>/status
 
 ## A separate database for previews
 
-Until this is done, **preview deployments share the production Neon database**: a test request sent on a
-preview lands among the real ones. Builds go through `scripts/vercel-build.mjs`, which runs
-`prisma migrate deploy` only for production; a preview build skips it (its pages that need a new table fail
-until production is deployed) unless the Preview environment has `PREVIEW_DATABASE_SEPARATE=1`.
-To give the Preview environment its own Neon branch:
+Since 2026-12-04 previews have their own database: the Neon branch **`preview`** of project codov (schema
+copied from production, no data, never auto-deleted). One branch serves every preview deployment.
+Builds go through `scripts/vercel-build.mjs`, which runs `prisma migrate deploy` for production, and for
+previews only when the Preview environment has `PREVIEW_DATABASE_SEPARATE=1` (it has).
 
-1. **Neon** (console.neon.tech → project codov → Branches → *Create branch*): name `preview`, parent the
-   production branch. Prefer *Schema only* — the preview then has the tables without students' personal
-   data; take *Current data* only if a copy of real data is acceptable.
-2. On the new branch → *Connect*: copy the pooled string (host with `-pooler`) and the direct one.
-3. **Vercel** → project codov → *Settings → Environment Variables*. If `DATABASE_URL` comes from the Neon
-   integration (Storage tab), open *Storage → the Neon store → Settings* and untick **Preview** for it first.
-   Then add for the **Preview** environment only: `DATABASE_URL` = pooled string,
-   `DATABASE_URL_UNPOOLED` = direct string, and `PREVIEW_DATABASE_SEPARATE` = `1` (lets preview builds
-   migrate their own branch). Production keeps its values.
-   (Alternative: the Neon integration's *preview branching* option creates a branch per preview deployment
-   automatically and deletes it with the deployment.)
-4. Leave `TELEGRAM_ADMIN_CHAT_ID` and `CRON_SECRET` unset for Preview, so previews never message the admin.
-5. Redeploy the preview (*Deployments → … → Redeploy*, or push to `landing-demo`). The build migrates the
-   empty branch; then create an admin for it (`npm run create-admin` with the branch's direct string as
-   `DATABASE_URL`).
-6. Check: the deployment's build log shows the migrations applied, and a request sent on the preview does
-   not appear in `/admin/leads` on www.codov.uz.
+What is set where:
+
+| Where | Setting |
+|---|---|
+| Vercel → Storage → the Neon store → connection settings | environments: **Production only**. Otherwise the integration injects the production `DATABASE_URL`, `POSTGRES_URL_NON_POOLING` (which migrations prefer) and the rest into Preview too |
+| Vercel env, Preview only | `DATABASE_URL` = `preview` branch, pooled (host with `-pooler`); `DATABASE_URL_UNPOOLED` = same branch, direct; `PREVIEW_DATABASE_SEPARATE=1` |
+| Vercel env, `SESSION_SECRET` | one value for Production, a different one for Preview: a preview cookie never opens production |
+| Vercel env, Production only | `TELEGRAM_*`, `CRON_SECRET`: previews never message the admin or the bot's users. Telegram on a preview needs its own test bot |
+
+Rebuilding the branch (e.g. after resetting it from production):
+
+1. **Neon** → Branches → *Create branch*: name `preview`, parent `main`, *Schema only*.
+2. A schema-only branch has every table but an **empty `_prisma_migrations`**, so the first
+   `migrate deploy` would try to create existing tables and fail. Mark the migrations applied once,
+   in Neon's SQL Editor **on the `preview` branch**: one row per folder in `prisma/migrations`
+   (`migration_name` = folder name, `checksum` = `shasum -a 256` of its `migration.sql`,
+   `applied_steps_count` = 0), guarded with `WHERE NOT EXISTS (SELECT 1 FROM "User")` so it can't touch
+   a branch with data. (`npx prisma migrate resolve --applied <name>` per migration does the same from a
+   machine that can reach Neon on port 5432.)
+3. Put the branch's two strings into the Vercel Preview variables above, then push to `landing-demo`
+   (or *Redeploy* a preview). The build log should say there is nothing to migrate.
+4. Create the teacher account for it: `npm run create-admin` with the branch's direct string as
+   `DATABASE_URL` (prints the password once — the owner runs it).
+5. Check: a request sent on the preview does not appear in `/admin/leads` on www.codov.uz.
 
 Files: preview and production still share the Vercel Blob store; uploads made on a preview are real files.
 
