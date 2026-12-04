@@ -51,7 +51,7 @@ export function PreviewPane({
   code: CodeFiles;
   t: Dictionary;
   className?: string;
-  /** VIEW_SANDBOX for pages shown to strangers (public portfolio) */
+  /** EDITOR_SANDBOX in the student's editor, VIEW_SANDBOX for pages shown to strangers (public portfolio) */
   sandbox?: string;
   /** The page ran again (its console starts empty) */
   onRun?: () => void;

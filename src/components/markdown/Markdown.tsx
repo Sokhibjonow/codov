@@ -1,7 +1,7 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
-import { FRAME_HEAD, WORK_SANDBOX } from "@/lib/preview";
+import { EDITOR_SANDBOX, FRAME_HEAD } from "@/lib/preview";
 import { splitContent } from "./parse";
 
 const components: Components = {
@@ -19,8 +19,8 @@ const components: Components = {
   ),
 };
 
-// Lesson examples written by the teacher: the same sandbox as a student's working page
-const FRAME_SANDBOX = WORK_SANDBOX;
+// Lesson examples written by the teacher: the same sandbox as the student's editor
+const FRAME_SANDBOX = EDITOR_SANDBOX;
 
 function MarkdownText({ text }: { text: string }) {
   return (

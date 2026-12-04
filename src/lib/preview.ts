@@ -40,8 +40,10 @@ export const FRAME_HEAD = MEDIA_BASE + storageShim();
 
 // Every frame that runs a student's page is sandboxed WITHOUT allow-same-origin: it gets an opaque origin
 // ("null"), so it can't read the site's cookies, storage or pages, nor reach the page around it.
-/** Where the page is worked with (editor, teacher review, parent, task editor): new-tab links, form hints, alert. */
-export const WORK_SANDBOX = "allow-scripts allow-modals allow-forms allow-popups";
+/** The student's own editor: as WORK_SANDBOX, plus links that open a new tab (target="_blank" in the lessons). */
+export const EDITOR_SANDBOX = "allow-scripts allow-modals allow-forms allow-popups";
+/** Someone else's work, opened to check or look at it (review, help, parent, task editor): no new windows. */
+export const WORK_SANDBOX = "allow-scripts allow-modals allow-forms";
 /** Where it is only looked at (public portfolio, thumbnails, autotests): scripts only. */
 export const VIEW_SANDBOX = "allow-scripts";
 

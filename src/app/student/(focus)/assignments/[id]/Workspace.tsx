@@ -13,7 +13,7 @@ import { format, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import type { ReplaySegment } from "@/lib/integrity";
 import { downloadCode } from "@/lib/export-code";
-import type { CodeFiles } from "@/lib/preview";
+import { EDITOR_SANDBOX, type CodeFiles } from "@/lib/preview";
 import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
 import { HelpButton, TaskHelpCard, useTaskHelp } from "@/components/help/StudentHelp";
 import type { HelpRequestDTO } from "@/lib/help";
@@ -382,6 +382,7 @@ export function Workspace({
               code={code}
               t={t}
               className="min-h-0 flex-1"
+              sandbox={EDITOR_SANDBOX}
               onRun={() => updateLiveTask(assignmentId, { consoleErrors: [] })}
               onConsole={(level, text) => {
                 if (level === "error")
