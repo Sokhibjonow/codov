@@ -150,7 +150,8 @@ export async function weeklyReportFor(person: Reader, end: Date) {
 
 /**
  * Sends this week's report to up to `limit` linked people who have not had it yet. Each person is
- * claimed before sending, so overlapping scheduler calls never send twice. Returns how many were sent.
+ * claimed before sending, so overlapping scheduler calls never send twice. `processed`: people taken
+ * from the queue this time (0 means everyone has had it), `sent`: messages Telegram accepted.
  */
 export async function sendWeeklyReports(end: Date, limit = 20) {
   const people = await prisma.user.findMany({
@@ -178,7 +179,7 @@ export async function sendWeeklyReports(end: Date, limit = 20) {
     if (result === "blocked") await forgetChat(person.telegramChatId!);
     if (result === "ok") sent++;
   }
-  return sent;
+  return { processed: people.length, sent };
 }
 
 /** The teacher's view of the week: requests, works, questions, who went quiet, who is linked. */

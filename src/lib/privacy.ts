@@ -3,7 +3,7 @@
 // a new field, cookie, service or AI provider means a new line here and a new UPDATED date.
 import type { Locale } from "@/i18n/config";
 import { CONTACTS, SITE_URL } from "./site";
-const UPDATED = { uz: "2026-yil 2-dekabr", ru: "2 декабря 2026 г." };
+const UPDATED = { uz: "2026-yil 4-dekabr", ru: "4 декабря 2026 г." };
 
 export type PolicyBlock = { title: string; text?: string[]; list?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Policy = { title: string; updated: string; intro: string; blocks: PolicyBlock[] };
@@ -28,6 +28,7 @@ const uz: Policy = {
         "Ota-ona akkaunti: qaysi farzand bilan bog‘langani — farzandning natijalarini ko‘rsatish uchun.",
         "Sertifikat: kursni tamomlaganingizda ism-familiyangiz, kurs nomi, darslar soni va sana bilan avtomatik beriladi. Sertifikat raqami bilan havolani olgan har kim uning haqiqiyligini ko‘ra oladi; havolani kimga berishni o‘zingiz hal qilasiz. Bu sahifalar qidiruv tizimlarida ko‘rsatilmaydi.",
         "Codic (sun’iy intellekt yordamchisi): unga bergan savollaringiz va javoblari, shuningdek topshiriq ustida ishlayotganingizda o‘zi bergan maslahatlar saqlanadi — suhbat tarixini ko‘rsatish va kunlik limit uchun. Maslahat berish uchun yordamchi ochiq topshiriqdagi kodingizni, avtotest natijalarini va konsoldagi xatolarni ko‘radi. Maslahatlarni Codic oynasida o‘chirib qo‘yish mumkin. O‘qituvchi o‘quvchilar qanday savollar berganini va qaysi topshiriqlarda qiynalganini ko‘radi.",
+        "Platforma akkauntini Telegram’ga ulasangiz (ixtiyoriy): Telegram chat ID va ulangan sana — bot shu chatga tekshirilgan ishlar, muddatlar, darsga kelmaslik, e’lonlar va haftalik hisobotni yuborishi uchun. Kartadagi «Uzish» tugmasi bilan istalgan vaqtda o‘chiriladi. O‘qituvchi bergan havola orqali ota-ona botda Start bossa, Telegram’dagi ismi bilan ota-ona akkaunti ochiladi va farzandga bog‘lanadi.",
         "Telegram-botda: Telegram ID, username va ism (Telegram o‘zi beradigan), qaysi video yoki havola orqali kelganingiz, botga necha marta kirganingiz va sovg‘a yuborilgani. Kanalga obunani faqat «obuna bo‘lgan / bo‘lmagan» ko‘rinishida tekshiramiz.",
         "Texnik ma’lumotlar: IP-manzil — ro‘yxatdan o‘tishda ko‘p urinishlardan himoya uchun bir necha daqiqa server xotirasida turadi, bazaga yozilmaydi; hosting provayderi esa xavfsizlik uchun so‘rovlar jurnalini qisqa muddat saqlaydi.",
       ],
@@ -149,6 +150,7 @@ const ru: Policy = {
         "Аккаунт родителя: с каким ребёнком он связан — чтобы показывать результаты ребёнка.",
         "Сертификат: выдаётся автоматически по окончании курса — с вашими именем и фамилией, названием курса, числом уроков и датой. Любой, у кого есть ссылка с номером сертификата, может проверить, что он настоящий; кому дать ссылку, решаете вы. Эти страницы не показываются в поисковиках.",
         "Codic (ИИ-помощник): ваши вопросы и его ответы, а также подсказки, которые он сам даёт во время работы над заданием, — чтобы показывать историю разговора и считать дневной лимит. Для подсказок помощник видит ваш код в открытом задании, результаты автопроверок и ошибки консоли. Подсказки можно выключить в окне Codic. Преподаватель видит, какие вопросы задавали ученики и на каких заданиях они застревали.",
+        "Если вы подключили аккаунт платформы к Telegram (по желанию): ID чата в Telegram и дата подключения — чтобы бот присылал туда проверенные работы, дедлайны, пропуски, объявления и недельный отчёт. Отключается в любой момент кнопкой «Отключить» в карточке. Если родитель нажал Start в боте по ссылке от учителя, создаётся аккаунт родителя с именем из Telegram, привязанный к ребёнку.",
         "В Telegram-боте: Telegram ID, username и имя (их передаёт сам Telegram), по какому видео или ссылке вы пришли, сколько раз открывали бота и был ли отправлен подарок. Подписку на канал проверяем только как «подписан / не подписан».",
         "Технические данные: IP-адрес — при регистрации несколько минут хранится в памяти сервера для защиты от массовых попыток и не записывается в базу; хостинг-провайдер недолго хранит журнал запросов для безопасности.",
       ],

@@ -41,12 +41,21 @@ export type NotificationItem = {
   [K in NotificationType]: { id: string; type: K; data: NotificationData[K]; read: boolean; createdAt: string };
 }[NotificationType];
 
-export async function notify<K extends NotificationType>(userIds: string[], type: K, data: NotificationData[K]) {
-  const recipients = [...new Set(userIds)];
+/**
+ * Into the bell of each person, and their Telegram if linked. With `key`, a person who already has a
+ * notification with that key gets nothing: the unique index decides, so simultaneous calls can't both send.
+ */
+export async function notify<K extends NotificationType>(userIds: string[], type: K, data: NotificationData[K], key?: string) {
+  let recipients = [...new Set(userIds)];
   if (recipients.length === 0) return;
-  await prisma.notification.createMany({
-    data: recipients.map((userId) => ({ userId, type, data: data as unknown as Prisma.InputJsonValue })),
-  });
+  const rows = recipients.map((userId) => ({ userId, type, data: data as unknown as Prisma.InputJsonValue, key }));
+  if (key) {
+    const created = await prisma.notification.createManyAndReturn({ data: rows, skipDuplicates: true, select: { userId: true } });
+    recipients = created.map((n) => n.userId);
+    if (recipients.length === 0) return;
+  } else {
+    await prisma.notification.createMany({ data: rows });
+  }
   publish(recipients, { type: "notification" });
   // People who linked the bot also get it in Telegram (after the response, never blocking it)
   await queueTelegram(recipients, type, data);
@@ -124,12 +133,14 @@ export async function ensureDeadlineReminders(studentId: string) {
 
   for (const assignment of soon) {
     if (reminded.has(assignment.id) || !assignment.deadlines[0]) continue;
-    await notify([studentId], "deadline.soon", {
-      assignmentId: assignment.id,
-      titleUz: assignment.titleUz,
-      titleRu: assignment.titleRu,
-      dueAt: assignment.deadlines[0].dueAt.toISOString(),
-    });
+    const dueAt = assignment.deadlines[0].dueAt.toISOString();
+    // Once per task and due time, even when the page and the hourly job run at the same moment
+    await notify(
+      [studentId],
+      "deadline.soon",
+      { assignmentId: assignment.id, titleUz: assignment.titleUz, titleRu: assignment.titleRu, dueAt },
+      `deadline:${assignment.id}:${dueAt}`,
+    );
   }
 }
 

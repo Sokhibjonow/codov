@@ -1,15 +1,14 @@
 import { Megaphone, Send } from "lucide-react";
 import type { Metadata } from "next";
-import { ActionForm } from "@/components/admin/ActionForm";
+import { AnnouncementForm } from "@/components/admin/AnnouncementForm";
 import { PageHeader } from "@/components/PageHeader";
-import { TextArea } from "@/components/ui/Field";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { telegramConfigured } from "@/lib/telegram";
-import { sendAnnouncement } from "./actions";
+import { announcementAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -37,30 +36,7 @@ export default async function AnnouncementsPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <section className="card lg:col-span-3">
-          <ActionForm action={sendAnnouncement} submitLabel={ta.send}>
-            <TextArea label={ta.textLabel} name="text" required maxLength={1500} rows={6} placeholder={ta.textPlaceholder} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-bold">{ta.audience}</span>
-                <select name="audience" defaultValue="ALL" className="input">
-                  <option value="ALL">{ta.audienceAll}</option>
-                  <option value="STUDENTS">{ta.audienceStudents}</option>
-                  <option value="PARENTS">{ta.audienceParents}</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-bold">{ta.group}</span>
-                <select name="groupId" defaultValue="" className="input">
-                  <option value="">{ta.allGroups}</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </ActionForm>
+          <AnnouncementForm action={announcementAction} t={ta} groups={groups} />
         </section>
 
         <aside className="card space-y-2 text-sm lg:col-span-2">

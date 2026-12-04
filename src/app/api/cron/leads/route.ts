@@ -3,12 +3,10 @@ import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { leadContactLinks, sendAdminTelegram } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
-import { runTelegramJobs } from "@/lib/telegram-jobs";
 
 // Trial lesson reminders to the admin's Telegram, 2 hours and 30 minutes before the lesson.
 // Called every few minutes by an outside scheduler with "Authorization: Bearer <CRON_SECRET>"
 // (Vercel Hobby crons run only once a day). Each reminder is sent once: its time is stored on the lead.
-// The same call also runs the Telegram jobs (deadline reminders, Sunday reports): src/lib/telegram-jobs.ts.
 
 const MINUTE = 60_000;
 
@@ -39,10 +37,5 @@ export async function GET(request: NextRequest) {
     );
     sent++;
   }
-  // After the trial reminders, so a problem here can never hold those back
-  const telegram = await runTelegramJobs().catch((error) => {
-    console.error("[cron telegram]", error);
-    return { failed: true };
-  });
-  return NextResponse.json({ ok: true, sent, telegram });
+  return NextResponse.json({ ok: true, sent });
 }

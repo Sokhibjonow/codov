@@ -6,6 +6,7 @@ import { AccessSection } from "@/components/admin/AccessSection";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { BackLink } from "@/components/admin/BackLink";
 import { FormDialog } from "@/components/admin/FormDialog";
+import { ParentInviteLink } from "@/components/admin/ParentInviteLink";
 import { UserFields } from "@/components/admin/UserFields";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -19,6 +20,8 @@ import { requireUser } from "@/lib/auth";
 import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { formatPhone, fullName } from "@/lib/users";
+import { telegramConfigured } from "@/lib/telegram";
+import { parentInviteFor } from "@/lib/telegram-link";
 import { format } from "@/i18n/config";
 import { getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
 import { closePortfolio, openPortfolio } from "@/lib/portfolio-actions";
@@ -123,6 +126,15 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               />
             </FormDialog>
           </div>
+
+          {telegramConfigured() && (
+            <div className="mb-3">
+              <ParentInviteLink
+                url={parentInviteFor(student.id)}
+                t={{ ...t.students, copy: t.common.copy, copied: t.common.copied }}
+              />
+            </div>
+          )}
 
           {student.parents.length === 0 ? (
             <p className="text-sm text-muted">{t.students.noParents}</p>

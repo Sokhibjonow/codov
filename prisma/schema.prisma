@@ -494,11 +494,15 @@ model Notification {
   // e.g. "submission.reviewed", "assignment.new", "chat.message"
   type      String
   data      Json      @default("{}")
+  // Set for notifications that must exist once per person (e.g. "deadline:<task>:<due>"): a second
+  // attempt, even a simultaneous one, is skipped by the unique index and sends nothing to Telegram
+  key       String?
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, key])
   @@index([userId, readAt, createdAt])
 }
 

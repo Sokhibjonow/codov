@@ -83,7 +83,7 @@ export function describeNotification(t: Pick<Dictionary, "notifications">, local
     case "lead.new":
       return { text: format(tn.leadNew, { name: n.data.name, phone: formatPhone(n.data.phone) }), href: "/admin/leads" };
     case "announcement":
-      return { text: n.data.text, href: role === "PARENT" ? "/parent" : "/student" };
+      return { text: n.data.text, href: role === "PARENT" ? "/parent" : role === "ADMIN" ? "/admin/announcements" : "/student" };
     default:
       return null;
   }

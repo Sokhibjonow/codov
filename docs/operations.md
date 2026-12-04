@@ -25,7 +25,7 @@ Production is **www.codov.uz** on Vercel.
 | `UPLOAD_DIR` | upload folder when not on Vercel |
 | `GOOGLE_SITE_VERIFICATION` | Search Console meta tag |
 | `TELEGRAM_ADMIN_CHAT_ID` | the admin's chat: trial lesson requests and their reminders |
-| `CRON_SECRET` | protects `/api/cron/leads` (trial reminders), called every 5 min by an outside scheduler |
+| `CRON_SECRET` | protects `/api/cron/leads` (trial reminders) and `/api/cron/telegram` (deadline reminders, weekly reports), both called every 5 min by an outside scheduler |
 | `NEXT_PUBLIC_YANDEX_METRIKA_ID` | Yandex Metrica on the public pages; empty = no analytics. Inlined at build: redeploy after changing it |
 
 A local `.env.neon` (never committed, never printed) holds the production connection string for
@@ -154,20 +154,32 @@ The same bot also writes to students and parents who linked it, and to the teach
   signed with `SESSION_SECRET` and works for 24 hours (`src/lib/telegram-link.ts`); the webhook stores the chat
   in `User.telegramChatId`. «Uzish» on the card unlinks. A blocked bot unlinks itself on the next message.
   One Telegram may be linked to several accounts (a parent and their child).
+- **Parent link.** The admin student page, «Parents» card, has «Ссылка для родителя»: `t.me/<bot>?start=par-<token>`
+  (child id, 7 days, signed; spent on first use through `JobRun` `parent-invite:<signature>`). Start in the bot
+  creates a PARENT account (name from Telegram, login from the name, temporary password with forced change),
+  ties it to the child and links the chat; the parent gets login and password in that chat, the teacher's chat
+  gets a note without the password. A chat that already belongs to a parent just gets the child added; the
+  student's own chat is told to forward the link.
 - **Events.** Every `notify()` (the bell) is copied to Telegram for linked people
   (`src/lib/telegram-notify.ts`, same text as the bell: `src/lib/notification-text.ts`). These events are copied:
   work reviewed, new task, deadline in 24 h, missed class (parents), answer to a help question,
   certificate, portfolio opened, announcement. The teacher's chat (`TELEGRAM_ADMIN_CHAT_ID`) also gets every
   handed-in work, next to requests and help questions.
-- **On a clock** (`src/lib/telegram-jobs.ts`, run by the same scheduler call as `/api/cron/leads`):
+- **On a clock** (`src/lib/telegram-jobs.ts`, called by the scheduler at `/api/cron/telegram`, see below):
   - every hour: deadline reminders for linked students, even if they don't open the site;
   - Sunday 19:00 Tashkent and the following 24 hours: the weekly report
     (`src/lib/weekly-report.ts`). Each linked student gets their week, each parent every child's week,
     and the teacher's chat the whole center. Each person is claimed in the database before sending
     (`User.weeklyReportAt`), so nobody gets it twice; reports go out in batches of 20 per call.
   - `JobRun` remembers when each job last ran.
+- **Scheduler** (cron-job.org, next to the `/api/cron/leads` job): `GET https://www.codov.uz/api/cron/telegram`
+  every 5 minutes, header `Authorization: Bearer <CRON_SECRET>` (the same value as for leads). Answers
+  `{"ok":true,"deadlines":…,"reports":…,"adminReport":…}`; 401 without the right key. Calling it more often or
+  twice at once is safe: every send is claimed in the database first (at most once, never twice).
 - **Announcements**: /admin/announcements. Contests, events, news go to the bell of the chosen students
-  and/or parents (all or one group) and to the Telegram of those linked. Sent ones are listed below the form.
+  and/or parents (all or one group) and to the Telegram of those linked. «Далее» shows how many people (and how
+  many in Telegram) will get it; only then «Отправить». «Отправить только мне» is a test into the teacher's own
+  bell and chat. Sent ones are listed below the form.
 - Previews have no `TELEGRAM_*`, so nothing is sent and the card is hidden there.
 
 ## Privacy policy and cookies

@@ -3,7 +3,11 @@ import { prisma } from "@/lib/db";
 import { GIFTS, giftForSource } from "@/lib/gifts";
 import { CONTACTS, SITE_URL } from "@/lib/site";
 import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webhookSecret } from "@/lib/telegram";
-import { isLinkPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
+import { claimJob } from "@/lib/jobs";
+import { sendAdminTelegram } from "@/lib/leads";
+import { generatePassword, hashPassword } from "@/lib/password";
+import { isLinkPayload, isParentInvitePayload, parentInviteFromPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
+import { loginBase, pickUniqueLogin } from "@/lib/users";
 
 // The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
 // (checked with Telegram on every action). After the check it shows a menu of sections; the person picks
@@ -11,7 +15,7 @@ import { isLinkPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
 // videos, the online group, the courses, our pages, an invite link for friends and questions.
 // Every Start is kept as a BotUser with the video (or friend: "ref-<id>") that brought them.
 
-type TgUser = { id: number; first_name?: string; username?: string };
+type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
 type Update = {
   message?: { chat: { id: number; type: string }; from?: TgUser; text?: string };
   callback_query?: { id: string; from: TgUser; data?: string; message?: { chat: { id: number } } };
@@ -202,6 +206,80 @@ async function linkAccount(chat: number, payload: string) {
   await send(chat, LINKED[locale](esc(`${account.firstName} ${account.lastName}`.trim())), keyboard([[{ text: "codov.uz", url: `${SITE_URL}${home}` }]]));
 }
 
+const INVITE_EXPIRED =
+  "Havola eskirgan yoki allaqachon ishlatilgan. O‘qituvchidan yangisini so‘rang.\n\nСсылка устарела или уже использована. Попросите у учителя новую.";
+const INVITE_OWN =
+  "Bu havola ota-ona uchun. Uni ota-onangizga yuboring 🙂\n\nЭта ссылка для родителя. Перешлите её маме или папе 🙂";
+
+/**
+ * The teacher's invitation from the student's card: Start creates a parent account tied to the child and
+ * links this chat to it. The parent gets the login and a temporary password here. A chat that already
+ * belongs to a parent (a second child) just gets the child added. Each link works once.
+ */
+async function acceptParentInvite(chat: number, user: TgUser, payload: string) {
+  const invite = parentInviteFromPayload(payload);
+  const child = invite
+    ? await prisma.user.findFirst({
+        where: { id: invite.childId, role: "STUDENT", isActive: true },
+        select: { id: true, firstName: true, lastName: true, telegramChatId: true },
+      })
+    : null;
+  if (!invite || !child) return send(chat, INVITE_EXPIRED);
+  if (child.telegramChatId === String(chat)) return send(chat, INVITE_OWN);
+
+  const childName = esc(`${child.firstName} ${child.lastName}`.trim());
+  const existing = await prisma.user.findFirst({
+    where: { role: "PARENT", isActive: true, telegramChatId: String(chat) },
+    select: { id: true, firstName: true, lastName: true, children: { where: { childId: child.id }, select: { childId: true } } },
+  });
+  if (existing?.children.length) {
+    return send(chat, `✅ Siz allaqachon ulangansiz: ${childName}.\n\nВы уже подключены: ${childName}.`, keyboard([[{ text: "codov.uz", url: `${SITE_URL}/parent` }]]));
+  }
+  // Spend the link: a forwarded or repeated Start can't make a second account
+  if (!(await claimJob(`parent-invite:${invite.signature}`, new Date(0)))) return send(chat, INVITE_EXPIRED);
+
+  if (existing) {
+    await prisma.parentChild.create({ data: { parentId: existing.id, childId: child.id } });
+    publish([existing.id], { type: "notification" });
+    await send(
+      chat,
+      `✅ <b>Farzand qo‘shildi</b>: ${childName}\n\n✅ <b>Ребёнок добавлен</b>: ${childName}`,
+      keyboard([[{ text: "codov.uz", url: `${SITE_URL}/parent` }]]),
+    );
+    await sendAdminTelegram(`👪 Ota-ona ${esc(`${existing.firstName} ${existing.lastName}`.trim())} Telegram orqali ulandi: ${childName}`);
+    return;
+  }
+
+  const firstName = (user.first_name ?? "").trim().slice(0, 60) || "Ota-ona";
+  const lastName = (user.last_name ?? "").trim().slice(0, 60) || child.lastName;
+  const password = generatePassword();
+  const login = await pickUniqueLogin(loginBase(firstName, lastName));
+  await prisma.user.create({
+    data: {
+      role: "PARENT",
+      login,
+      firstName,
+      lastName,
+      passwordHash: await hashPassword(password),
+      mustChangePassword: true,
+      telegramChatId: String(chat),
+      telegramLinkedAt: new Date(),
+      children: { create: [{ childId: child.id }] },
+    },
+  });
+  await send(
+    chat,
+    `✅ <b>Ota-ona kabineti ochildi</b>: ${childName}\n` +
+      `Bu yerga keladi: tekshirilgan ishlar, darsga kelmaslik, har yakshanba — haftalik hisobot.\n\n` +
+      `✅ <b>Кабинет родителя создан</b>: ${childName}\n` +
+      `Сюда будут приходить: проверенные работы, пропуски, каждое воскресенье — недельный отчёт.\n\n` +
+      `Login: <code>${login}</code>\nParol / Пароль: <code>${password}</code>\n` +
+      `<i>Birinchi kirishda parolni almashtirasiz. / При первом входе пароль нужно сменить.</i>`,
+    keyboard([[{ text: "codov.uz", url: `${SITE_URL}/login` }]]),
+  );
+  await sendAdminTelegram(`👪 Yangi ota-ona Telegram orqali ulandi: ${esc(`${firstName} ${lastName}`)} (<code>${login}</code>) — ${childName}`);
+}
+
 export async function POST(request: Request) {
   if (!telegramConfigured() || request.headers.get("x-telegram-bot-api-secret-token") !== webhookSecret()) {
     return new Response("forbidden", { status: 403 });
@@ -219,6 +297,10 @@ export async function POST(request: Request) {
       if (isLinkPayload(payload)) {
         // A student or parent connecting their platform account: no channel check, no gift menu
         await linkAccount(chat, payload);
+        return new Response("ok");
+      }
+      if (isParentInvitePayload(payload)) {
+        await acceptParentInvite(chat, user, payload);
         return new Response("ok");
       }
       if (text.startsWith("/start")) {
