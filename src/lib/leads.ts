@@ -26,12 +26,6 @@ export function normalizeLeadPhone(input: string) {
   return `+998${digits}`;
 }
 
-/** Requests are answered 8:00–00:00 Tashkent time (UTC+5, no daylight saving); 0:00–8:00 is night. */
-export function isWorkingHours(date = new Date()) {
-  const hour = (date.getUTCHours() + 5) % 24;
-  return hour >= 8;
-}
-
 // The thank-you screen may add format and time to the request it just created, and nothing else:
 // it gets a signature of the lead id instead of a session.
 function secret() {
@@ -120,7 +114,6 @@ export async function notifyLeadTelegram(lead: Lead) {
   const source = [lead.utmSource, lead.utmMedium, lead.utmCampaign, lead.utmContent].filter(Boolean).join(" / ");
   const lines = [
     `<b>${lead.isRepeat ? "Повторная заявка" : "Новая заявка"} на пробный урок</b>`,
-    ...(isWorkingHours(lead.updatedAt) ? [] : ["<i>Нерабочее время: ответить утром</i>"]),
     "",
     `Имя: ${escape(lead.name)}`,
     `Телефон: ${formatPhone(lead.phone)}`,

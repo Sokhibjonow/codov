@@ -32,6 +32,7 @@ const choice = (active: boolean) =>
 export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormProps) {
   const [state, action, pending] = useActionState(async (prev: LeadFormState, formData: FormData) => {
     // utm tags and referrer only exist in the browser: they ride along with the request
+    if (formData.get("consent") !== "on") return { ok: false, error: "consent" } satisfies LeadFormState;
     for (const [key, value] of Object.entries(readAttribution())) formData.set(key, value);
     try {
       return await submitLead(prev, formData);
@@ -45,6 +46,7 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
   const [age, setAge] = useState("");
   const [direction, setDirection] = useState("UNKNOWN");
   const [forWhom, setForWhom] = useState<"CHILD" | "SELF" | "">("");
+  const [agreed, setAgreed] = useState(false);
 
   // Remember where the visit came from before the visitor moves to another page of the site
   useEffect(() => void readAttribution(), []);
@@ -140,6 +142,25 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
         </label>
       )}
 
+      <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          name="consent"
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
+          aria-invalid={state?.ok === false && state.error === "consent"}
+          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
+        />
+        <span className={state?.ok === false && state.error === "consent" && !agreed ? "text-danger" : "text-muted"}>
+          {t.consentBefore}
+          {/* A new tab, so what was typed in the form stays */}
+          <Link href={PRIVACY_PATH} target="_blank" className="font-bold underline underline-offset-2 hover:text-foreground">
+            {t.consentLink}
+          </Link>
+          {t.consentAfter}
+        </span>
+      </label>
+
       {error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-bold text-danger">
           {error}
@@ -149,12 +170,6 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
       <button type="submit" disabled={pending} className="cta w-full">
         {pending ? t.sending : t.submit}
       </button>
-      <p className="text-xs text-muted">
-        {t.consent}{" "}
-        <Link href={PRIVACY_PATH} className="font-bold underline underline-offset-2 hover:text-foreground">
-          {t.consentLink}
-        </Link>
-      </p>
     </form>
   );
 }

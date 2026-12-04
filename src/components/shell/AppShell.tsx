@@ -70,7 +70,8 @@ export async function AppShell({ user, nav: items, children, tabBar = false }: A
       className={`app-shell ${poppins.variable} ${montserrat.variable} min-h-screen md:flex ${tabBar ? "has-tabbar" : ""}`}
       style={{ "--font-heading": locale === "ru" ? "var(--font-montserrat)" : "var(--font-poppins)" } as React.CSSProperties}
     >
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-surface md:flex">
+      {/* z-30: sticky makes its own layer, so without it the notifications panel would slide under the page */}
+      <aside className="sticky top-0 z-30 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-surface md:flex">
         <div className="flex h-16 items-center justify-between gap-2 px-5">
           <Link href={home}>
             <Logo />

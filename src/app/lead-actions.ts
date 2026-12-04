@@ -18,7 +18,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 
 export type LeadFormState =
   | { ok: true; token: string }
-  | { ok: false; error: "required" | "phone" | "age" | "tooMany" | "network" }
+  | { ok: false; error: "required" | "consent" | "phone" | "age" | "tooMany" | "network" }
   | undefined;
 
 const text = (max: number) => z.string().trim().max(max).catch("");
@@ -47,6 +47,8 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   // The hidden "website" field is only ever filled by bots: pretend it worked
   if (formData.get("website")) return { ok: true, token: "" };
 
+  // No tick, no request: so every saved lead agreed to the privacy policy, at its createdAt
+  if (formData.get("consent") !== "on") return { ok: false, error: "consent" };
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, error: "required" };
   const input = parsed.data;
