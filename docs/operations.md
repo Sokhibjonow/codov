@@ -156,10 +156,13 @@ The same bot also writes to students and parents who linked it, and to the teach
   One Telegram may be linked to several accounts (a parent and their child).
 - **Parent link.** The admin student page, «Parents» card, has «Ссылка для родителя»: `t.me/<bot>?start=par-<token>`
   (child id, 7 days, signed; spent on first use through `JobRun` `parent-invite:<signature>`). Start in the bot
-  creates a PARENT account (name from Telegram, login from the name, temporary password with forced change),
-  ties it to the child and links the chat; the parent gets login and password in that chat, the teacher's chat
-  gets a note without the password. A chat that already belongs to a parent just gets the child added; the
-  student's own chat is told to forward the link.
+  creates a PARENT account (name from Telegram, login from the name, an unknown random password), ties it to the
+  child and links the chat. No password is ever sent: the bot answers with «Kabinetga kirish», a sign-in link
+  `/login/telegram/<token>` (15 minutes, once, `JobRun` `login-link:<signature>`), where the parent sets a password
+  and is signed in (other sessions of the account end). `/kirish` (or `/login`) in the bot, from a chat linked to a
+  parent account, sends a fresh link — also the way back after a forgotten password. The teacher's chat gets a
+  note with the login. A chat that already belongs to a parent just gets the child added; the student's own chat
+  is told to forward the link. The name is edited as usual on /admin/parents/<id>.
 - **Events.** Every `notify()` (the bell) is copied to Telegram for linked people
   (`src/lib/telegram-notify.ts`, same text as the bell: `src/lib/notification-text.ts`). These events are copied:
   work reviewed, new task, deadline in 24 h, missed class (parents), answer to a help question,

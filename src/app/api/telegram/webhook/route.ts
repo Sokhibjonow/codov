@@ -6,7 +6,7 @@ import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webh
 import { claimJob } from "@/lib/jobs";
 import { sendAdminTelegram } from "@/lib/leads";
 import { generatePassword, hashPassword } from "@/lib/password";
-import { isLinkPayload, isParentInvitePayload, parentInviteFromPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
+import { isLinkPayload, isParentInvitePayload, loginLinkFor, parentInviteFromPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
 import { loginBase, pickUniqueLogin } from "@/lib/users";
 
 // The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
@@ -211,10 +211,43 @@ const INVITE_EXPIRED =
 const INVITE_OWN =
   "Bu havola ota-ona uchun. Uni ota-onangizga yuboring 🙂\n\nЭта ссылка для родителя. Перешлите её маме или папе 🙂";
 
+const LOGIN_NOTE = {
+  uz: "Tugma 15 daqiqa va bir marta ishlaydi; keyin yangisi — /kirish.",
+  ru: "Кнопка работает 15 минут и один раз; потом новая — /kirish.",
+};
+const loginButton = (userId: string) => keyboard([[{ text: "🔑 Kabinetga kirish", url: loginLinkFor(userId) }]]);
+
+/**
+ * /kirish (or /login) from a chat linked to a parent account: a fresh sign-in link, where the parent sets a
+ * password (also the way back in after forgetting it). Only for parent accounts.
+ */
+async function sendLoginLink(chat: number) {
+  const parents = await prisma.user.findMany({
+    where: { role: "PARENT", isActive: true, telegramChatId: String(chat) },
+    select: { id: true, firstName: true, lastName: true, login: true },
+  });
+  if (parents.length === 0) {
+    return send(
+      chat,
+      "Bu buyruq ota-ona kabineti ulangan Telegram uchun. O‘qituvchidan «ota-ona uchun havola»ni so‘rang.\n\n" +
+        "Эта команда для Telegram, подключённого к кабинету родителя. Попросите у учителя «ссылку для родителя».",
+    );
+  }
+  for (const p of parents) {
+    await send(
+      chat,
+      `🔑 ${esc(`${p.firstName} ${p.lastName}`.trim())} (<code>${p.login}</code>)\n` +
+        `Tugmani bosing va parolni o‘rnating. ${LOGIN_NOTE.uz}\n\n` +
+        `Нажмите кнопку и задайте пароль. ${LOGIN_NOTE.ru}`,
+      loginButton(p.id),
+    );
+  }
+}
+
 /**
  * The teacher's invitation from the student's card: Start creates a parent account tied to the child and
- * links this chat to it. The parent gets the login and a temporary password here. A chat that already
- * belongs to a parent (a second child) just gets the child added. Each link works once.
+ * links this chat to it. The parent gets a one-time sign-in button here, never a password. A chat that
+ * already belongs to a parent (a second child) just gets the child added. Each link works once.
  */
 async function acceptParentInvite(chat: number, user: TgUser, payload: string) {
   const invite = parentInviteFromPayload(payload);
@@ -252,30 +285,31 @@ async function acceptParentInvite(chat: number, user: TgUser, payload: string) {
 
   const firstName = (user.first_name ?? "").trim().slice(0, 60) || "Ota-ona";
   const lastName = (user.last_name ?? "").trim().slice(0, 60) || child.lastName;
-  const password = generatePassword();
   const login = await pickUniqueLogin(loginBase(firstName, lastName));
-  await prisma.user.create({
+  // No password leaves the server: the parent sets their own through the sign-in link below
+  const parent = await prisma.user.create({
     data: {
       role: "PARENT",
       login,
       firstName,
       lastName,
-      passwordHash: await hashPassword(password),
+      passwordHash: await hashPassword(generatePassword(24)),
       mustChangePassword: true,
       telegramChatId: String(chat),
       telegramLinkedAt: new Date(),
       children: { create: [{ childId: child.id }] },
     },
+    select: { id: true },
   });
   await send(
     chat,
     `✅ <b>Ota-ona kabineti ochildi</b>: ${childName}\n` +
-      `Bu yerga keladi: tekshirilgan ishlar, darsga kelmaslik, har yakshanba — haftalik hisobot.\n\n` +
+      `Bu yerga keladi: tekshirilgan ishlar, darsga kelmaslik, har yakshanba — haftalik hisobot.\n` +
+      `Kabinetga kirib, parolni o‘zingiz o‘ylab toping. ${LOGIN_NOTE.uz}\n\n` +
       `✅ <b>Кабинет родителя создан</b>: ${childName}\n` +
-      `Сюда будут приходить: проверенные работы, пропуски, каждое воскресенье — недельный отчёт.\n\n` +
-      `Login: <code>${login}</code>\nParol / Пароль: <code>${password}</code>\n` +
-      `<i>Birinchi kirishda parolni almashtirasiz. / При первом входе пароль нужно сменить.</i>`,
-    keyboard([[{ text: "codov.uz", url: `${SITE_URL}/login` }]]),
+      `Сюда будут приходить: проверенные работы, пропуски, каждое воскресенье — недельный отчёт.\n` +
+      `Войдите в кабинет и придумайте пароль. ${LOGIN_NOTE.ru}`,
+    loginButton(parent.id),
   );
   await sendAdminTelegram(`👪 Yangi ota-ona Telegram orqali ulandi: ${esc(`${firstName} ${lastName}`)} (<code>${login}</code>) — ${childName}`);
 }
@@ -301,6 +335,10 @@ export async function POST(request: Request) {
       }
       if (isParentInvitePayload(payload)) {
         await acceptParentInvite(chat, user, payload);
+        return new Response("ok");
+      }
+      if (/^\/(kirish|login)(@\w+)?$/i.test(text)) {
+        await sendLoginLink(chat);
         return new Response("ok");
       }
       if (text.startsWith("/start")) {

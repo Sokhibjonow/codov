@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { SITE_URL } from "./site";
 import { BOT_LINK } from "./telegram";
 
 // The personal link that ties a Telegram chat to a platform account: t.me/<bot>?start=link-<token>.
@@ -12,6 +13,7 @@ const PREFIX = "link-";
 const LIFETIME_MS = 24 * 60 * 60 * 1000;
 const PARENT_PREFIX = "par-";
 const PARENT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const LOGIN_LIFETIME_MS = 15 * 60 * 1000;
 
 function signature(userId: string, expires: string, purpose = "telegram-link") {
   return createHmac("sha256", process.env.SESSION_SECRET ?? "")
@@ -55,3 +57,20 @@ export function parentInviteFromPayload(payload: string, now = Date.now()): { ch
   const found = verify(payload, PARENT_PREFIX, "parent-invite", now);
   return found ? { childId: found.id, signature: found.signature } : null;
 }
+
+// A sign-in link the bot sends to a parent instead of a password: /login/telegram/<token>. The parent sets
+// their own password there and is signed in. 15 minutes; spent on use (JobRun `login-link:<signature>`).
+// A new one: /kirish in the bot, from the chat linked to the account.
+
+export function loginLinkFor(userId: string, now = Date.now()) {
+  const expires = Math.floor((now + LOGIN_LIFETIME_MS) / 1000).toString(36);
+  return `${SITE_URL}/login/telegram/${userId}-${expires}-${signature(userId, expires, "login-link")}`;
+}
+
+/** The account id and the link's signature, or null when the token is forged or older than 15 minutes. */
+export function loginLinkFromToken(token: string, now = Date.now()): { userId: string; signature: string } | null {
+  const found = verify(token, "", "login-link", now);
+  return found ? { userId: found.id, signature: found.signature } : null;
+}
+
+export const loginLinkJob = (signature: string) => `login-link:${signature}`;

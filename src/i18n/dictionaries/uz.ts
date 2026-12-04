@@ -68,6 +68,14 @@ export const uz: Dictionary = {
     brandText: "Darslar, jonli ko‘rinishli topshiriqlar, ishlarni tekshirish va o‘qituvchi bilan muloqot — hammasi bir joyda.",
     noAccount: "Akkauntingiz yo‘qmi?",
     tryFree: "Bepul sinov darsiga yoziling",
+    telegramLogin: {
+      title: "Assalomu alaykum, {name}!",
+      text: "Bu — codov’dagi ota-ona kabinetingiz. Parol o‘ylab toping: u bilan istalgan qurilmadan kirasiz.",
+      login: "Loginingiz",
+      expiredTitle: "Havola endi ishlamaydi",
+      expiredText: "Kirish havolasi 15 daqiqa va faqat bir marta ishlaydi. Botga /kirish deb yozing — yangisini yuboradi.",
+      openBot: "Botni ochish",
+    },
     newPassword: {
       title: "O‘z parolingizni o‘ylab toping",
       text: "Sinov darsidagi parol vaqtinchalik. O‘zingiznikini kiriting: istalgan qurilmadan kirish uchun kerak bo‘ladi.",
