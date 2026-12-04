@@ -52,8 +52,10 @@ curl -s https://api.github.com/repos/Sokhibjonow/codov/commits/<sha>/status
 
 ## A separate database for previews
 
-Until this is done, **preview deployments share the production Neon database**: every preview build runs
-`prisma migrate deploy` against live data, and a test request sent on a preview lands among the real ones.
+Until this is done, **preview deployments share the production Neon database**: a test request sent on a
+preview lands among the real ones. Builds go through `scripts/vercel-build.mjs`, which runs
+`prisma migrate deploy` only for production; a preview build skips it (its pages that need a new table fail
+until production is deployed) unless the Preview environment has `PREVIEW_DATABASE_SEPARATE=1`.
 To give the Preview environment its own Neon branch:
 
 1. **Neon** (console.neon.tech → project codov → Branches → *Create branch*): name `preview`, parent the
@@ -63,7 +65,8 @@ To give the Preview environment its own Neon branch:
 3. **Vercel** → project codov → *Settings → Environment Variables*. If `DATABASE_URL` comes from the Neon
    integration (Storage tab), open *Storage → the Neon store → Settings* and untick **Preview** for it first.
    Then add for the **Preview** environment only: `DATABASE_URL` = pooled string,
-   `DATABASE_URL_UNPOOLED` = direct string. Production keeps its values.
+   `DATABASE_URL_UNPOOLED` = direct string, and `PREVIEW_DATABASE_SEPARATE` = `1` (lets preview builds
+   migrate their own branch). Production keeps its values.
    (Alternative: the Neon integration's *preview branching* option creates a branch per preview deployment
    automatically and deletes it with the deployment.)
 4. Leave `TELEGRAM_ADMIN_CHAT_ID` and `CRON_SECRET` unset for Preview, so previews never message the admin.

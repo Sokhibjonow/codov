@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Loaded from node_modules at runtime instead of being bundled
   serverExternalPackages: ["exceljs"],
+  // Fonts for the portfolio link picture: read from disk at request time, so not found by the tracer
+  outputFileTracingIncludes: {
+    "/p/*/opengraph-image": ["./assets/fonts/*.woff"],
+  },
   // Opening the dev server from a phone on the local network or through a Cloudflare tunnel
   allowedDevOrigins: ["127.0.0.1", "192.168.0.19", "*.trycloudflare.com"],
   experimental: {

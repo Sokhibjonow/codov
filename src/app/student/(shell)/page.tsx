@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Download, Gift as GiftIcon, PartyPopper, RotateCcw } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Download, Gift as GiftIcon, LayoutGrid, PartyPopper, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { AssignmentStatusBadge } from "@/components/learn/AssignmentStatusBadge";
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
@@ -11,18 +11,22 @@ import { formatDateTime, formatRelative, isPast } from "@/lib/format";
 import { giftsFor } from "@/lib/gifts";
 import { getStudentHelp } from "@/lib/help-data";
 import { getStudentCourses, getTrialOffer, pick } from "@/lib/learning";
+import { countAcceptedWorks, getOwnPortfolio } from "@/lib/portfolio";
 import { getStudentTasks, getTeacherReplies, nextTasks } from "@/lib/student-tasks";
 
 export default async function StudentDashboard() {
   const user = await requireUser("STUDENT");
   const { t, locale } = await getDictionary();
-  const [courses, offer, tasks, replies, help] = await Promise.all([
+  const [courses, offer, tasks, replies, help, portfolio, worksCount] = await Promise.all([
     getStudentCourses(user.id),
     getTrialOffer(user.id),
     getStudentTasks(user.id),
     getTeacherReplies(user.id),
     getStudentHelp(user.id),
+    getOwnPortfolio(user.id),
+    countAcceptedWorks(user.id),
   ]);
+  const portfolioOn = !!portfolio?.isPublic;
 
   const current = courses.find((c) => c.nextLesson);
   // The hero shows the course in progress, or the last course when everything is done
@@ -149,6 +153,24 @@ export default async function StudentDashboard() {
             )}
           </section>
           <StudentHomeHelp t={t} locale={locale} items={help} />
+          {(portfolio || worksCount > 0) && (
+            <Link href="/student/portfolio" className="card group flex items-center gap-3 transition hover:-translate-y-0.5 hover:shadow-lg">
+              <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${portfolioOn ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>
+                <LayoutGrid size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold group-hover:text-primary">{t.portfolio.homeTitle}</span>
+                <span className="block text-sm text-muted">
+                  {portfolioOn
+                    ? format(t.portfolio.homeOn, { works: worksCount, views: portfolio?.views ?? 0 })
+                    : portfolio?.requestedAt
+                      ? t.portfolio.homeRequested
+                      : t.portfolio.homeOff}
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-bold text-primary">{portfolio ? t.portfolio.homeOpen : t.portfolio.homeStart}</span>
+            </Link>
+          )}
         </div>
       </div>
 

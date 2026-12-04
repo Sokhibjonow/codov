@@ -1,4 +1,4 @@
-import { Link2, Unlink } from "lucide-react";
+import { ExternalLink, Link2, Lock, Unlink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { unlinkParentChild, updateProfile } from "@/app/admin/users/actions";
@@ -19,6 +19,10 @@ import { requireUser } from "@/lib/auth";
 import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { formatPhone, fullName } from "@/lib/users";
+import { format } from "@/i18n/config";
+import { getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
+import { closePortfolio, openPortfolio } from "@/lib/portfolio-actions";
+import { formatDay, formatDayMonth, fromDbDate, tashkentToday } from "@/lib/format";
 import { linkParent, setStudentGroups } from "../actions";
 import { LinkParentFields } from "../LinkParentFields";
 import { LessonAccess } from "./LessonAccess";
@@ -44,7 +48,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   });
   if (!student) notFound();
 
-  const [groups, otherParents] = await Promise.all([
+  const [groups, otherParents, portfolio] = await Promise.all([
     prisma.group.findMany({
       where: { OR: [{ isArchived: false }, { members: { some: { userId: id } } }] },
       orderBy: { name: "asc" },
@@ -55,7 +59,9 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       select: { id: true, firstName: true, lastName: true, phone: true },
     }),
+    getOwnPortfolio(id),
   ]);
+  const tp = t.portfolio;
 
   const name = fullName(student);
 
@@ -140,6 +146,55 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2 className="mb-2 text-lg font-extrabold">{tp.adminTitle}</h2>
+          <p
+            className={`text-sm font-semibold ${portfolio?.isPublic ? "text-success" : portfolio?.requestedAt ? "text-primary" : "text-muted"}`}
+          >
+            {portfolio?.isPublic
+              ? format(tp.adminOn, { count: portfolio.views })
+              : portfolio?.requestedAt
+                ? format(tp.adminRequested, { date: formatDayMonth(portfolio.requestedAt, locale) })
+                : portfolio
+                  ? tp.adminOff
+                  : tp.adminNone}
+          </p>
+          {portfolio?.consentAt && (
+            <p className="mt-1 text-xs text-muted">
+              {format(tp.adminConsent, {
+                date: formatDay(fromDbDate(portfolio.consentAt), locale, { day: "numeric", month: "long", year: "numeric" }),
+                teacher: portfolio.consentBy ? fullName(portfolio.consentBy) : "—",
+              })}
+            </p>
+          )}
+          {portfolio?.isPublic ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href={portfolioPath(portfolio.code)} target="_blank" rel="noopener" className="btn border border-border bg-surface text-sm">
+                <ExternalLink size={16} />
+                {tp.adminOpen}
+              </a>
+              <form action={closePortfolio.bind(null, student.id)}>
+                <SubmitButton className="btn border border-border bg-surface text-sm">
+                  <Lock size={16} />
+                  {tp.closeButton}
+                </SubmitButton>
+              </form>
+            </div>
+          ) : (
+            <ActionForm action={openPortfolio.bind(null, student.id)} submitLabel={tp.openButton} className="mt-4 space-y-3">
+              <p className="text-xs text-muted">{tp.consentHint}</p>
+              <label className="flex items-start gap-2 text-sm font-semibold">
+                <input type="checkbox" name="consent" required className="mt-0.5 size-4 accent-primary" />
+                {tp.consentLabel}
+              </label>
+              <label className="block text-sm font-semibold">
+                <span className="mb-1 block">{tp.consentDate}</span>
+                <input type="date" name="consentAt" required defaultValue={tashkentToday()} max={tashkentToday()} className="input w-auto py-2" />
+              </label>
+            </ActionForm>
           )}
         </section>
 

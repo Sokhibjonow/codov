@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { buildTestDocument, type RunnerMessage } from "@/lib/autotest-runner";
 import { parseResults, runCodeRules, type AutotestResult, type AutotestRule } from "@/lib/autotests";
-import type { CodeFiles } from "@/lib/preview";
+import { frameCsp, VIEW_SANDBOX, type CodeFiles } from "@/lib/preview";
 
 const TIMEOUT_MS = 10_000;
 
@@ -27,7 +27,7 @@ export function useAutotestRunner() {
     return new Promise((resolve) => {
       const runId = Math.random().toString(36).slice(2);
       const frame = document.createElement("iframe");
-      frame.setAttribute("sandbox", "allow-scripts");
+      frame.setAttribute("sandbox", VIEW_SANDBOX);
       frame.setAttribute("aria-hidden", "true");
       frame.tabIndex = -1;
       Object.assign(frame.style, { position: "fixed", left: "-10000px", top: "0", width: "1280px", height: "800px", border: "0" });
@@ -49,7 +49,7 @@ export function useAutotestRunner() {
       window.addEventListener("message", onMessage);
       // An infinite loop in the student's code never answers
       const timer = setTimeout(() => finish(null), TIMEOUT_MS);
-      frame.srcdoc = buildTestDocument(code, rules, runId);
+      frame.srcdoc = buildTestDocument(code, rules, runId, frameCsp(window.location.origin));
       document.body.appendChild(frame);
     });
   }, []);

@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { LayoutGrid, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/admin/BackLink";
@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { loadChildOverview } from "@/lib/parent-home";
+import { getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
 import { fullName } from "@/lib/users";
 
 export default async function ParentChildPage({ params }: { params: Promise<{ id: string }> }) {
@@ -34,9 +35,10 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
   if (!link) notFound();
   const { child } = link;
 
-  const [data, certificates] = await Promise.all([
+  const [data, certificates, portfolio] = await Promise.all([
     loadChildOverview(child.id, 9, 5),
     prisma.certificate.findMany({ where: { userId: child.id }, orderBy: { issuedAt: "desc" }, select: certificateSelect }),
+    getOwnPortfolio(child.id),
   ]);
 
   return (
@@ -52,10 +54,18 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
         course={data.course}
         lastActive={data.week.lastActive}
         actions={
-          <Link href="/parent/chat" className="btn border border-border bg-surface">
-            <MessageCircle size={18} />
-            {t.progress.writeTeacher}
-          </Link>
+          <>
+            <Link href="/parent/chat" className="btn border border-border bg-surface">
+              <MessageCircle size={18} />
+              {t.progress.writeTeacher}
+            </Link>
+            {portfolio?.isPublic && (
+              <a href={portfolioPath(portfolio.code)} target="_blank" rel="noopener" className="btn border border-border bg-surface">
+                <LayoutGrid size={18} />
+                {t.portfolio.parentButton}
+              </a>
+            )}
+          </>
         }
       />
 

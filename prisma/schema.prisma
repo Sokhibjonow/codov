@@ -60,6 +60,8 @@ model User {
   assistantMessages   AssistantMessage[]
   helpRequests        HelpRequest[]             @relation("HelpAsked")
   helpAnswers         HelpRequest[]             @relation("HelpAnswered")
+  portfolio           Portfolio?                @relation("PortfolioOwner")
+  portfolioConsents   Portfolio[]               @relation("PortfolioConsent")
 
   @@index([role])
 }
@@ -689,4 +691,31 @@ model AssistantMessage {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+/// A student's public page of accepted works: /p/<code>. Closed until the teacher opens it with the parent's consent.
+model Portfolio {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  /// Short code in the link; a new one makes the old link stop working
+  code        String    @unique
+  /// Open by its link. Only the teacher opens it, after the parent has agreed; the student can close it
+  isPublic    Boolean   @default(false)
+  /// The student asked the teacher to open the page; null when there is no open request
+  requestedAt DateTime?
+  /// The day the parent agreed, as the teacher wrote it down when opening the page
+  consentAt   DateTime? @db.Date
+  consentById String?
+  /// Assignments the student chose not to show
+  hidden      String[]  @default([])
+  /// The work shown big at the top (an assignment id); the best one when empty
+  featuredId  String?
+  views       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user      User  @relation("PortfolioOwner", fields: [userId], references: [id], onDelete: Cascade)
+  consentBy User? @relation("PortfolioConsent", fields: [consentById], references: [id], onDelete: SetNull)
+
+  @@index([requestedAt])
 }

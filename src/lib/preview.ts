@@ -38,13 +38,46 @@ export function storageShim(items: StorageItems = {}, persist = false) {
 /** Everything a sandboxed example frame needs before the page itself: picture folder and storage. */
 export const FRAME_HEAD = MEDIA_BASE + storageShim();
 
+// Every frame that runs a student's page is sandboxed WITHOUT allow-same-origin: it gets an opaque origin
+// ("null"), so it can't read the site's cookies, storage or pages, nor reach the page around it.
+/** Where the page is worked with (editor, teacher review, parent, task editor): new-tab links, form hints, alert. */
+export const WORK_SANDBOX = "allow-scripts allow-modals allow-forms allow-popups";
+/** Where it is only looked at (public portfolio, thumbnails, autotests): scripts only. */
+export const VIEW_SANDBOX = "allow-scripts";
+
+/**
+ * The policy inside every frame that runs a student's page (editor, review, parent, portfolio, autotests):
+ * its own scripts and styles, pictures, sounds and fonts; requests only to the practice JSON of the fetch
+ * lessons (/media/api/); no forms sent anywhere, no frames, no other base. `origin` is the site's own
+ * address, e.g. https://www.codov.uz.
+ */
+export function frameCsp(origin: string) {
+  return [
+    "default-src 'none'",
+    "script-src 'unsafe-inline'",
+    `style-src 'unsafe-inline' ${origin} https://fonts.googleapis.com`,
+    `font-src ${origin} https://fonts.gstatic.com data:`,
+    `img-src ${origin} https: data: blob:`,
+    `media-src ${origin} https: data: blob:`,
+    `connect-src ${origin}/media/api/`,
+    "form-action 'none'",
+    `base-uri ${origin}`,
+  ].join("; ");
+}
+
+/** The policy as a <meta> tag, right after the charset. */
+export function cspMeta(csp: string) {
+  return `<meta http-equiv="Content-Security-Policy" content="${csp.replace(/"/g, "&quot;")}">`;
+}
+
 /**
  * Builds the preview document from the student's three files.
- * The iframe must be sandboxed without allow-same-origin.
+ * The iframe must be sandboxed without allow-same-origin; `csp` is frameCsp(origin).
  */
-export function buildPreviewDocument({ html, css, js }: CodeFiles, storage: StorageItems = {}) {
+export function buildPreviewDocument({ html, css, js }: CodeFiles, storage: StorageItems, csp: string) {
+  const policy = `${cspMeta(csp)}\n`;
   const head = (offset: number) =>
-    `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n${MEDIA_BASE}\n${bridge(offset)}\n${storageShim(storage, true)}\n<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>\n</head>\n<body>\n${html}\n<script>\n`;
+    `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n${policy}<meta name="viewport" content="width=device-width, initial-scale=1">\n${MEDIA_BASE}\n${bridge(offset)}\n${storageShim(storage, true)}\n<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>\n</head>\n<body>\n${html}\n<script>\n`;
 
   // The bridge is a single line, so the offset value doesn't change the line count
   const offset = head(0).split("\n").length - 1;

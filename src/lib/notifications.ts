@@ -27,6 +27,8 @@ export type NotificationData = {
   "lead.new": { leadId: string; name: string; phone: string };
   "help.requested": { helpId: string; studentName: string; topic: "TASK" | "CODE" | "TESTS" | "OTHER"; titleUz: string; titleRu: string };
   "help.answered": { helpId: string; assignmentId: string | null; titleUz: string; titleRu: string };
+  "portfolio.requested": { studentId: string; studentName: string };
+  "portfolio.opened": Record<string, never>;
   "certificate.issued": { certificateId: string; titleUz: string; titleRu: string; /** Set for parents */ childId?: string; childName?: string };
 };
 

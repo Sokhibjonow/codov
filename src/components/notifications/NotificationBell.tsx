@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, LifeBuoy, Loader2, MessageCircleReply, Undo2, type LucideIcon } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, LayoutGrid, LifeBuoy, Loader2, MessageCircleReply, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
@@ -103,6 +103,15 @@ function describe(t: Pick<Dictionary, "notifications">, locale: Locale, role: Ro
         tone: "text-success",
       };
     }
+    case "portfolio.requested":
+      return {
+        text: format(tn.portfolioRequested, { student: item.data.studentName }),
+        href: `/admin/students/${item.data.studentId}`,
+        icon: LayoutGrid,
+        tone: "text-primary",
+      };
+    case "portfolio.opened":
+      return { text: tn.portfolioOpened, href: "/student/portfolio", icon: LayoutGrid, tone: "text-success" };
     case "lead.new":
       return {
         text: format(tn.leadNew, { name: item.data.name, phone: formatPhone(item.data.phone) }),

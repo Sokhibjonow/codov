@@ -3,13 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
+import { WorkThumb } from "@/components/works/WorkThumb";
 import { format, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { formatDateTime, formatDay, formatRelative } from "@/lib/format";
 import { pick } from "@/lib/learning-text";
 import type { ChildWeek, ChildWork, ParentTodo } from "@/lib/parent-home";
 import type { StudentReport } from "@/lib/progress";
-import { buildPreviewDocument } from "@/lib/preview";
 
 const WEEKDAYS = { uz: ["Ya", "Du", "Se", "Ch", "Pa", "Ju", "Sh"], ru: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"] } as const;
 
@@ -111,23 +111,6 @@ export function TodoCard({ t, locale, todos }: { t: Dictionary; locale: Locale; 
   );
 }
 
-/** A live, shrunken copy of the page the child built (scripts run in a sandbox, nothing can be clicked). */
-function WorkThumb({ work }: { work: ChildWork }) {
-  if (work.assignment.kind === "TEXT")
-    return <p className="line-clamp-6 h-full whitespace-pre-wrap p-3 text-xs leading-relaxed text-muted">{work.answer}</p>;
-  return (
-    <iframe
-      title=""
-      aria-hidden="true"
-      tabIndex={-1}
-      loading="lazy"
-      sandbox="allow-scripts"
-      srcDoc={buildPreviewDocument({ html: work.html, css: work.css, js: work.js })}
-      className="pointer-events-none h-[250%] w-[250%] origin-top-left scale-[0.4] border-0 bg-white"
-    />
-  );
-}
-
 export function WorksCard({
   t,
   locale,
@@ -166,7 +149,7 @@ export function WorksCard({
                   className="group block overflow-hidden rounded-xl border border-border bg-background transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-white">
-                    <WorkThumb work={work} />
+                    <WorkThumb html={work.html} css={work.css} js={work.js} answer={work.answer} text={work.assignment.kind === "TEXT"} />
                   </div>
                   <div className="px-3 py-2.5">
                     <p className="truncate font-bold group-hover:text-primary">{pick(locale, work.assignment.titleUz, work.assignment.titleRu)}</p>

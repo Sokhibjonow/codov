@@ -1,5 +1,5 @@
 import type { AutotestRule } from "./autotests";
-import { MEDIA_BASE, storageShim, type CodeFiles } from "./preview";
+import { cspMeta, MEDIA_BASE, storageShim, type CodeFiles } from "./preview";
 
 export type RunnerMessage = { __cubickTests: true; runId: string; results: unknown };
 
@@ -148,13 +148,14 @@ const RUNNER = `(function (config) {
 })`;
 
 /** Student page + a runner that checks the browser rules and posts the results to the parent window. */
-export function buildTestDocument({ html, css, js }: CodeFiles, rules: AutotestRule[], runId: string) {
+export function buildTestDocument({ html, css, js }: CodeFiles, rules: AutotestRule[], runId: string, csp: string) {
   const config = JSON.stringify({ runId, rules: rules.filter((r) => r.type !== "code") }).replace(/</g, "\\u003c");
   return [
     "<!doctype html>",
     "<html>",
     "<head>",
     '<meta charset="utf-8">',
+    cspMeta(csp),
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     MEDIA_BASE,
     PRELUDE,

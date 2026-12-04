@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import {
   buildPreviewDocument,
+  frameCsp,
+  WORK_SANDBOX,
   MAX_STORAGE_CHARS,
   type CodeFiles,
   type PreviewMessage,
@@ -44,10 +46,13 @@ export function PreviewPane({
   className = "",
   onRun,
   onConsole,
+  sandbox = WORK_SANDBOX,
 }: {
   code: CodeFiles;
   t: Dictionary;
   className?: string;
+  /** VIEW_SANDBOX for pages shown to strangers (public portfolio) */
+  sandbox?: string;
   /** The page ran again (its console starts empty) */
   onRun?: () => void;
   /** A line in the page console */
@@ -72,7 +77,8 @@ export function PreviewPane({
 
   const run = useCallback(
     (force: boolean) => {
-      const next = buildPreviewDocument(code, storageRef.current);
+      // Runs only in the browser (an effect or a click), so the address is known
+      const next = buildPreviewDocument(code, storageRef.current, frameCsp(window.location.origin));
       if (!force && next === docRef.current) return;
       docRef.current = next;
       setLogs([]);
@@ -129,7 +135,7 @@ export function PreviewPane({
           title={t.assignments.preview}
           srcDoc={doc}
           // No allow-same-origin: student code can't reach the platform's cookies or pages
-          sandbox="allow-scripts allow-modals allow-forms allow-popups"
+          sandbox={sandbox}
           className="min-h-0 w-full flex-1 bg-white"
         />
       )}

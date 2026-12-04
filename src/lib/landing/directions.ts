@@ -32,6 +32,8 @@ export type Direction = {
   careerHelp: boolean;
   /** The «Ota-onalarga» block */
   parentsBlock: boolean;
+  /** Platform courses (Uzbek titles) of this direction: a student's portfolio invites to it */
+  courses?: string[];
   faq: { q: Text; a: Text }[];
 };
 
@@ -172,6 +174,7 @@ export const DIRECTIONS: Direction[] = [
     pricePerMonth: 600_000,
     careerHelp: true,
     parentsBlock: false,
+    courses: ["START · Asoslar", "JavaScript"],
     faq: [
       {
         q: { uz: "Dasturlash tajribasi kerakmi?", ru: "Нужен ли опыт программирования?" },
@@ -225,6 +228,7 @@ export const DIRECTIONS: Direction[] = [
     priceNote: { uz: "Birinchi oyni alohida olish mumkin", ru: "Можно оплатить только первый месяц" },
     careerHelp: true,
     parentsBlock: false,
+    courses: ["AI Foundation"],
     faq: [
       {
         q: { uz: "Kompyuter shartmi?", ru: "Обязателен ли компьютер?" },
@@ -270,6 +274,12 @@ export const DIRECTIONS: Direction[] = [
     faq: [],
   },
 ];
+
+/** The direction a course belongs to, by its Uzbek title */
+export function directionOfCourse(titleUz: string) {
+  const title = titleUz.trim().toLowerCase();
+  return DIRECTIONS.find((d) => d.courses?.some((c) => c.toLowerCase() === title));
+}
 
 export function directionBySlug(slug: string) {
   return DIRECTIONS.find((d) => d.slug === slug);

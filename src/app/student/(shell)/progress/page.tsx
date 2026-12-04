@@ -1,3 +1,5 @@
+import { LayoutGrid } from "lucide-react";
+import Link from "next/link";
 import { CertificateList } from "@/components/certificates/CertificateList";
 import { PageHeader } from "@/components/PageHeader";
 import { StudentReport } from "@/components/progress/StudentReport";
@@ -19,7 +21,15 @@ export default async function StudentProgressPage() {
 
   return (
     <>
-      <PageHeader title={t.progress.title} />
+      <PageHeader
+        title={t.progress.title}
+        actions={
+          <Link href="/student/portfolio" className="btn border border-border bg-surface">
+            <LayoutGrid size={18} />
+            {t.portfolio.homeTitle}
+          </Link>
+        }
+      />
       <div className="mb-4">
         <CertificateList t={t} locale={locale} items={certificates} href={(c) => `/student/certificates/${c.id}`} showEmpty />
       </div>

@@ -7,7 +7,7 @@ export type MosaicState = "done" | "next" | "open" | "locked";
 type Kind = "square" | "quarter" | "circle";
 
 /** The same lesson always gets the same piece, on the server and in the browser */
-function pieceOf(index: number): { kind: Kind; rotate: number } {
+export function pieceOf(index: number): { kind: Kind; rotate: number } {
   let h = Math.imul(index + 0x9e37, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   h = (h ^ (h >>> 16)) >>> 0;
