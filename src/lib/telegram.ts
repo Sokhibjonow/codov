@@ -39,6 +39,36 @@ export async function tg<T = unknown>(method: string, body: Record<string, unkno
 export type InlineButton = { text: string; url: string } | { text: string; callback_data: string };
 export const keyboard = (rows: InlineButton[][]) => ({ inline_keyboard: rows });
 
+export const BOT_USERNAME = process.env.TELEGRAM_BOT_USERNAME || "Codov_uz_bot";
+export const BOT_LINK = `https://t.me/${BOT_USERNAME}`;
+
+/**
+ * One HTML message to one chat. "blocked": the person stopped the bot or deleted the chat, so the
+ * caller can forget that chat instead of trying it again every time.
+ */
+export async function sendToChat(chatId: string, html: string, buttons?: InlineButton[][]): Promise<"ok" | "blocked" | "failed"> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) return "failed";
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: html,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      ...(buttons ? { reply_markup: keyboard(buttons) } : {}),
+    }),
+    cache: "no-store",
+  }).catch(() => null);
+  if (res?.ok) return "ok";
+  const data = (await res?.json().catch(() => null)) as { error_code?: number; description?: string } | null;
+  console.error("[telegram] sendMessage", data?.description ?? res?.status ?? "network error");
+  // 403: blocked by the user or the account is gone; 400 "chat not found": the chat is gone
+  if (data?.error_code === 403 || /chat not found/i.test(data?.description ?? "")) return "blocked";
+  return "failed";
+}
+
 export const CHANNEL = process.env.TELEGRAM_CHANNEL || "@codovvv";
 
 /** Is the user subscribed to the channel? True when the check is impossible (the bot is not a channel admin). */

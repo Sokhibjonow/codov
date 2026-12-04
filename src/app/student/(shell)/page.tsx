@@ -4,6 +4,7 @@ import { AssignmentStatusBadge } from "@/components/learn/AssignmentStatusBadge"
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
 import { StudentHomeHelp } from "@/components/help/StudentHelp";
 import { TrialOffer } from "@/components/learn/TrialOffer";
+import { TelegramCard } from "@/components/telegram/TelegramCard";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
@@ -173,6 +174,8 @@ export default async function StudentDashboard() {
           )}
         </div>
       </div>
+
+      <TelegramCard userId={user.id} t={t} />
 
       {courses.length > 1 && (
         <section className="mt-6">

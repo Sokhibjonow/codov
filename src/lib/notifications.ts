@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { publish } from "./chat/bus";
 import { prisma } from "./db";
 import { studentOpenAssignmentWhere } from "./learning";
+import { queueTelegram } from "./telegram-notify";
 
 // In-app notifications (the bell). Texts are built on the client from `type` + `data`,
 // so they follow the viewer's language.
@@ -30,6 +31,8 @@ export type NotificationData = {
   "portfolio.requested": { studentId: string; studentName: string };
   "portfolio.opened": Record<string, never>;
   "certificate.issued": { certificateId: string; titleUz: string; titleRu: string; /** Set for parents */ childId?: string; childName?: string };
+  /** From the teacher to many people at once: a contest, an event, news */
+  announcement: { announcementId: string; text: string };
 };
 
 export type NotificationType = keyof NotificationData;
@@ -45,6 +48,8 @@ export async function notify<K extends NotificationType>(userIds: string[], type
     data: recipients.map((userId) => ({ userId, type, data: data as unknown as Prisma.InputJsonValue })),
   });
   publish(recipients, { type: "notification" });
+  // People who linked the bot also get it in Telegram (after the response, never blocking it)
+  await queueTelegram(recipients, type, data);
 }
 
 /** Tells the students who can see a newly published assignment (once per assignment). */

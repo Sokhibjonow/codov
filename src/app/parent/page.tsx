@@ -1,5 +1,6 @@
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { TelegramCard } from "@/components/telegram/TelegramCard";
 import { ChildHero, StatsCard, TeacherWordsCard, TodoCard, WeekCard, WorksCard } from "@/components/parent/ParentBlocks";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
@@ -91,6 +92,8 @@ export default async function ParentDashboard() {
           </div>
         );
       })}
+
+      <TelegramCard userId={user.id} t={t} />
     </>
   );
 }

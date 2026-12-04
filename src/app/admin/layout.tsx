@@ -7,6 +7,7 @@ import {
   Inbox,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   MessageCircle,
   UsersRound,
 } from "lucide-react";
@@ -44,6 +45,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       icon: <Inbox size={18} />,
       badge: countBadge(newLeads),
     },
+    { href: "/admin/announcements", label: t.nav.announcements, icon: <Megaphone size={18} /> },
     { href: "/admin/stats", label: t.nav.stats, icon: <BarChart3 size={18} /> },
     { href: "/admin/codic", label: t.nav.codic, icon: <CodicMascot size={20} /> },
     { href: "/admin/chat", label: t.nav.chat, icon: <MessageCircle size={18} /> },

@@ -1,127 +1,44 @@
 "use client";
 
-import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, LayoutGrid, LifeBuoy, Loader2, MessageCircleReply, Undo2, type LucideIcon } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, LayoutGrid, LifeBuoy, Loader2, Megaphone, MessageCircleReply, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
-import { format, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
-import { formatDateTime, formatDay, formatRelative } from "@/lib/format";
-import { pick } from "@/lib/learning-text";
-import { formatPhone } from "@/lib/phone";
+import { formatRelative } from "@/lib/format";
 import { getNotifications, markNotificationsRead } from "@/lib/notification-actions";
+import { describeNotification } from "@/lib/notification-text";
 import type { NotificationItem } from "@/lib/notifications";
 import type { Role } from "@/lib/session-token";
 
-type Described = { text: string; href: string; icon: LucideIcon; tone: string };
+type Look = { icon: LucideIcon; tone: string };
 
-function describe(t: Pick<Dictionary, "notifications">, locale: Locale, role: Role, item: NotificationItem): Described | null {
-  const tn = t.notifications;
-  // Notifications saved before titles were stored only had a combined `title`
-  const title = (d: { titleUz?: string; titleRu?: string; title?: string }) => pick(locale, d.titleUz ?? "", d.titleRu ?? "") || d.title || "";
+const LOOK: Partial<Record<NotificationItem["type"], Look>> = {
+  "submission.new": { icon: ClipboardCheck, tone: "text-primary" },
+  "assignment.new": { icon: ClipboardList, tone: "text-primary" },
+  "certificate.issued": { icon: Award, tone: "text-success" },
+  "lesson.opened": { icon: BookOpen, tone: "text-success" },
+  "deadline.soon": { icon: Clock, tone: "text-warning" },
+  "attendance.absent": { icon: CalendarX, tone: "text-danger" },
+  "help.requested": { icon: LifeBuoy, tone: "text-warning" },
+  "help.answered": { icon: MessageCircleReply, tone: "text-success" },
+  "portfolio.requested": { icon: LayoutGrid, tone: "text-primary" },
+  "portfolio.opened": { icon: LayoutGrid, tone: "text-success" },
+  "lead.new": { icon: Inbox, tone: "text-primary" },
+  announcement: { icon: Megaphone, tone: "text-primary" },
+};
 
-  switch (item.type) {
-    case "submission.new":
-      return {
-        text: format(tn.submissionNew, { student: item.data.studentName ?? "", title: title(item.data) }),
-        href: item.data.submissionId ? `/admin/submissions/${item.data.submissionId}` : "/admin/submissions",
-        icon: ClipboardCheck,
-        tone: "text-primary",
-      };
-    case "submission.reviewed": {
-      const d = item.data;
-      const accepted = d.status === "ACCEPTED";
-      const vars = { title: title(d), score: d.score ?? "—", max: d.maxScore ?? 100, child: d.childName ?? "" };
-      const template = d.childName
-        ? accepted ? tn.childReviewedAccepted : tn.childReviewedReturned
-        : accepted ? tn.reviewedAccepted : tn.reviewedReturned;
-      return {
-        text: format(template, vars),
-        href: role === "PARENT" && d.childId ? `/parent/children/${d.childId}` : `/student/assignments/${d.assignmentId}`,
-        icon: accepted ? CheckCircle2 : Undo2,
-        tone: accepted ? "text-success" : "text-danger",
-      };
-    }
-    case "assignment.new":
-      return {
-        text: format(tn.assignmentNew, { title: title(item.data) }),
-        href: `/student/assignments/${item.data.assignmentId}`,
-        icon: ClipboardList,
-        tone: "text-primary",
-      };
-    case "certificate.issued": {
-      const d = item.data;
-      return {
-        text: format(d.childName ? tn.childCertificateIssued : tn.certificateIssued, { title: title(d), child: d.childName ?? "" }),
-        href: role === "PARENT" && d.childId ? `/parent/children/${d.childId}` : `/student/certificates/${d.certificateId}`,
-        icon: Award,
-        tone: "text-success",
-      };
-    }
-    case "lesson.opened":
-      return {
-        text: format(tn.lessonOpened, { title: title(item.data) }),
-        href: `/student/lessons/${item.data.lessonId}`,
-        icon: BookOpen,
-        tone: "text-success",
-      };
-    case "deadline.soon":
-      return {
-        text: format(tn.deadlineSoon, { title: title(item.data), date: formatDateTime(new Date(item.data.dueAt), locale) }),
-        href: `/student/assignments/${item.data.assignmentId}`,
-        icon: Clock,
-        tone: "text-warning",
-      };
-    case "attendance.absent":
-      return {
-        text: format(tn.attendanceAbsent, {
-          child: item.data.childName,
-          date: formatDay(item.data.date, locale, { day: "numeric", month: "long" }),
-          group: item.data.groupName,
-        }),
-        href: `/parent/children/${item.data.childId}`,
-        icon: CalendarX,
-        tone: "text-danger",
-      };
-    case "help.requested": {
-      const d = item.data;
-      const task = title(d);
-      return {
-        text: format(task ? tn.helpRequested : tn.helpRequestedGeneral, { student: d.studentName, title: task }),
-        href: `/admin/help/${d.helpId}`,
-        icon: LifeBuoy,
-        tone: "text-warning",
-      };
-    }
-    case "help.answered": {
-      const d = item.data;
-      const task = title(d);
-      return {
-        text: task ? format(tn.helpAnswered, { title: task }) : tn.helpAnsweredGeneral,
-        href: d.assignmentId ? `/student/assignments/${d.assignmentId}#help` : "/student#help",
-        icon: MessageCircleReply,
-        tone: "text-success",
-      };
-    }
-    case "portfolio.requested":
-      return {
-        text: format(tn.portfolioRequested, { student: item.data.studentName }),
-        href: `/admin/students/${item.data.studentId}`,
-        icon: LayoutGrid,
-        tone: "text-primary",
-      };
-    case "portfolio.opened":
-      return { text: tn.portfolioOpened, href: "/student/portfolio", icon: LayoutGrid, tone: "text-success" };
-    case "lead.new":
-      return {
-        text: format(tn.leadNew, { name: item.data.name, phone: formatPhone(item.data.phone) }),
-        href: "/admin/leads",
-        icon: Inbox,
-        tone: "text-primary",
-      };
-    default:
-      return null;
-  }
+function describe(t: Pick<Dictionary, "notifications">, locale: Locale, role: Role, item: NotificationItem) {
+  const described = describeNotification(t, locale, role, item);
+  if (!described) return null;
+  const look =
+    item.type === "submission.reviewed"
+      ? item.data.status === "ACCEPTED"
+        ? { icon: CheckCircle2, tone: "text-success" }
+        : { icon: Undo2, tone: "text-danger" }
+      : (LOOK[item.type] ?? { icon: Bell, tone: "text-primary" });
+  return { ...described, ...look };
 }
 
 // The bell is rendered twice (desktop sidebar and mobile header); both copies share the unread count.

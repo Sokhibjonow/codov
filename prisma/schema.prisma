@@ -39,6 +39,12 @@ model User {
   // Bumped on password reset: invalidates every session issued before
   sessionVersion     Int       @default(0)
   lastLoginAt        DateTime?
+  // Telegram: the chat the bot writes to (set when the person presses Start on their personal link).
+  // Not unique: a parent may link their own account and their child's to the same Telegram.
+  telegramChatId     String?
+  telegramLinkedAt   DateTime?
+  // The weekly report already sent for the week ending at this time (Sunday 19:00 Tashkent)
+  weeklyReportAt     DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -62,8 +68,10 @@ model User {
   helpAnswers         HelpRequest[]             @relation("HelpAnswered")
   portfolio           Portfolio?                @relation("PortfolioOwner")
   portfolioConsents   Portfolio[]               @relation("PortfolioConsent")
+  announcements       Announcement[]
 
   @@index([role])
+  @@index([telegramChatId])
 }
 
 model ParentChild {
@@ -718,4 +726,28 @@ model Portfolio {
   consentBy User? @relation("PortfolioConsent", fields: [consentById], references: [id], onDelete: SetNull)
 
   @@index([requestedAt])
+}
+
+// Background jobs run by the outside scheduler (/api/cron/leads every few minutes): when each last ran,
+// so an hourly or weekly job runs once even though the scheduler calls far more often.
+model JobRun {
+  name      String   @id
+  lastRunAt DateTime
+}
+
+// Announcements from the teacher (contests, events, news): to the bell and to the Telegram of everyone linked
+model Announcement {
+  id         String   @id @default(cuid())
+  text       String
+  // ALL, STUDENTS or PARENTS
+  audience   String
+  // Only this group's students (and their parents); null: everyone
+  groupId    String?
+  groupName  String?
+  recipients Int      @default(0)
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

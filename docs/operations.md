@@ -145,6 +145,31 @@ The PDFs live in `public/sovga`. Everyone who pressed Start is listed on /admin/
    the check lets everyone through (/admin/leads shows a red warning).
 3. Redeploy, then /admin/leads → «Botni ulash»: sets the webhook, the command menu and the bot's description.
 
+## Telegram for students and parents
+
+The same bot also writes to students and parents who linked it, and to the teacher's chat.
+
+- **Linking.** The student and parent home pages show a «Telegram» card while the bot is configured
+  (`src/components/telegram/TelegramCard.tsx`). The button opens `t.me/<bot>?start=link-<token>`. The token is
+  signed with `SESSION_SECRET` and works for 24 hours (`src/lib/telegram-link.ts`); the webhook stores the chat
+  in `User.telegramChatId`. «Uzish» on the card unlinks. A blocked bot unlinks itself on the next message.
+  One Telegram may be linked to several accounts (a parent and their child).
+- **Events.** Every `notify()` (the bell) is copied to Telegram for linked people
+  (`src/lib/telegram-notify.ts`, same text as the bell: `src/lib/notification-text.ts`). These events are copied:
+  work reviewed, new task, deadline in 24 h, missed class (parents), answer to a help question,
+  certificate, portfolio opened, announcement. The teacher's chat (`TELEGRAM_ADMIN_CHAT_ID`) also gets every
+  handed-in work, next to requests and help questions.
+- **On a clock** (`src/lib/telegram-jobs.ts`, run by the same scheduler call as `/api/cron/leads`):
+  - every hour: deadline reminders for linked students, even if they don't open the site;
+  - Sunday 19:00 Tashkent and the following 24 hours: the weekly report
+    (`src/lib/weekly-report.ts`). Each linked student gets their week, each parent every child's week,
+    and the teacher's chat the whole center. Each person is claimed in the database before sending
+    (`User.weeklyReportAt`), so nobody gets it twice; reports go out in batches of 20 per call.
+  - `JobRun` remembers when each job last ran.
+- **Announcements**: /admin/announcements. Contests, events, news go to the bell of the chosen students
+  and/or parents (all or one group) and to the Telegram of those linked. Sent ones are listed below the form.
+- Previews have no `TELEGRAM_*`, so nothing is sent and the card is hidden there.
+
 ## Privacy policy and cookies
 
 The policy lives at `/maxfiylik` (Uzbek and Russian, text in `src/lib/privacy.ts`) and follows the Law

@@ -1,7 +1,9 @@
+import { publish } from "@/lib/chat/bus";
 import { prisma } from "@/lib/db";
 import { GIFTS, giftForSource } from "@/lib/gifts";
 import { CONTACTS, SITE_URL } from "@/lib/site";
-import { CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webhookSecret } from "@/lib/telegram";
+import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webhookSecret } from "@/lib/telegram";
+import { isLinkPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
 
 // The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
 // (checked with Telegram on every action). After the check it shows a menu of sections; the person picks
@@ -15,7 +17,6 @@ type Update = {
   callback_query?: { id: string; from: TgUser; data?: string; message?: { chat: { id: number } } };
 };
 
-const BOT_LINK = "https://t.me/Codov_uz_bot";
 const YOUTUBE = "https://www.youtube.com/@codovv";
 const channelUrl = `https://t.me/${CHANNEL.replace(/^@/, "")}`;
 const adminUrl = `https://t.me/${CONTACTS.telegram}`;
@@ -175,6 +176,32 @@ async function remember(user: TgUser, source: string) {
   });
 }
 
+const LINKED = {
+  uz: (name: string) =>
+    `✅ <b>Telegram ulandi</b>: ${name}\n\nEndi shu yerga keladi:\n• o‘qituvchi ishni tekshirganda\n• yangi topshiriq va muddat yaqinlashganda\n• darsga kelinmaganda\n• har yakshanba — haftalik hisobot\n\nO‘chirish: platformada «Telegram» kartasidagi «Uzish» tugmasi.`,
+  ru: (name: string) =>
+    `✅ <b>Telegram подключён</b>: ${name}\n\nТеперь сюда будут приходить:\n• проверка работ учителем\n• новые задания и близкий дедлайн\n• пропуски уроков\n• каждое воскресенье — недельный отчёт\n\nОтключить: кнопка «Отключить» в карточке «Telegram» на платформе.`,
+};
+const LINK_EXPIRED =
+  "Havola eskirgan. Platformada «Telegram'ni ulash» tugmasini qayta bosing.\n\nСсылка устарела. Нажмите «Подключить Telegram» на платформе ещё раз.";
+
+async function linkAccount(chat: number, payload: string) {
+  const userId = userIdFromLinkPayload(payload);
+  const account = userId
+    ? await prisma.user.findFirst({ where: { id: userId, isActive: true }, select: { id: true, firstName: true, lastName: true, role: true, locale: true } })
+    : null;
+  if (!account) {
+    await send(chat, LINK_EXPIRED);
+    return;
+  }
+  await prisma.user.update({ where: { id: account.id }, data: { telegramChatId: String(chat), telegramLinkedAt: new Date() } });
+  // The open page notices the link and shows the card as connected
+  publish([account.id], { type: "notification" });
+  const locale = account.locale === "ru" ? "ru" : "uz";
+  const home = account.role === "PARENT" ? "/parent" : account.role === "ADMIN" ? "/admin" : "/student";
+  await send(chat, LINKED[locale](esc(`${account.firstName} ${account.lastName}`.trim())), keyboard([[{ text: "codov.uz", url: `${SITE_URL}${home}` }]]));
+}
+
 export async function POST(request: Request) {
   if (!telegramConfigured() || request.headers.get("x-telegram-bot-api-secret-token") !== webhookSecret()) {
     return new Response("forbidden", { status: 403 });
@@ -188,6 +215,12 @@ export async function POST(request: Request) {
       const chat = msg.chat.id, user = msg.from;
       const text = (msg.text ?? "").trim();
       let what: string | null = null;
+      const payload = text.startsWith("/start") ? text.slice(6).trim().replace(/[^\w-]/g, "") : "";
+      if (isLinkPayload(payload)) {
+        // A student or parent connecting their platform account: no channel check, no gift menu
+        await linkAccount(chat, payload);
+        return new Response("ok");
+      }
       if (text.startsWith("/start")) {
         const source = text.slice(6).trim().replace(/[^\w-]/g, "");
         await remember(user, source);
