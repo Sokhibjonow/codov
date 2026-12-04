@@ -12,9 +12,18 @@ export const ATTENDANCE_TONES = { PRESENT: "success", LATE: "accent", ABSENT: "d
 
 const RECENT_ATTENDANCE = 30;
 
-export function StudentReport({ t, locale, report }: { t: Dictionary; locale: Locale; report: Report }) {
+type StudentReportProps = {
+  t: Dictionary;
+  locale: Locale;
+  report: Report;
+  /** Parents: only tasks the child has touched or that have a deadline, and no number tiles (shown above) */
+  parentView?: boolean;
+};
+
+export function StudentReport({ t, locale, report, parentView = false }: StudentReportProps) {
   const tp = t.progress;
   const s = report.summary;
+  const assignments = parentView ? report.assignments.filter((a) => a.status !== "NOT_STARTED" || a.dueAt) : report.assignments;
 
   const tiles = [
     { label: tp.lessons, value: s.lessonsTotal ? format(tp.lessonsValue, { done: s.lessonsDone, total: s.lessonsTotal }) : "—", icon: BookOpen, warn: false },
@@ -26,6 +35,7 @@ export function StudentReport({ t, locale, report }: { t: Dictionary; locale: Lo
 
   return (
     <div className="space-y-4">
+      {!parentView && (
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
         {tiles.map(({ label, value, icon: Icon, warn }) => (
           <div key={label} className={`card ${warn ? "border-danger/40 bg-danger-soft/40" : ""}`}>
@@ -35,6 +45,7 @@ export function StudentReport({ t, locale, report }: { t: Dictionary; locale: Lo
           </div>
         ))}
       </div>
+      )}
 
       {report.courses.length > 0 && (
         <section className="card space-y-3">
@@ -58,11 +69,11 @@ export function StudentReport({ t, locale, report }: { t: Dictionary; locale: Lo
           {s.inReview > 0 && <Badge tone="accent">{format(tp.inReview, { n: s.inReview })}</Badge>}
           {s.returned > 0 && <Badge tone="danger">{format(tp.returned, { n: s.returned })}</Badge>}
         </div>
-        {report.assignments.length === 0 ? (
+        {assignments.length === 0 ? (
           <p className="px-4 py-6 text-center text-sm text-muted">{tp.noAssignments}</p>
         ) : (
           <ul className="divide-y divide-border">
-            {report.assignments.map((a) => (
+            {assignments.map((a) => (
               <li key={a.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
                   <div className="min-w-0 flex-1">
