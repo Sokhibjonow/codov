@@ -95,6 +95,14 @@ const DIRECTION_LABEL: Record<LeadDirection, string> = {
   UNKNOWN: "Пока не знает",
 };
 
+const TIME_LABEL: Record<(typeof LEAD_TIMES)[number], string> = {
+  morning: "утро (8–12)",
+  day: "день (12–16)",
+  evening: "вечер (16–20)",
+  late: "поздно вечером (20–24)",
+  weekend: "выходные",
+};
+
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** One-tap links for the admin: call, or open the chat with the number in Telegram. */
@@ -130,7 +138,13 @@ export async function notifyLeadTelegram(lead: Lead) {
 /** Format and time picked on the thank-you screen go to the same chat as a short follow-up. */
 export async function notifyLeadDetails(lead: Lead) {
   const format = lead.format === "GROUP" ? "в группе" : lead.format === "INDIVIDUAL" ? "индивидуально" : "—";
-  const time = lead.preferredTime || "—";
+  // Stored as keys ("morning, late"): the admin reads words, not keys
+  const time = lead.preferredTime
+    ? lead.preferredTime
+        .split(", ")
+        .map((key) => TIME_LABEL[key as keyof typeof TIME_LABEL] ?? key)
+        .join(", ")
+    : "—";
   await sendAdminTelegram(
     `<b>${escape(lead.name)}</b> (${formatPhone(lead.phone)}) уточнил(а): формат ${format}, время ${escape(time)}.`,
   );
