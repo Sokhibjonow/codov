@@ -10,6 +10,7 @@ import {
   Megaphone,
   MessageCircle,
   UsersRound,
+  Video,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { CodicMascot } from "@/components/assistant/CodicMascot";
@@ -34,6 +35,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const nav: NavItem[] = [
     { href: "/admin", label: t.nav.dashboard, icon: <LayoutDashboard size={18} />, exact: true },
     { href: "/admin/groups", label: t.nav.groups, icon: <UsersRound size={18} /> },
+    { href: "/admin/online", label: t.nav.online, icon: <Video size={18} /> },
     { href: "/admin/students", label: t.nav.students, icon: <GraduationCap size={18} /> },
     { href: "/admin/parents", label: t.nav.parents, icon: <HeartHandshake size={18} /> },
     { href: "/admin/courses", label: t.nav.courses, icon: <BookOpen size={18} /> },

@@ -1,0 +1,9 @@
+# The recording relay (see worker.js). Deploy: `npx wrangler deploy` in this folder, or paste worker.js
+# into a new Worker in the Cloudflare dashboard. Secrets are set with `npx wrangler secret put <NAME>`
+# or in the dashboard (Settings → Variables and Secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, RELAY_SECRET.
+name = "codov-recording-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://www.codov.uz"

@@ -69,6 +69,8 @@ model User {
   portfolio           Portfolio?                @relation("PortfolioOwner")
   portfolioConsents   Portfolio[]               @relation("PortfolioConsent")
   announcements       Announcement[]
+  onlineSlots         OnlineSlot[]
+  onlineLessons       OnlineLesson[]
 
   @@index([role])
   @@index([telegramChatId])
@@ -754,4 +756,100 @@ model Announcement {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ───────────── Online lessons (1 teacher + 1 student, video in the browser) ─────────────
+// Video goes through the call provider (Daily); recordings go from the teacher's browser straight to the
+// Telegram channel through the Cloudflare relay and are never stored here: only their delivery status is.
+
+// A weekly slot: this student, this weekday, this time (Tashkent). Lessons are made from it a week ahead.
+model OnlineSlot {
+  id          String         @id @default(cuid())
+  studentId   String
+  student     User           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  // 1 = Monday … 7 = Sunday
+  weekday     Int
+  // Minutes after midnight, Tashkent time: 19:15 = 1155
+  startMinute Int
+  durationMin Int            @default(60)
+  // A spare room (Google Meet) shown on the lesson page if the video doesn't work
+  fallbackUrl String?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  lessons     OnlineLesson[]
+
+  @@index([isActive])
+}
+
+enum OnlineLessonStatus {
+  SCHEDULED
+  ENDED
+  CANCELLED
+}
+
+model OnlineLesson {
+  id             String             @id @default(cuid())
+  slotId         String?
+  slot           OnlineSlot?        @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  studentId      String
+  student        User               @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  startsAt       DateTime
+  durationMin    Int                @default(60)
+  status         OnlineLessonStatus @default(SCHEDULED)
+  // The student's secret link for this one lesson: /onlayn/<joinToken>
+  joinToken      String             @unique
+  fallbackUrl    String?
+  // The call provider's room, made when someone first opens the lesson
+  providerRoom   String?
+  // Filled in by the teacher; goes into the recording captions
+  topic          String?
+  // The teacher is recording now (the student's page shows the indicator)
+  recordingNow   Boolean            @default(false)
+  studentSeenAt  DateTime?
+  teacherSeenAt  DateTime?
+  endedAt        DateTime?
+  reminderSentAt DateTime?
+  summarySentAt  DateTime?
+  createdAt      DateTime           @default(now())
+  segments       RecordingSegment[]
+
+  @@unique([slotId, startsAt])
+  @@index([startsAt])
+  @@index([studentId])
+}
+
+// One stretch between "start recording" and "stop recording"
+model RecordingSegment {
+  id         String          @id @default(cuid())
+  lessonId   String
+  lesson     OnlineLesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  number     Int
+  topic      String?
+  startedAt  DateTime        @default(now())
+  endedAt    DateTime?
+  // Known once the segment is stopped
+  partsTotal Int?
+  parts      RecordingPart[]
+
+  @@unique([lessonId, number])
+}
+
+// One file of a segment (cut under Telegram's 50 MB limit). Only metadata: the video itself is never here.
+model RecordingPart {
+  id                String           @id @default(cuid())
+  segmentId         String
+  segment           RecordingSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  number            Int
+  durationSec       Int
+  sizeBytes         Int
+  width             Int
+  height            Int
+  telegramMessageId Int?
+  // The total the message's caption shows ("part 2 of 3"); null while the total is unknown
+  captionTotal      Int?
+  sentAt            DateTime?
+  createdAt         DateTime         @default(now())
+
+  @@unique([segmentId, number])
 }

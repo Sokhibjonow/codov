@@ -26,6 +26,9 @@ Production is **www.codov.uz** on Vercel.
 | `GOOGLE_SITE_VERIFICATION` | Search Console meta tag |
 | `TELEGRAM_ADMIN_CHAT_ID` | the admin's chat: trial lesson requests and their reminders |
 | `CRON_SECRET` | protects `/api/cron/leads` (trial reminders) and `/api/cron/telegram` (deadline reminders, weekly reports), both called every 5 min by an outside scheduler |
+| `DAILY_API_KEY` | video rooms for online lessons (Daily.co); empty = no calls in production |
+| `RECORDING_RELAY_URL`, `RECORDING_RELAY_SECRET` | the Cloudflare Worker that carries lesson recordings to Telegram; empty = recording is off |
+| `TELEGRAM_RECORDINGS_CHAT_ID` | the private channel with recordings (captions are fixed and summaries sent there); falls back to `TELEGRAM_ADMIN_CHAT_ID` |
 | `NEXT_PUBLIC_YANDEX_METRIKA_ID` | Yandex Metrica on the public pages; empty = no analytics. Inlined at build: redeploy after changing it |
 
 A local `.env.neon` (never committed, never printed) holds the production connection string for
@@ -184,6 +187,77 @@ The same bot also writes to students and parents who linked it, and to the teach
   many in Telegram) will get it; only then «Отправить». «Отправить только мне» is a test into the teacher's own
   bell and chat. Sent ones are listed below the form.
 - Previews have no `TELEGRAM_*`, so nothing is sent and the card is hidden there.
+
+## Online lessons
+
+One-to-one video lessons on the site itself: /admin/online (schedule), `/admin/online/<id>/room` (teacher),
+`/onlayn/<token>` (student, public, noindex). Recordings go only to a private Telegram channel; the site, its
+servers and the database never hold a video file.
+
+- **Schedule.** A slot is a student + weekday + Tashkent time + length (60 min by default) + an optional spare link
+  (Google Meet). Lessons for the next 8 days are created from active slots on every visit of /admin/online and on
+  every cron call (`src/lib/online/schedule.ts`). Each lesson has its own secret `joinToken`, so the student link is
+  new every time; «Новая ссылка» replaces it. Changing or removing a slot drops only future lessons nobody has
+  touched. A lesson card can be cancelled/restored and has its own topic and spare link.
+- **Entry.** The student's «Войти на урок» opens 5 minutes before the start, the teacher's 15; both close 15 minutes after
+  the end. The student waits in the waiting room until the teacher lets them in («Впустить»); a room holds two
+  people at most. With lessons back to back the next student's knock is shown in the room, and «Завершить урок и перейти к следующему»
+  ends this lesson (stopping and sending any recording) and opens the next room.
+- **Video.** `src/lib/online/call/` hides the provider behind one `Call` interface (`createCall`). Production uses
+  Daily (`daily.ts`, call object SDK, no Daily UI): the server creates a private room per lesson
+  (`codov-<lessonId>`, knocking on, `max_participants` 2, closes at the lesson end) and gives the teacher an owner
+  token (`src/lib/online/rooms.ts`). Free plan: 10,000 participant-minutes a month ≈ 83 one-hour lessons of two.
+  Without `DAILY_API_KEY` dev uses `local.ts` (two tabs of one browser, BroadcastChannel + WebRTC) and production
+  shows «Видео не подключено». Groups later = a new implementation of the same interface.
+- **Recording** (teacher only, manual, Chrome or Edge on a computer). «Начать запись» records the teacher's screen
+  share and microphone, no cameras; the student's voice only with the switch on. Without a screen share the button
+  first offers to start one. The student sees «Идёт запись…» only while it runs. Each start/stop is a segment;
+  the topic field goes into the caption. In the browser (`src/lib/online/recorder.ts`, mediabunny + WebCodecs):
+  MP4, H.264 + AAC, fast start, at most 1920 px wide, 10 fps, a key frame every 20 s, ~1 Mbit/s target. A part is
+  closed at 42 MB or 20 minutes, so every part plays on its own (Telegram on iPhone too) and stays under the
+  50 MB Bot API limit.
+  Measured on a Retina screen with code: ~0.9 Mbit/s, ~6.6 MB a minute, a part every ~6 minutes; code stays
+  readable at every setting tried, including right after scrolling. A 500 kbit/s target is not reachable: the
+  hardware encoder ignores it and key frames (~300 KB) dominate, so the target was raised to 1 Mbit/s and key
+  frames made rarer.
+- **Delivery.** Parts wait in IndexedDB (`src/lib/online/uploads.ts`) and go one by one: the site signs a ticket
+  (`RECORDING_RELAY_SECRET`, HMAC, 2 hours: caption, size, duration) → the browser uploads the file straight to the
+  Worker → the Worker streams it to `sendVideo` in the channel. Vercel never sees the file (its body limit is
+  4.5 MB). Failed parts retry (15 s … 5 min), survive a closed tab and resume on the room page or /admin/online.
+  Caption: student, date and time, topic, «Отрезок N · часть k из M» (M is added by editing the caption once the
+  segment stops). After the lesson the channel gets «✅ Запись полная» or «⚠️ Запись неполная» with the parts that
+  did not arrive (waits up to 20 minutes for late parts).
+- **Cron.** `/api/cron/telegram` also runs `runOnlineJobs()` (`src/lib/online/jobs.ts`): creates lessons, closes
+  finished lessons and their Daily rooms, sends summaries, and 10–15 minutes before a lesson sends the student and
+  their parents (if their Telegram is linked) a reminder with the link, in their language. No new scheduler job.
+- **Database.** `OnlineSlot`, `OnlineLesson`, `RecordingSegment`, `RecordingPart` (number, duration, size, Telegram
+  message id; never the video).
+
+### Setting it up (owner)
+
+1. **Telegram channel.** Create a private channel for recordings, add the site's bot (@Codov_uz_bot, the same bot
+   as `TELEGRAM_BOT_TOKEN`) as an administrator who can post and edit messages. Get the channel id (`-100…`,
+   e.g. forward a post to @userinfobot or open it in web.telegram.org).
+2. **Worker.** In `deploy/cloudflare/recording-relay`: `npx wrangler login`, then `npx wrangler deploy`. Set the
+   secrets yourself: `npx wrangler secret put TELEGRAM_BOT_TOKEN` (the same bot), `TELEGRAM_CHAT_ID` (the channel),
+   `RELAY_SECRET` (a new long random string, e.g. `openssl rand -base64 48`). `ALLOWED_ORIGINS` in
+   `wrangler.toml` lists the sites allowed to upload. Free plan: 100 MB request body, enough for 42 MB parts.
+3. **Daily.** Make an account at daily.co, Developers → API key.
+4. **Vercel** (Production only): `DAILY_API_KEY`, `RECORDING_RELAY_URL` (the Worker's `https://….workers.dev`),
+   `RECORDING_RELAY_SECRET` (the same value as `RELAY_SECRET`), `TELEGRAM_RECORDINGS_CHAT_ID`. Redeploy. The
+   «Подключение» box on /admin/online shows what is still missing. Previews have no `TELEGRAM_*`: no reminders,
+   summaries or caption edits there.
+5. **Trial call first.** Before real lessons: open a lesson room on the Mac (Chrome), the student link on a phone on
+   Uzbek mobile internet (not Wi-Fi); check sound, video, screen share with code, and one short recording reaching
+   the channel and playing on an iPhone. If calls are poor, the plan is P2P + TURN (Cloudflare TURN) behind the
+   same `Call` interface.
+
+### Testing locally
+
+Without `DAILY_API_KEY` the room uses the local provider: open the teacher room and the student link in two tabs
+of one Chrome. For recordings without real Telegram, run the Worker under Node with a stand-in Telegram
+(`TELEGRAM_API` points to it) and set `RECORDING_RELAY_URL`/`RECORDING_RELAY_SECRET` in the dev server's env.
+Never use the production bot token for tests.
 
 ## Privacy policy and cookies
 
