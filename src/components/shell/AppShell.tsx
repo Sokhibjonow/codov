@@ -28,14 +28,20 @@ type AppShellProps = {
 };
 
 export async function AppShell({ user, nav: items, children, tabBar = false }: AppShellProps) {
-  const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
+  // One wait instead of a chain: each step is a trip to the database.
+  // Chats and their unread count can run together: a membership added now starts "read up to now".
+  // Deadline reminders are notifications, so they go in before the bell counts them.
+  const [{ locale, t }, theme, , unread, unreadNotifications] = await Promise.all([
+    getDictionary(),
+    getThemeMode(),
+    ensureUserChats(user),
+    unreadTotal(user.id),
+    (user.role === "STUDENT" ? ensureDeadlineReminders(user.id) : Promise.resolve()).then(() =>
+      unreadNotificationCount(user.id),
+    ),
+  ]);
   const fullName = `${user.firstName} ${user.lastName}`.trim();
   const home = items[0]?.href ?? "/";
-
-  await ensureUserChats(user);
-  const unread = await unreadTotal(user.id);
-  if (user.role === "STUDENT") await ensureDeadlineReminders(user.id);
-  const unreadNotifications = await unreadNotificationCount(user.id);
   const bell = (placement: "sidebar" | "header") => (
     <NotificationBell t={{ notifications: t.notifications }} locale={locale} role={user.role} initialUnread={unreadNotifications} placement={placement} />
   );
