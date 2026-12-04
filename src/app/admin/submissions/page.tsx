@@ -137,8 +137,9 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
                       )}
                       {(s.aiStatus === "QUEUED" || s.aiStatus === "RUNNING") && <Badge>{t.ai.badgeRunning}</Badge>}
                       {(() => {
-                        const verdict = readAiReport(s.aiReport)?.verdict;
-                        return verdict && <Badge tone={AI_TONES[verdict]}>{t.ai.verdict[verdict]}</Badge>;
+                        const report = readAiReport(s.aiReport);
+                        if (report?.appeal) return <Badge tone="danger">{t.ai.appealBadge}</Badge>;
+                        return report && <Badge tone={AI_TONES[report.verdict]}>{t.ai.verdict[report.verdict]}</Badge>;
                       })()}
                       {flags.map((flag) => (
                         <Badge key={flag} tone={SEVERE_FLAGS.has(flag) ? "danger" : "accent"}>

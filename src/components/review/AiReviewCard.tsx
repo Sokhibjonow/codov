@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Bot, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, Bot, Loader2, RotateCcw, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -18,6 +18,8 @@ type AiReviewCardProps = {
   configured: boolean;
   enabled: boolean;
   requeue: () => Promise<void>;
+  /** A note in the work asking the checker to pass it (quoted) */
+  appeal?: string | null;
 };
 
 const verdictTone = { PASSED: "success", NEEDS_REVIEW: "accent", SUSPECTED_AI: "danger" } as const;
@@ -37,7 +39,7 @@ function Meter({ label, value }: { label: string; value: number }) {
   );
 }
 
-export function AiReviewCard({ t, status, report, error, configured, enabled, requeue }: AiReviewCardProps) {
+export function AiReviewCard({ t, status, report, error, configured, enabled, requeue, appeal }: AiReviewCardProps) {
   const router = useRouter();
   const ta = t.ai;
   const pending = status === "QUEUED" || status === "RUNNING";
@@ -68,6 +70,17 @@ export function AiReviewCard({ t, status, report, error, configured, enabled, re
         </h2>
         <p className="mt-1 text-xs text-muted">{ta.disclaimer}</p>
       </div>
+
+      {appeal && (
+        <div role="alert" className="rounded-xl border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm">
+          <p className="flex items-center gap-2 font-extrabold text-danger">
+            <ShieldAlert size={16} className="shrink-0" />
+            {ta.appealTitle}
+          </p>
+          <p className="mt-1">{ta.appealText}</p>
+          <blockquote className="mt-2 break-words border-l-2 border-danger/50 pl-2 font-mono text-xs text-muted">{appeal}</blockquote>
+        </div>
+      )}
 
       {!configured && <p className="rounded-lg bg-background px-3 py-2 text-sm text-muted">{ta.noKey}</p>}
 
@@ -103,7 +116,11 @@ export function AiReviewCard({ t, status, report, error, configured, enabled, re
 
       {status === "DONE" && report && (
         <div className="space-y-4">
-          <Badge tone={verdictTone[report.verdict]}>{ta.verdict[report.verdict]}</Badge>
+          {(() => {
+            // A pass is never shown green next to an appeal to the checker
+            const verdict = appeal && report.verdict === "PASSED" ? "NEEDS_REVIEW" : report.verdict;
+            return <Badge tone={verdictTone[verdict]}>{ta.verdict[verdict]}</Badge>;
+          })()}
           <div className="space-y-2.5">
             <Meter label={ta.completion} value={report.taskCompletionScore} />
             <Meter label={ta.manual} value={report.manualCodeProbability} />

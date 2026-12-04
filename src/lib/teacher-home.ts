@@ -22,6 +22,10 @@ export function getReviewQueue(take = 5) {
         isLate: true,
         autotestScore: true,
         aiReport: true,
+        // Scanned for notes to the checker (only the few works shown)
+        html: true,
+        css: true,
+        js: true,
         student: { select: { firstName: true, lastName: true } },
         assignment: { select: { titleUz: true, titleRu: true } },
       },

@@ -783,6 +783,9 @@ export const uz: Dictionary = {
     },
   },
   ai: {
+    appealBadge: "Tekshiruvga murojaat",
+    appealTitle: "O‘quvchi tekshiruvga murojaat qilgan",
+    appealText: "Kodda AI yoki tekshiruvchidan ishni qabul qilishni so‘rash bor. AI xulosasiga tayanmang — ishni o‘zingiz tekshiring.",
     title: "AI tekshiruvi",
     disclaimer: "AI bahosi — faqat ishora. Qarorni siz qabul qilasiz.",
     disabled: "Bu topshiriq uchun AI tekshiruvi o‘chirilgan",

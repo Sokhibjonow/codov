@@ -24,6 +24,7 @@ import { formatDateTime } from "@/lib/format";
 import { parseSegments, readSummary } from "@/lib/integrity";
 import { pick } from "@/lib/learning";
 import { fullName } from "@/lib/users";
+import { appealOf } from "@/lib/ai/appeal";
 import { requeueAiReview, reviewSubmission, saveAutotestResults } from "../actions";
 
 // Gives the background AI review time to finish on Vercel
@@ -87,6 +88,7 @@ export default async function SubmissionReviewPage({ params }: { params: Promise
   const rules = parseRules(submission.assignment.tests);
   const aiReport = readAiReport(submission.aiReport);
   const code = { html: submission.html, css: submission.css, js: submission.js };
+  const appeal = appealOf(aiReport, submission.assignment.kind === "CODE" ? [code.html, code.css, code.js] : null);
 
   const attempts = await prisma.submission.findMany({
     where: { assignmentId: submission.assignment.id, studentId: submission.studentId },
@@ -144,6 +146,7 @@ export default async function SubmissionReviewPage({ params }: { params: Promise
             <AssignmentStatusBadge status={submission.status} t={t} />
             <Badge>{format(t.submissions.attempt, { n: submission.attempt })}</Badge>
             {submission.isLate && <Badge tone="danger">{t.submissions.late}</Badge>}
+            {appeal && <Badge tone="danger">{t.ai.appealBadge}</Badge>}
             <span className="flex items-center gap-1 text-muted">
               <Clock size={12} />
               {format(t.submissions.submittedAt, { date: formatDateTime(submission.createdAt, locale) })}
@@ -218,6 +221,7 @@ export default async function SubmissionReviewPage({ params }: { params: Promise
             configured={geminiConfigured()}
             enabled={submission.assignment.aiReviewEnabled}
             requeue={requeueAiReview.bind(null, submission.id)}
+            appeal={appeal}
           />
 
           {submission.assignment.kind === "CODE" && <IntegrityCard summary={readSummary(submission.integrity)} t={t} />}

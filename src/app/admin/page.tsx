@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { format } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { getDictionary } from "@/i18n/server";
+import { appealOf } from "@/lib/ai/appeal";
 import { readAiReport } from "@/lib/ai/review";
 import { requireUser } from "@/lib/auth";
 import { formatRelative } from "@/lib/format";
@@ -129,7 +130,9 @@ export default async function AdminDashboard() {
             <ul className="-mx-2 divide-y divide-border">
               {queue.map((s) => {
                 const name = fullName(s.student);
-                const verdict = readAiReport(s.aiReport)?.verdict;
+                const report = readAiReport(s.aiReport);
+                const verdict = report?.verdict;
+                const appeal = appealOf(report, [s.html, s.css, s.js]);
                 return (
                   <li key={s.id}>
                     <Link href={`/admin/submissions/${s.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-background">
@@ -143,7 +146,11 @@ export default async function AdminDashboard() {
                               {format(t.autotests.badge, { percent: s.autotestScore })}
                             </Badge>
                           )}
-                          {verdict && <Badge tone={AI_TONES[verdict]}>{t.ai.verdict[verdict]}</Badge>}
+                          {appeal ? (
+                            <Badge tone="danger">{t.ai.appealBadge}</Badge>
+                          ) : (
+                            verdict && <Badge tone={AI_TONES[verdict]}>{t.ai.verdict[verdict]}</Badge>
+                          )}
                           {s.attempt > 1 && <Badge>{format(t.submissions.attempt, { n: s.attempt })}</Badge>}
                           {s.isLate && <Badge tone="danger">{t.submissions.late}</Badge>}
                           <span className="flex items-center gap-1 text-muted">
