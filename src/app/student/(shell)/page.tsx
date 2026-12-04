@@ -2,23 +2,26 @@ import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Download, Gift a
 import Link from "next/link";
 import { AssignmentStatusBadge } from "@/components/learn/AssignmentStatusBadge";
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
+import { StudentHomeHelp } from "@/components/help/StudentHelp";
 import { TrialOffer } from "@/components/learn/TrialOffer";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime, formatRelative, isPast } from "@/lib/format";
 import { giftsFor } from "@/lib/gifts";
+import { getStudentHelp } from "@/lib/help-data";
 import { getStudentCourses, getTrialOffer, pick } from "@/lib/learning";
 import { getStudentTasks, getTeacherReplies, nextTasks } from "@/lib/student-tasks";
 
 export default async function StudentDashboard() {
   const user = await requireUser("STUDENT");
   const { t, locale } = await getDictionary();
-  const [courses, offer, tasks, replies] = await Promise.all([
+  const [courses, offer, tasks, replies, help] = await Promise.all([
     getStudentCourses(user.id),
     getTrialOffer(user.id),
     getStudentTasks(user.id),
     getTeacherReplies(user.id),
+    getStudentHelp(user.id),
   ]);
 
   const current = courses.find((c) => c.nextLesson);
@@ -108,42 +111,45 @@ export default async function StudentDashboard() {
           )}
         </section>
 
-        <section className="card lg:col-span-2">
-          <h2 className="mb-3 text-lg font-extrabold">{t.dashboard.teacherReplies}</h2>
-          {replies.length === 0 ? (
-            <p className="py-4 text-sm text-muted">{t.dashboard.noReplies}</p>
-          ) : (
-            <ul className="-mx-2 space-y-1">
-              {replies.map((reply) => {
-                const accepted = reply.status === "ACCEPTED";
-                return (
-                  <li key={reply.id}>
-                    <Link href={`/student/assignments/${reply.assignment.id}`} className="flex gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-background">
-                      <span className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${accepted ? "bg-success/10 text-success" : "bg-danger-soft text-danger"}`}>
-                        {accepted ? <CheckCircle2 size={18} /> : <RotateCcw size={16} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="truncate font-bold">{pick(locale, reply.assignment.titleUz, reply.assignment.titleRu)}</span>
-                          {accepted && reply.score != null && (
-                            <span className="shrink-0 text-sm font-extrabold text-success">
-                              {format(t.submissions.scoreOf, { score: reply.score, max: reply.assignment.maxScore })}
-                            </span>
-                          )}
+        <div className="space-y-4 lg:col-span-2">
+          <section className="card">
+            <h2 className="mb-3 text-lg font-extrabold">{t.dashboard.teacherReplies}</h2>
+            {replies.length === 0 ? (
+              <p className="py-4 text-sm text-muted">{t.dashboard.noReplies}</p>
+            ) : (
+              <ul className="-mx-2 space-y-1">
+                {replies.map((reply) => {
+                  const accepted = reply.status === "ACCEPTED";
+                  return (
+                    <li key={reply.id}>
+                      <Link href={`/student/assignments/${reply.assignment.id}`} className="flex gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-background">
+                        <span className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${accepted ? "bg-success/10 text-success" : "bg-danger-soft text-danger"}`}>
+                          {accepted ? <CheckCircle2 size={18} /> : <RotateCcw size={16} />}
                         </span>
-                        {reply.teacherComment && <span className="mt-0.5 line-clamp-2 block text-sm">{reply.teacherComment}</span>}
-                        <span className="mt-0.5 block text-xs text-muted">
-                          {accepted ? t.assignments.status.ACCEPTED : t.assignments.status.RETURNED}
-                          {reply.reviewedAt && ` · ${formatRelative(reply.reviewedAt.toISOString(), locale)}`}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate font-bold">{pick(locale, reply.assignment.titleUz, reply.assignment.titleRu)}</span>
+                            {accepted && reply.score != null && (
+                              <span className="shrink-0 text-sm font-extrabold text-success">
+                                {format(t.submissions.scoreOf, { score: reply.score, max: reply.assignment.maxScore })}
+                              </span>
+                            )}
+                          </span>
+                          {reply.teacherComment && <span className="mt-0.5 line-clamp-2 block text-sm">{reply.teacherComment}</span>}
+                          <span className="mt-0.5 block text-xs text-muted">
+                            {accepted ? t.assignments.status.ACCEPTED : t.assignments.status.RETURNED}
+                            {reply.reviewedAt && ` · ${formatRelative(reply.reviewedAt.toISOString(), locale)}`}
+                          </span>
                         </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <StudentHomeHelp t={t} locale={locale} items={help} />
+        </div>
       </div>
 
       {courses.length > 1 && (

@@ -15,6 +15,8 @@ import type { ReplaySegment } from "@/lib/integrity";
 import { downloadCode } from "@/lib/export-code";
 import type { CodeFiles } from "@/lib/preview";
 import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
+import { HelpButton, TaskHelpCard, useTaskHelp } from "@/components/help/StudentHelp";
+import type { HelpRequestDTO } from "@/lib/help";
 import { useIntegrityRecorder } from "./useIntegrityRecorder";
 
 export type SaveStatus = "saved" | "unsaved" | "saving" | "error";
@@ -49,6 +51,8 @@ type WorkspaceProps = {
     autotestResults: AutotestResult[] | null,
   ) => Promise<{ ok: boolean; message?: string }>;
   description: ReactNode;
+  /** The student's question to the teacher about this task, if there is one */
+  initialHelp: HelpRequestDTO | null;
 };
 
 const AUTOSAVE_DELAY = 1500;
@@ -76,7 +80,9 @@ export function Workspace({
   saveDraft,
   submitWork,
   description,
+  initialHelp,
 }: WorkspaceProps) {
+  const help = useTaskHelp(initialHelp);
   const runAutotests = useAutotestRunner();
   const [testResults, setTestResults] = useState<AutotestResult[] | null>(null);
   // The task slides in next to the code, so the steps stay in sight while typing
@@ -242,6 +248,7 @@ export function Workspace({
           <ArrowDown size={16} />
           <span className="hidden lg:inline">{t.assignments.goToCode}</span>
         </a>
+        <HelpButton help={help} t={t} />
         {/* The work as files for the student's own computer — also after it is submitted */}
         <button
           type="button"
@@ -283,6 +290,21 @@ export function Workspace({
         <div className="space-y-4">
           {submission && <SubmissionBanner submission={submission} maxScore={maxScore} t={t} />}
           {submission?.ai && <AiFeedback ai={submission.ai} t={t} />}
+          {/* A question or the teacher's answer stays on top; the invitation to ask waits under the task */}
+          {help.request && (
+            <TaskHelpCard
+              help={help}
+              t={t}
+              locale={locale}
+              assignmentId={assignmentId}
+              kind="code"
+              snapshot={() => ({
+                code: codeRef.current,
+                testsPassed: tests.length > 0 && testResults ? passedCount : null,
+                testsTotal: tests.length || null,
+              })}
+            />
+          )}
           {due && (
             <p className={`flex items-center gap-1.5 text-sm font-bold md:hidden ${due.overdue ? "text-danger" : "text-muted"}`}>
               <CalendarClock size={16} />
@@ -299,6 +321,20 @@ export function Workspace({
               <p className="mb-3 mt-1 text-sm text-muted">{t.autotests.studentHint}</p>
               <AutotestResults t={t} locale={locale} rules={tests} results={testResults} />
             </section>
+          )}
+          {!help.request && (
+            <TaskHelpCard
+              help={help}
+              t={t}
+              locale={locale}
+              assignmentId={assignmentId}
+              kind="code"
+              snapshot={() => ({
+                code: codeRef.current,
+                testsPassed: tests.length > 0 && testResults ? passedCount : null,
+                testsTotal: tests.length || null,
+              })}
+            />
           )}
         </div>
       </section>

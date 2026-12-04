@@ -5,11 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { setLiveTask, updateLiveTask } from "@/components/assistant/live-task";
+import { HelpButton, TaskHelpCard, useTaskHelp } from "@/components/help/StudentHelp";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
+import type { HelpRequestDTO } from "@/lib/help";
 import { AiFeedback, SaveIndicator, SubmissionBanner, type SaveStatus, type WorkspaceSubmission } from "./Workspace";
 
 type TextWorkspaceProps = {
   t: Dictionary;
+  locale: Locale;
   assignmentId: string;
   title: string;
   lessonTitle: string;
@@ -23,6 +27,7 @@ type TextWorkspaceProps = {
   saveDraft: (answer: string) => Promise<{ ok: boolean; locked?: boolean }>;
   submitAnswer: (answer: string) => Promise<{ ok: boolean; message?: string }>;
   description: ReactNode;
+  initialHelp: HelpRequestDTO | null;
 };
 
 const AUTOSAVE_DELAY = 1500;
@@ -30,6 +35,7 @@ const AUTOSAVE_DELAY = 1500;
 /** A TEXT task (AI course): the task on top, the written answer below, autosaved like code. */
 export function TextWorkspace({
   t,
+  locale,
   assignmentId,
   title,
   lessonTitle,
@@ -42,7 +48,9 @@ export function TextWorkspace({
   saveDraft,
   submitAnswer,
   description,
+  initialHelp,
 }: TextWorkspaceProps) {
+  const help = useTaskHelp(initialHelp);
   const router = useRouter();
   const [answer, setAnswer] = useState(initialAnswer);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
@@ -139,6 +147,7 @@ export function TextWorkspace({
             {due.label}
           </span>
         )}
+        <HelpButton help={help} t={t} />
         <a href="#answer" className="btn btn-ghost px-2 py-2 text-sm" title={ta.goToAnswer}>
           <ArrowDown size={16} />
           <span className="hidden lg:inline">{ta.goToAnswer}</span>
@@ -169,6 +178,7 @@ export function TextWorkspace({
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 md:px-8">
         {submission && <SubmissionBanner submission={submission} maxScore={maxScore} t={t} reviewText={ta.bannerReview} />}
         {submission?.ai && <AiFeedback ai={submission.ai} t={t} />}
+        {help.request && <TaskHelpCard help={help} t={t} locale={locale} assignmentId={assignmentId} kind="text" snapshot={() => ({ code: { answer }, testsPassed: null, testsTotal: null })} />}
         {due && (
           <p className={`flex items-center gap-1.5 text-sm font-bold md:hidden ${due.overdue ? "text-danger" : "text-muted"}`}>
             <CalendarClock size={16} />
@@ -176,6 +186,7 @@ export function TextWorkspace({
           </p>
         )}
         <section className="card">{description}</section>
+        {!help.request && <TaskHelpCard help={help} t={t} locale={locale} assignmentId={assignmentId} kind="text" snapshot={() => ({ code: { answer }, testsPassed: null, testsTotal: null })} />}
 
         <section id="answer" className="scroll-mt-16 space-y-2">
           <h2 className="flex items-center gap-2 text-lg font-extrabold">

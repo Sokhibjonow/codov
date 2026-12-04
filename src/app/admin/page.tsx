@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Clock, PartyPopper, Phone } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, LifeBuoy, PartyPopper, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -9,6 +9,7 @@ import { getDictionary } from "@/i18n/server";
 import { readAiReport } from "@/lib/ai/review";
 import { requireUser } from "@/lib/auth";
 import { formatRelative } from "@/lib/format";
+import { getOpenHelp } from "@/lib/help-data";
 import { pick } from "@/lib/learning";
 import { getGroupsOverview, getNewLeads, getReviewQueue, getStudentsNeedingHelp, type HelpReason } from "@/lib/teacher-home";
 import { fullName } from "@/lib/users";
@@ -65,14 +66,16 @@ export default async function AdminDashboard() {
   const { t, locale } = await getDictionary();
   const h = t.teacherHome;
 
-  const [[queue, waiting], help, [leads, newLeads], groups] = await Promise.all([
+  const [[queue, waiting], help, [leads, newLeads], groups, [asks, openHelp]] = await Promise.all([
     getReviewQueue(5),
     getStudentsNeedingHelp(),
     getNewLeads(3),
     getGroupsOverview(),
+    getOpenHelp(4),
   ]);
-  const helpIds = new Set(help.map((s) => s.id));
-  const allClear = waiting === 0 && newLeads === 0;
+  // Students who asked for help themselves count first; the rest were noticed by the platform
+  const helpIds = new Set([...asks.map((q) => q.student.id), ...help.map((s) => s.id)]);
+  const allClear = waiting === 0 && newLeads === 0 && openHelp === 0;
 
   return (
     <>
@@ -81,12 +84,24 @@ export default async function AdminDashboard() {
           <div className="min-w-0">
             <p className="font-semibold text-muted">{h.subtitle}</p>
             <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{format(t.dashboard.hello, { name: user.firstName })}</h1>
-            {queue[0] ? (
+            {queue[0] || asks[0] ? (
               <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-                <Link href={`/admin/submissions/${queue[0].id}`} className="cta">
-                  {h.startReview}
-                  <ArrowRight size={20} />
-                </Link>
+                {queue[0] && (
+                  <Link href={`/admin/submissions/${queue[0].id}`} className="cta">
+                    {h.startReview}
+                    <ArrowRight size={20} />
+                  </Link>
+                )}
+                {asks[0] && (
+                  <Link
+                    href={`/admin/help/${asks[0].id}`}
+                    className={queue[0] ? "btn min-h-12 border border-border bg-surface px-4 hover:border-primary" : "cta"}
+                  >
+                    <LifeBuoy size={20} className={queue[0] ? "text-warning-strong" : ""} />
+                    {h.answerHelp}
+                    <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-extrabold text-navy">{openHelp}</span>
+                  </Link>
+                )}
               </div>
             ) : (
               allClear && (
@@ -100,7 +115,7 @@ export default async function AdminDashboard() {
           <div className="grid grid-cols-3 gap-2">
             <Stat href="/admin/submissions" value={waiting} label={h.statWaiting} shape="square" />
             <Stat href="/admin/leads" value={newLeads} label={h.statLeads} shape="quarter" />
-            <Stat href="#help" value={help.length} label={h.statHelp} shape="circle" />
+            <Stat href="#help" value={helpIds.size} label={h.statHelp} shape="circle" />
           </div>
         </div>
       </section>
@@ -147,10 +162,37 @@ export default async function AdminDashboard() {
         </section>
 
         <section id="help" className="card scroll-mt-20 lg:col-span-2">
-          <CardHeader title={h.helpTitle} />
-          {help.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">{h.helpEmpty}</p>
-          ) : (
+          <CardHeader title={h.helpTitle} link={openHelp > asks.length && moreLink("/admin/help", format(h.allQueue, { n: openHelp }))} />
+          {asks.length === 0 && help.length === 0 && <p className="py-6 text-center text-sm text-muted">{h.helpEmpty}</p>}
+          {asks.length > 0 && (
+            <ul className="-mx-2 mb-2 space-y-1">
+              {asks.map((q) => {
+                const name = fullName(q.student);
+                return (
+                  <li key={q.id}>
+                    <Link
+                      href={`/admin/help/${q.id}`}
+                      className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/10 px-2 py-2.5 transition-colors hover:border-warning"
+                    >
+                      <Avatar name={name} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-bold">
+                          {name}
+                          <span className="font-normal text-muted"> · {q.assignment ? pick(locale, q.assignment.titleUz, q.assignment.titleRu) : t.help.general}</span>
+                        </p>
+                        <p className="flex items-center gap-1 text-xs font-semibold text-warning-strong">
+                          <LifeBuoy size={12} className="shrink-0" />
+                          {format(h.reasons.asked, { topic: t.help.topics[q.topic] })} · {formatRelative(q.createdAt.toISOString(), locale)}
+                        </p>
+                        {q.message && <p className="mt-0.5 line-clamp-1 text-sm">{q.message}</p>}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {help.length > 0 && (
             <>
               <ul className="-mx-2 divide-y divide-border">
                 {help.slice(0, HELP_SHOWN).map((s) => {

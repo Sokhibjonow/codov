@@ -6,6 +6,7 @@ import {
   HeartHandshake,
   Inbox,
   LayoutDashboard,
+  LifeBuoy,
   MessageCircle,
   UsersRound,
 } from "lucide-react";
@@ -16,13 +17,15 @@ import type { NavItem } from "@/components/shell/NavLinks";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { countOpenHelp } from "@/lib/help-data";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requireUser("ADMIN");
-  const [{ t }, newLeads, waiting] = await Promise.all([
+  const [{ t }, newLeads, waiting, openHelp] = await Promise.all([
     getDictionary(),
     prisma.lead.count({ where: { status: "NEW" } }),
     prisma.submission.count({ where: { status: "NEEDS_REVIEW" } }),
+    countOpenHelp(),
   ]);
   const countBadge = (n: number) =>
     n > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-on-color">{n}</span> : undefined;
@@ -34,6 +37,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/parents", label: t.nav.parents, icon: <HeartHandshake size={18} /> },
     { href: "/admin/courses", label: t.nav.courses, icon: <BookOpen size={18} /> },
     { href: "/admin/submissions", label: t.nav.submissions, icon: <ClipboardCheck size={18} />, badge: countBadge(waiting) },
+    { href: "/admin/help", label: t.nav.help, icon: <LifeBuoy size={18} />, badge: countBadge(openHelp) },
     {
       href: "/admin/leads",
       label: t.nav.leads,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, Loader2, Undo2, type LucideIcon } from "lucide-react";
+import { Award, Bell, BookOpen, CalendarX, CheckCheck, CheckCircle2, ClipboardCheck, ClipboardList, Clock, Inbox, LifeBuoy, Loader2, MessageCircleReply, Undo2, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useRealtime } from "@/components/realtime/RealtimeProvider";
@@ -83,6 +83,26 @@ function describe(t: Pick<Dictionary, "notifications">, locale: Locale, role: Ro
         icon: CalendarX,
         tone: "text-danger",
       };
+    case "help.requested": {
+      const d = item.data;
+      const task = title(d);
+      return {
+        text: format(task ? tn.helpRequested : tn.helpRequestedGeneral, { student: d.studentName, title: task }),
+        href: `/admin/help/${d.helpId}`,
+        icon: LifeBuoy,
+        tone: "text-warning",
+      };
+    }
+    case "help.answered": {
+      const d = item.data;
+      const task = title(d);
+      return {
+        text: task ? format(tn.helpAnswered, { title: task }) : tn.helpAnsweredGeneral,
+        href: d.assignmentId ? `/student/assignments/${d.assignmentId}#help` : "/student#help",
+        icon: MessageCircleReply,
+        tone: "text-success",
+      };
+    }
     case "lead.new":
       return {
         text: format(tn.leadNew, { name: item.data.name, phone: formatPhone(item.data.phone) }),

@@ -15,7 +15,8 @@ type AutotestsCardProps = {
   rules: AutotestRule[];
   code: CodeFiles;
   stored: AutotestResult[] | null;
-  save: (results: AutotestResult[]) => Promise<void>;
+  /** Stores a fresh run (left out where the results are only looked at, e.g. a help question) */
+  save?: (results: AutotestResult[]) => Promise<void>;
 };
 
 /** Re-runs the autotests in the teacher's browser and stores them when they differ from the student's run. */
@@ -32,7 +33,7 @@ export function AutotestsCard({ t, locale, rules, code, stored, save }: Autotest
     const fresh = await runAutotests(currentCode, currentRules);
     setResults(fresh);
     setRunning(false);
-    if (JSON.stringify(fresh) !== JSON.stringify(currentStored)) await persist(fresh);
+    if (persist && JSON.stringify(fresh) !== JSON.stringify(currentStored)) await persist(fresh);
   };
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function AutotestsCard({ t, locale, rules, code, stored, save }: Autotest
     void runAutotests(currentCode, currentRules).then((fresh) => {
       setResults(fresh);
       setRunning(false);
-      if (JSON.stringify(fresh) !== JSON.stringify(currentStored)) void persist(fresh);
+      if (persist && JSON.stringify(fresh) !== JSON.stringify(currentStored)) void persist(fresh);
     });
   }, [runAutotests]);
 

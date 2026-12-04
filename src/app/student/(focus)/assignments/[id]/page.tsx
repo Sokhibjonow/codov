@@ -13,6 +13,7 @@ import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatDateTime, isPast } from "@/lib/format";
+import { getTaskHelp } from "@/lib/help-data";
 import { pick, studentOpenAssignmentWhere } from "@/lib/learning";
 import { TextWorkspace } from "./TextWorkspace";
 import { Workspace } from "./Workspace";
@@ -70,7 +71,7 @@ export default async function AssignmentWorkspacePage({ params }: Props) {
   const { id } = await params;
   const { t, locale } = await getDictionary();
 
-  const assignment = await loadAssignment(user.id, id);
+  const [assignment, initialHelp] = await Promise.all([loadAssignment(user.id, id), getTaskHelp(user.id, id)]);
   if (!assignment) notFound();
 
   const starter = { html: assignment.starterHtml, css: assignment.starterCss, js: assignment.starterJs };
@@ -92,6 +93,8 @@ export default async function AssignmentWorkspacePage({ params }: Props) {
 
   const common = {
     t,
+    locale,
+    initialHelp,
     assignmentId: assignment.id,
     title: pick(locale, assignment.titleUz, assignment.titleRu),
     lessonTitle: pick(locale, assignment.lesson.titleUz, assignment.lesson.titleRu),
@@ -135,7 +138,6 @@ export default async function AssignmentWorkspacePage({ params }: Props) {
   return (
     <Workspace
       {...common}
-      locale={locale}
       downloadName={assignment.titleUz}
       starter={starter}
       initialCode={assignment.drafts[0] ?? starter}

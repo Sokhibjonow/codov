@@ -58,6 +58,8 @@ model User {
   certificates        Certificate[]
   leads               Lead[]                    @relation("LeadStudent")
   assistantMessages   AssistantMessage[]
+  helpRequests        HelpRequest[]             @relation("HelpAsked")
+  helpAnswers         HelpRequest[]             @relation("HelpAnswered")
 
   @@index([role])
 }
@@ -286,12 +288,13 @@ model Assignment {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  lesson      Lesson                    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  submissions Submission[]
-  drafts      CodeDraft[]
-  deadlines   AssignmentDeadline[]
-  attachments Attachment[]
-  access      StudentAssignmentAccess[]
+  lesson       Lesson                    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  submissions  Submission[]
+  drafts       CodeDraft[]
+  deadlines    AssignmentDeadline[]
+  attachments  Attachment[]
+  access       StudentAssignmentAccess[]
+  helpRequests HelpRequest[]
 
   @@unique([lessonId, key])
   @@index([lessonId, order])
@@ -487,6 +490,52 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt, createdAt])
+}
+
+// ───────────── Help: a student asks the teacher about a task ─────────────
+
+enum HelpTopic {
+  // Didn't understand what the task wants
+  TASK
+  // The code doesn't do what it should
+  CODE
+  // A check stays red
+  TESTS
+  OTHER
+}
+
+enum HelpStatus {
+  OPEN
+  ANSWERED
+  // Closed without a written answer: the student figured it out, or it was explained in class
+  RESOLVED
+}
+
+model HelpRequest {
+  id           String     @id @default(cuid())
+  studentId    String
+  // Empty for a general question from the student's home page
+  assignmentId String?
+  topic        HelpTopic
+  message      String     @db.Text
+  // The work exactly as it was when the student asked: { html, css, js } or { answer }
+  code         Json?
+  testsPassed  Int?
+  testsTotal   Int?
+  status       HelpStatus @default(OPEN)
+  answer       String?    @db.Text
+  answeredById String?
+  answeredAt   DateTime?
+  // When the student saw the answer (until then it is highlighted for them)
+  seenAt       DateTime?
+  createdAt    DateTime   @default(now())
+
+  student    User        @relation("HelpAsked", fields: [studentId], references: [id], onDelete: Cascade)
+  answeredBy User?       @relation("HelpAnswered", fields: [answeredById], references: [id], onDelete: SetNull)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([studentId, createdAt])
 }
 
 // ───────────── Leads: sign-up requests from the public page ─────────────

@@ -14,7 +14,8 @@ type Tab = "code" | "result" | "replay" | "task" | "solution";
 type SubmissionViewerProps = {
   t: Dictionary;
   code: CodeFiles;
-  segments: ReplaySegment[];
+  /** The typing replay; left out where there is none (the tab is hidden) */
+  segments?: ReplaySegment[];
   task: ReactNode;
   /** The task's model answer — the review page is for teachers only */
   solution: CodeFiles;
@@ -36,7 +37,7 @@ export function SubmissionViewer({ t, code, segments, task, solution }: Submissi
   return (
     <div className="card flex h-[75vh] min-h-[480px] flex-col overflow-hidden p-0">
       <div role="tablist" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 pt-2">
-        {tabs.map(({ key, label, icon: Icon }) => (
+        {tabs.filter(({ key }) => key !== "replay" || segments).map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
@@ -56,7 +57,7 @@ export function SubmissionViewer({ t, code, segments, task, solution }: Submissi
       <div className="min-h-0 flex-1">
         {tab === "result" && <PreviewPane code={code} t={t} className="h-full" />}
         {tab === "code" && <CodeTabsEditor code={code} readOnly className="h-full" />}
-        {tab === "replay" && <ReplayPlayer segments={segments} t={t} />}
+        {tab === "replay" && segments && <ReplayPlayer segments={segments} t={t} />}
         {tab === "task" && <div className="h-full overflow-y-auto p-5">{task}</div>}
         {tab === "solution" &&
           (hasSolution ? (
