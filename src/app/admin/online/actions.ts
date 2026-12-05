@@ -5,7 +5,7 @@ import { getDictionary } from "@/i18n/server";
 import { fail, formText, type ActionState } from "@/lib/action-state";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { cleanFallbackUrl, dropUntouchedLessons, ensureLessons, newJoinToken, parseTime } from "@/lib/online/schedule";
+import { cleanMeetUrl, dropUntouchedLessons, ensureLessons, newJoinToken, parseTime } from "@/lib/online/schedule";
 
 const PATH = "/admin/online";
 
@@ -20,14 +20,16 @@ export async function saveSlotAction(_prev: ActionState, formData: FormData): Pr
   const weekday = Number(formText(formData, "weekday"));
   const startMinute = parseTime(formText(formData, "time"));
   const durationMin = Number(formText(formData, "duration") || 60);
-  const fallbackUrl = cleanFallbackUrl(formText(formData, "fallbackUrl"));
+  const meetUrl = cleanMeetUrl(formText(formData, "meetUrl"));
   const guestLink = formData.get("guestLink") === "on";
 
   if (!studentId) return fail(to.noStudent);
   if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) return fail(to.badTime);
   if (startMinute === null) return fail(to.badTime);
   if (!Number.isInteger(durationMin) || durationMin < 15 || durationMin > 180) return fail(to.badDuration);
-  if (fallbackUrl === undefined) return fail(to.badUrl);
+  // One permanent Meet link per slot: every lesson of the slot happens there
+  if (meetUrl === null) return fail(to.meetRequired);
+  if (meetUrl === undefined) return fail(to.badUrl);
 
   const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT", isActive: true }, select: { id: true } });
   if (!student) return fail(to.noStudent);
@@ -39,12 +41,12 @@ export async function saveSlotAction(_prev: ActionState, formData: FormData): Pr
   });
   if (taken) return fail(to.slotTaken);
 
-  const data = { studentId, weekday, startMinute, durationMin, fallbackUrl, guestLink };
+  const data = { studentId, weekday, startMinute, durationMin, meetUrl, guestLink };
   if (id) {
     await prisma.onlineSlot.update({ where: { id }, data });
     await dropUntouchedLessons(id);
-    // Lessons that stay (already opened or reminded) still get the new spare link and way in
-    await prisma.onlineLesson.updateMany({ where: { slotId: id, status: "SCHEDULED" }, data: { fallbackUrl, guestLink } });
+    // Lessons that stay (already opened or reminded) still get the new link and way in
+    await prisma.onlineLesson.updateMany({ where: { slotId: id, status: "SCHEDULED" }, data: { meetUrl, guestLink } });
   } else {
     await prisma.onlineSlot.create({ data });
   }
@@ -61,7 +63,7 @@ export async function removeSlotAction(formData: FormData) {
   revalidatePath(PATH);
 }
 
-/** One lesson: cancel, bring back, a new student link, or its card (topic, spare link). */
+/** One lesson: cancel, bring back, a new secret link (student without an account), or its card (topic, copy to the student). */
 export async function lessonAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireUser("ADMIN");
   const { t } = await getDictionary();
@@ -80,11 +82,9 @@ export async function lessonAction(_prev: ActionState, formData: FormData): Prom
       await prisma.onlineLesson.update({ where: { id }, data: { joinToken: newJoinToken() } });
       break;
     case "details": {
-      const fallbackUrl = cleanFallbackUrl(formText(formData, "fallbackUrl"));
-      if (fallbackUrl === undefined) return fail(t.online.badUrl);
       const topic = formText(formData, "topic").slice(0, 200) || null;
       const sendToStudent = formData.get("sendToStudent") === "on";
-      await prisma.onlineLesson.update({ where: { id }, data: { fallbackUrl, topic, sendToStudent } });
+      await prisma.onlineLesson.update({ where: { id }, data: { topic, sendToStudent } });
       break;
     }
     default:

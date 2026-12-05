@@ -9,7 +9,8 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { createCall, type Call, type CallStatus, type Guest, type JoinInfo, type Network, type Peer } from "@/lib/online/call";
 import { canRecordMp4, SegmentRecorder } from "@/lib/online/recorder";
 import { uploadQueue, type UploadState } from "@/lib/online/uploads";
-import { canShareScreen, clock, getCameraAndMic, getScreen, postJson, presentTracks, RemoteAudio, VideoTile } from "./media";
+import { canShareScreen, clock, getCameraAndMic, getMic, getScreen, postJson, presentTracks, RemoteAudio, VideoTile } from "./media";
+import { MeetButton } from "./MeetButton";
 import { StudentWorkPanel } from "./StudentWorkPanel";
 
 type T = Dictionary["online"];
@@ -17,9 +18,23 @@ type T = Dictionary["online"];
 type Props = {
   // The whole dictionary: the student-work panel runs code in the same result frame as the rest of the site
   dict: Dictionary;
-  lesson: { id: string; studentName: string; whenText: string; opensText: string; topic: string; fallbackUrl: string | null };
+  lesson: {
+    id: string;
+    studentName: string;
+    whenText: string;
+    opensText: string;
+    topic: string;
+    meetUrl: string | null;
+    meetWindow: { opensAt: string; closesAt: string };
+    meetOpensText: string;
+  };
   teacherName: string;
   autoJoin: boolean;
+  /**
+   * meet: the lesson itself is in Google Meet (another tab); this page records, shows the student's work and
+   * ends the lesson. daily: the video is here too (call, waiting room).
+   */
+  video: "meet" | "daily";
 };
 
 type LessonState = {
@@ -38,8 +53,9 @@ type Segment = { id: string; number: number; startedAt: number; recorder: Segmen
 const api = (body: Record<string, unknown>) => postJson<Record<string, unknown>>("/api/online/teacher", body);
 const timeOf = (iso: string) => new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tashkent" }).format(new Date(iso));
 
-export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
+export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Props) {
   const t: T = dict.online;
+  const meet = video === "meet";
   const router = useRouter();
   const [state, setState] = useState<LessonState | null>(null);
   const [status, setStatus] = useState<CallStatus | "idle">("idle");
@@ -157,6 +173,13 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
       setNeedScreen(false);
       setBusy(true);
       try {
+        // In a Meet lesson there is no call here: the recording's microphone is taken now (Meet keeps its own)
+        if (meet && !mediaRef.current.some((tr) => tr.kind === "audio")) {
+          const voice = await getMic();
+          if (!voice) setDevicesError(true);
+          mediaRef.current = presentTracks(voice);
+          setMic(voice);
+        }
         await api({ action: "topic", lessonId: lesson.id, topic });
         const { segmentId, number } = (await api({ action: "segment-start", lessonId: lesson.id })) as { segmentId: string; number: number };
         const recorder = new SegmentRecorder({
@@ -189,7 +212,7 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
         setBusy(false);
       }
     },
-    [lesson.id, topic, stopRecording],
+    [lesson.id, topic, stopRecording, meet],
   );
 
   const onRecordClick = () => {
@@ -230,11 +253,11 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
   }, [lesson.id, teacherName]);
 
   useEffect(() => {
-    if (autoJoin && state?.phase === "open" && !joinedRef.current) {
+    if (!meet && autoJoin && state?.phase === "open" && !joinedRef.current) {
       const timer = setTimeout(join, 0);
       return () => clearTimeout(timer);
     }
-  }, [autoJoin, state?.phase, join]);
+  }, [meet, autoJoin, state?.phase, join]);
 
   const hangUp = useCallback(async () => {
     await callRef.current?.leave();
@@ -293,6 +316,8 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
   };
 
   const inCall = status === "joined";
+  // The lesson is on: in the call (Daily), or simply its time (Meet: the call is in another tab)
+  const live = meet ? state?.phase === "open" && !ended : inCall;
   const main = peer?.screen ?? peer?.video ?? null;
   const recordDisabled = busy || canRecord === false || state?.relay === false;
   const pending = uploads.filter((u) => u.status !== "sent").length;
@@ -307,7 +332,15 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
       {/* Stage: with the student's work open, a narrow video column next to it */}
       <div className={`relative flex min-h-0 flex-col ${workOpen ? "h-[40vh] shrink-0 lg:h-auto lg:w-[min(34%,440px)]" : "flex-1"}`}>
         <div className="relative min-h-0 flex-1">
-          {main ? (
+          {meet ? (
+            <div className="absolute inset-0 grid place-items-center p-6 text-center">
+              <div className="max-w-sm space-y-3">
+                <p className="text-white/80">{ended || state?.phase === "over" ? t.lessonEnded : t.meetStage}</p>
+                {!ended && <MeetButton href={lesson.meetUrl} {...lesson.meetWindow} label={t.studentJoin} waiting={lesson.meetOpensText} />}
+                {!lesson.meetUrl && <p className="text-amber-300">{t.noMeetLinkHint}</p>}
+              </div>
+            </div>
+          ) : main ? (
             <VideoTile track={main} fit={peer?.screen ? "contain" : "cover"} className="absolute inset-0 h-full w-full" />
           ) : (
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-white/70">
@@ -317,7 +350,7 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
           {peer?.screen && peer.video && (
             <VideoTile track={peer.video} className={`absolute left-3 top-3 rounded-xl border border-white/20 ${tile}`} />
           )}
-          {inCall && (
+          {(inCall || (meet && screen)) && (
             <div className="absolute bottom-3 right-3 flex gap-2">
               {screen && (
                 <VideoTile track={screen.getVideoTracks()[0] ?? null} fit="contain" className={`rounded-xl border border-white/20 bg-black ${tile}`} />
@@ -338,16 +371,21 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
           )}
         </div>
 
-        {inCall && (
+        {live && (
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-white/10 p-3">
-            <button type="button" onClick={toggleMic} className={`btn ${micOn ? "bg-white/10" : "bg-red-600"}`} disabled={!mic} title={t.mic}>
-              {micOn ? <Mic size={18} /> : <MicOff size={18} />}
-              <span className={label}>{t.mic}</span>
-            </button>
-            <button type="button" onClick={toggleCam} className={`btn ${camOn ? "bg-white/10" : "bg-red-600"}`} disabled={!camera} title={t.camera}>
-              {camOn ? <Video size={18} /> : <VideoOff size={18} />}
-              <span className={label}>{t.camera}</span>
-            </button>
+            {/* With Meet, the microphone and camera are Meet's own */}
+            {!meet && (
+              <>
+                <button type="button" onClick={toggleMic} className={`btn ${micOn ? "bg-white/10" : "bg-red-600"}`} disabled={!mic} title={t.mic}>
+                  {micOn ? <Mic size={18} /> : <MicOff size={18} />}
+                  <span className={label}>{t.mic}</span>
+                </button>
+                <button type="button" onClick={toggleCam} className={`btn ${camOn ? "bg-white/10" : "bg-red-600"}`} disabled={!camera} title={t.camera}>
+                  {camOn ? <Video size={18} /> : <VideoOff size={18} />}
+                  <span className={label}>{t.camera}</span>
+                </button>
+              </>
+            )}
             {canShareScreen() && (
               <button
                 type="button"
@@ -382,7 +420,7 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
         )}
       </div>
 
-      {inCall && workOpen && (
+      {live && workOpen && (
         <section className="min-h-0 min-w-0 flex-1 border-white/10 lg:border-l">
           <StudentWorkPanel lessonId={lesson.id} dict={dict} />
         </section>
@@ -404,13 +442,13 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
         </div>
 
         {ended && <p className="font-bold">{t.lessonEnded}</p>}
-        {!inCall && !ended && (
+        {!live && !ended && (
           <div className="space-y-2">
             {state?.phase === "early" && <p>{lesson.opensText}</p>}
             {state?.phase === "over" && <p>{t.lessonEnded}</p>}
             {state?.phase === "cancelled" && <p>{t.studentCancelled}</p>}
             {(status === "error" || status === "full") && <p className="text-red-400">{status === "full" ? t.roomFull : t.roomError}</p>}
-            {state?.phase === "open" && (
+            {!meet && state?.phase === "open" && (
               <button type="button" onClick={() => void join()} disabled={status === "joining"} className="btn btn-primary w-full">
                 {status === "joining" && <Loader2 size={18} className="animate-spin" />}
                 {status === "joining" ? t.joining : t.join}
@@ -438,10 +476,10 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
           </section>
         )}
 
-        {inCall && (
+        {live && (
           <section className="space-y-2">
             <h2 className="font-extrabold">{t.recordTitle}</h2>
-            <p className="text-white/60">{t.recordHint}</p>
+            <p className="text-white/60">{meet ? t.recordHintMeet : t.recordHint}</p>
             <label className="block">
               <span className="mb-1 block text-white/70">{t.topic}</span>
               <input
@@ -452,10 +490,12 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
                 className="input bg-white/10 text-white"
               />
             </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={includeStudent} onChange={(e) => toggleIncludeStudent(e.target.checked)} />
-              {t.includeStudent}
-            </label>
+            {!meet && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={includeStudent} onChange={(e) => toggleIncludeStudent(e.target.checked)} />
+                {t.includeStudent}
+              </label>
+            )}
             {canRecord === false && <p className="text-amber-300">{t.cannotRecord}</p>}
             {state?.relay === false && <p className="text-amber-300">{t.relayMissing}</p>}
             {needScreen && !screen && (
@@ -517,15 +557,15 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin }: Props) {
           </section>
         )}
 
-        {inCall && (
+        {live && (
           <button type="button" className="btn bg-red-600" disabled={busy} onClick={() => void endLesson()}>
             <PhoneOff size={18} />
             {t.endLesson}
           </button>
         )}
 
-        {lesson.fallbackUrl && (
-          <a href={lesson.fallbackUrl} target="_blank" rel="noreferrer" className="text-white/60 underline">
+        {!meet && lesson.meetUrl && (
+          <a href={lesson.meetUrl} target="_blank" rel="noreferrer" className="text-white/60 underline">
             {t.fallbackLink}
           </a>
         )}

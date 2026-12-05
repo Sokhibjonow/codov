@@ -2,6 +2,7 @@ import { CalendarClock, PlugZap, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyLink, LessonCard, ResumeUploads, SlotForm } from "@/components/online/AdminOnline";
+import { MeetButton } from "@/components/online/MeetButton";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -11,8 +12,8 @@ import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { studentLessonUrl } from "@/lib/online/jobs";
 import { relayConfigured } from "@/lib/online/recordings";
-import { callProvider } from "@/lib/online/rooms";
-import { closesAt, ensureLessons, formatTime, lessonPhase, tashkentClock } from "@/lib/online/schedule";
+import { callProvider, videoMode } from "@/lib/online/rooms";
+import { closesAt, ensureLessons, formatTime, lessonPhase, lessonWindow, tashkentClock } from "@/lib/online/schedule";
 import { lessonAction, removeSlotAction, saveSlotAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +51,7 @@ export default async function OnlineLessonsPage() {
   const name = (s: { firstName: string; lastName: string }) => `${s.firstName} ${s.lastName}`.trim();
   const studentOptions = students.map((s) => ({ id: s.id, name: name(s) }));
   const provider = callProvider();
+  const meet = videoMode() === "meet";
 
   const days = new Map<string, typeof lessons>();
   for (const lesson of lessons) {
@@ -82,6 +84,7 @@ export default async function OnlineLessonsPage() {
                       <span className="w-12 font-extrabold">{to.weekdays[slot.weekday - 1]}</span>
                       <span className="font-mono font-bold">{formatTime(slot.startMinute)}</span>
                       <span className="flex-1">{name(slot.student)}</span>
+                      {!slot.meetUrl && <Badge tone="danger">{to.noMeetLink}</Badge>}
                       <span className="text-sm text-muted">
                         {slot.durationMin} {to.duration.toLowerCase()}
                       </span>
@@ -97,7 +100,7 @@ export default async function OnlineLessonsPage() {
                           weekday: slot.weekday,
                           time: formatTime(slot.startMinute),
                           durationMin: slot.durationMin,
-                          fallbackUrl: slot.fallbackUrl ?? "",
+                          meetUrl: slot.meetUrl ?? "",
                           guestLink: slot.guestLink,
                         }}
                       />
@@ -127,7 +130,13 @@ export default async function OnlineLessonsPage() {
             {to.setupTitle}
           </p>
           <p className={provider ? "" : "font-bold text-danger"}>
-            {provider === "daily" ? to.providerDaily : provider === "local" ? to.providerLocal : to.providerNone}
+            {provider === "meet"
+              ? to.providerMeet
+              : provider === "daily"
+                ? to.providerDaily
+                : provider === "local"
+                  ? to.providerLocal
+                  : to.providerNone}
           </p>
           <p className={relayConfigured() ? "" : "text-danger"}>{relayConfigured() ? to.relayOn : to.relayOff}</p>
           <p className="text-muted">{to.reminderNote}</p>
@@ -158,9 +167,20 @@ export default async function OnlineLessonsPage() {
                         {lesson.status === "SCHEDULED" && phase !== "over" && (
                           <>
                             <CopyLink url={studentLessonUrl(lesson)} label={to.copyLink} copiedLabel={to.copied} />
-                            <Link href={`/admin/online/${lesson.id}/room`} className="btn btn-primary text-sm">
+                            {meet && (
+                              <MeetButton
+                                href={lesson.meetUrl}
+                                {...lessonWindow(lesson, "student")}
+                                label={to.studentJoin}
+                                className="btn btn-primary text-sm"
+                              />
+                            )}
+                            <Link
+                              href={`/admin/online/${lesson.id}/room`}
+                              className={`btn text-sm ${meet ? "border border-border bg-surface" : "btn-primary"}`}
+                            >
                               <Video size={16} />
-                              {to.openRoom}
+                              {meet ? to.openLessonPage : to.openRoom}
                             </Link>
                           </>
                         )}
@@ -174,7 +194,7 @@ export default async function OnlineLessonsPage() {
                           lesson={{
                             id: lesson.id,
                             topic: lesson.topic ?? "",
-                            fallbackUrl: lesson.fallbackUrl ?? "",
+                            guestLink: lesson.guestLink,
                             status: lesson.status,
                             sendToStudent: lesson.sendToStudent,
                           }}

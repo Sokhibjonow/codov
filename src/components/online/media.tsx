@@ -20,6 +20,16 @@ export async function getCameraAndMic(): Promise<{ mic: MediaStreamTrack | null;
   }
 }
 
+/** Only the microphone: the recording's voice in a Google Meet lesson (Meet keeps its own microphone too) */
+export async function getMic(): Promise<MediaStreamTrack | null> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    return stream.getAudioTracks()[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export const canShareScreen = () => typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getDisplayMedia);
 
 /** The screen to show (and to record): text-friendly encoding, no system audio */

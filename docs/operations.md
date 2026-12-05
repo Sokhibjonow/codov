@@ -26,7 +26,8 @@ Production is **www.codov.uz** on Vercel.
 | `GOOGLE_SITE_VERIFICATION` | Search Console meta tag |
 | `TELEGRAM_ADMIN_CHAT_ID` | the admin's chat: trial lesson requests and their reminders |
 | `CRON_SECRET` | protects `/api/cron/leads` (trial reminders) and `/api/cron/telegram` (deadline reminders, weekly reports), both called every 5 min by an outside scheduler |
-| `DAILY_API_KEY` | video rooms for online lessons (Daily.co); empty = no calls in production |
+| `ONLINE_VIDEO` | empty = online lessons in Google Meet (default); `daily` = video on the site itself |
+| `DAILY_API_KEY` | only with `ONLINE_VIDEO=daily`: video rooms on the site (Daily.co) |
 | `RECORDING_RELAY_URL`, `RECORDING_RELAY_SECRET` | the Cloudflare Worker that carries lesson recordings to Telegram; empty = recording is off |
 | `TELEGRAM_RECORDINGS_CHAT_ID` | the private channel with recordings (captions are fixed and summaries sent there); falls back to `TELEGRAM_ADMIN_CHAT_ID` |
 | `NEXT_PUBLIC_YANDEX_METRIKA_ID` | Yandex Metrica on the public pages; empty = no analytics. Inlined at build: redeploy after changing it |
@@ -190,47 +191,57 @@ The same bot also writes to students and parents who linked it, and to the teach
 
 ## Online lessons
 
-One-to-one video lessons on the site itself: /admin/online (schedule), `/admin/online/<id>/room` (teacher),
-`/student/online/<id>` (student, inside their cabinet, under their own session). Recordings go only to a private
-Telegram channel; the site, its servers and the database never hold a video file.
+One-to-one lessons with a teacher. By default the lesson itself happens in **Google Meet** (tested by a year of
+lessons, holds up on weak internet, free); the site gives the schedule, the reminders, the student's work in their
+cabinet, the teacher's recording and its delivery. Pages: /admin/online (schedule), `/admin/online/<id>/room`
+(teacher's lesson page), `/student/online/<id>` (student, inside their cabinet, under their own session),
+`/onlayn/<token>` (a student without an account). Recordings go only to a private Telegram channel; the site, its
+servers and the database never hold a video file.
 
-- **Schedule.** A slot is a student + weekday + Tashkent time + length (60 min by default) + an optional spare link
-  (Google Meet). Lessons for the next 8 days are created from active slots on every visit of /admin/online and on
-  every cron call (`src/lib/online/schedule.ts`). Changing or removing a slot drops only future lessons nobody has
-  touched. A lesson card can be cancelled/restored and has its own topic and spare link.
-- **Student link.** Normally `/student/online/<lessonId>` (reminders, the copy button and the cabinet's home card
-  «Ближайший онлайн-урок» all lead there). Without a session the proxy sends the student to
+- **Video mode.** `ONLINE_VIDEO` unset = Google Meet: no video on our pages, no waiting room (Meet has its own),
+  «Войти на урок» / «Darsga kirish» is a plain link to the slot's Meet room in a new tab. `ONLINE_VIDEO=daily`
+  switches the video on the site back on (Daily.co with `DAILY_API_KEY`; without the key, the local two-tab provider
+  in dev and «Видео не подключено» in production). The code for that mode — the call layer
+  (`src/lib/online/call/`, one `Call` interface), the waiting room, the floating video window — stays in the
+  project. Server side, `src/lib/online/rooms.ts` picks the provider (`videoMode()`, `callProvider()`, `joinInfo()`:
+  `meet` gives the slot's link; `createCall` refuses `meet`, since there is no call on the page).
+- **Schedule.** A slot is a student + weekday + Tashkent time + length (60 min by default) + **one permanent Google
+  Meet link** (required; no new link per lesson). Lessons for the next 8 days are created from active slots on every
+  visit of /admin/online and on every cron call (`src/lib/online/schedule.ts`); each copies the slot's link, and a
+  changed link reaches lessons already made. Changing or removing a slot drops only future lessons nobody has
+  touched. A lesson card can be cancelled/restored and has its own topic and the «Отправить запись ученику» switch.
+- **Way in.** The Meet button shows itself 5 minutes before the start and goes 15 minutes after the end, without a
+  page reload (`MeetButton`): for the student on the home card «Ближайший онлайн-урок» and on the lesson page, for
+  the teacher in the schedule and on the lesson page. The student's lesson page also leads to the tasks.
+- **Student link.** Normally `/student/online/<lessonId>`. Without a session the proxy sends the student to
   `/login?next=<that path>` and back after sign-in (`nextPathFor` in `src/lib/session-token.ts` only accepts paths
-  inside the role's own area). «Вход по секретной ссылке без пароля» in the slot is for a student who has no
-  account they use: their link is `/onlayn/<joinToken>` (public, noindex, the call fills the page), new every
-  lesson; «Новая ссылка» replaces it. For other lessons that address only redirects to the cabinet, and the call API
-  refuses the token.
-- **Call across the cabinet.** The call lives in `StudentCallProvider` (`src/components/online/StudentCall.tsx`),
-  mounted in `src/app/student/layout.tsx`, so it is not recreated while the student moves between the lesson,
-  tasks and the editor. Once in, the video shrinks into a floating window (drag by its header, small/large; place
-  kept per tab in sessionStorage). A full page reload does end the call: the student knocks again.
-- **Student's work.** «Открыть работу ученика» in the teacher room shows, next to the video, the task the student
-  has open (the page path is reported with every state poll, `OnlineLesson.studentPath`), its code as last
-  autosaved (`CodeDraft`, read only, refreshed every 4 s; the editor saves at most 5 s after the first change while
-  typing) and the result run in the teacher's own isolated frame (`src/lib/online/work.ts`,
-  `StudentWorkPanel.tsx`). The console there is the teacher's run, not the student's.
-- **Entry.** The student's «Войти на урок» opens 5 minutes before the start, the teacher's 15; both close 15 minutes after
-  the end. The student waits in the waiting room until the teacher lets them in («Впустить»); a room holds two
-  people at most. With lessons back to back the next student's knock is shown in the room, and «Завершить урок и перейти к следующему»
-  ends this lesson (stopping and sending any recording) and opens the next room.
-- **Video.** `src/lib/online/call/` hides the provider behind one `Call` interface (`createCall`). Production uses
-  Daily (`daily.ts`, call object SDK, no Daily UI): the server creates a private room per lesson
-  (`codov-<lessonId>`, knocking on, `max_participants` 2, closes at the lesson end) and gives the teacher an owner
-  token (`src/lib/online/rooms.ts`). Free plan: 10,000 participant-minutes a month ≈ 83 one-hour lessons of two.
-  Without `DAILY_API_KEY` dev uses `local.ts` (two tabs of one browser, BroadcastChannel + WebRTC) and production
-  shows «Видео не подключено». Groups later = a new implementation of the same interface.
-- **Recording** (teacher only, manual, Chrome or Edge on a computer). «Начать запись» records the teacher's screen
-  share and microphone, no cameras; the student's voice only with the switch on. Without a screen share the button
-  first offers to start one. The student sees «Идёт запись…» only while it runs. Each start/stop is a segment;
-  the topic field goes into the caption. In the browser (`src/lib/online/recorder.ts`, mediabunny + WebCodecs):
-  MP4, H.264 + AAC, fast start, at most 1920 px wide, 10 fps, a key frame every 20 s, ~1 Mbit/s target. A part is
-  closed at 42 MB or 20 minutes, so every part plays on its own (Telegram on iPhone too) and stays under the
-  50 MB Bot API limit.
+  inside the role's own area). «Ученик без аккаунта: вход по секретной ссылке» in the slot: their link is
+  `/onlayn/<joinToken>` (public, noindex; with Meet a simple page with the Meet button), new every lesson; «Новая
+  ссылка» in the lesson card replaces it. For other lessons that address only redirects to the cabinet, and the
+  lesson API refuses the token.
+- **While the lesson is on (Meet).** `StudentCallProvider` (`src/components/online/StudentCall.tsx`, mounted in
+  `src/app/student/layout.tsx`) knows the student's lesson of today. From 5 minutes before the start it reports
+  the page the student has open every 10 s and on every move, and keeps a small badge on all cabinet pages: «Идёт
+  онлайн-урок» (or «Идёт запись…» while the teacher records) with the Meet button. (With Daily the same provider
+  holds the call and the floating video window; a full reload ends that call.)
+- **Student's work.** «Открыть работу ученика» on the teacher's page shows the task the student has open
+  (`OnlineLesson.studentPath`), its code as last autosaved (`CodeDraft`, read only, refreshed every 4 s; the editor
+  saves at most 5 s after the first change while typing) and the result run in the teacher's own isolated frame
+  (`src/lib/online/work.ts`, `StudentWorkPanel.tsx`). The console there is the teacher's run, not the student's.
+- **Teacher's lesson page (Meet).** No video: the Meet button, «Показать экран», «Начать запись», topic,
+  «Открыть работу ученика», «Завершить урок» (stops and sends the recording) and, with lessons back to back,
+  «Завершить урок и перейти к следующему». The page opens 15 minutes before the start. Meet runs in another tab:
+  recording goes on while this tab is in the background (checked with the tab hidden for 400 s: the part has every
+  second and every frame; the part size is checked on every encoded packet, not only by a timer Chrome may slow
+  down).
+- **Recording** (teacher only, manual, Chrome or Edge on a computer). «Начать запись» records the shared window
+  and the teacher's microphone (with Meet the microphone is taken when the recording starts; Meet keeps its own).
+  Share the window with the code, not the Meet tab or the whole screen: otherwise the student's camera ends up in
+  the recording. The student's voice is not recorded with Meet (with Daily: only with the switch on). The student
+  sees «Идёт запись…» only while it runs. Each start/stop is a segment; the topic field goes into the caption. In the
+  browser (`src/lib/online/recorder.ts`, mediabunny + WebCodecs): MP4, H.264 + AAC, fast start, at most 1920 px
+  wide, 10 fps, a key frame every 20 s, ~1 Mbit/s target. A part is closed at 42 MB or 20 minutes, so every part
+  plays on its own (Telegram on iPhone too) and stays under the 50 MB Bot API limit.
   Measured on a Retina screen with code: ~0.9 Mbit/s, ~6.6 MB a minute, a part every ~6 minutes; code stays
   readable at every setting tried, including right after scrolling. A 500 kbit/s target is not reachable: the
   hardware encoder ignores it and key frames (~300 KB) dominate, so the target was raised to 1 Mbit/s and key
@@ -238,7 +249,7 @@ Telegram channel; the site, its servers and the database never hold a video file
 - **Delivery.** Parts wait in IndexedDB (`src/lib/online/uploads.ts`) and go one by one: the site signs a ticket
   (`RECORDING_RELAY_SECRET`, HMAC, 2 hours: caption, size, duration) → the browser uploads the file straight to the
   Worker → the Worker streams it to `sendVideo` in the channel. Vercel never sees the file (its body limit is
-  4.5 MB). Failed parts retry (15 s … 5 min), survive a closed tab and resume on the room page or /admin/online.
+  4.5 MB). Failed parts retry (15 s … 5 min), survive a closed tab and resume on the lesson page or /admin/online.
   Caption: student, date and time, topic, «Отрезок N · часть k из M» (M is added by editing the caption once the
   segment stops). After the lesson the channel gets «✅ Запись полная» or «⚠️ Запись неполная» with the parts that
   did not arrive (waits up to 20 minutes for late parts).
@@ -249,37 +260,50 @@ Telegram channel; the site, its servers and the database never hold a video file
   `TELEGRAM_RECORDINGS_CHAT_ID`). «Отправить запись ученику» in the lesson card (on by default) switches it off for
   one lesson. An incomplete recording is not sent: forward the parts by hand. A blocked bot unlinks that chat.
 - **Cron.** `/api/cron/telegram` also runs `runOnlineJobs()` (`src/lib/online/jobs.ts`): creates lessons, closes
-  finished lessons and their Daily rooms, sends summaries, and 10–15 minutes before a lesson sends the student and
-  their parents (if their Telegram is linked) a reminder with the link, in their language. No new scheduler job.
-- **Database.** `OnlineSlot`, `OnlineLesson`, `RecordingSegment`, `RecordingPart` (number, duration, size, Telegram
-  message id; never the video).
+  finished lessons (and Daily rooms), sends summaries, and about 5 minutes before a lesson (one starting within
+  6 minutes, so with the 5-minute scheduler it lands 1–6 minutes before) sends the reminder: to the student and their
+  parents who linked Telegram, in their language, buttons «Darsga kirish» (the Meet link) and «Topshiriqlar (Codov)»
+  (the lesson page); to the teacher in `TELEGRAM_ADMIN_CHAT_ID`: the student's name, «Войти на урок» (Meet) and
+  «Страница урока». With Daily: one button, the lesson page. No new scheduler job.
+- **Database.** `OnlineSlot` (with `meetUrl`), `OnlineLesson` (`meetUrl` copied from the slot), `RecordingSegment`,
+  `RecordingPart` (number, duration, size, Telegram message id; never the video).
 
-### Setting it up (owner)
+### Setting it up (owner, Google Meet mode)
 
-1. **Telegram channel.** Create a private channel for recordings, add the site's bot (@Codov_uz_bot, the same bot
+No Daily account is needed.
+
+1. **Meet rooms.** In Google Meet (the teacher's Google account) make one permanent meeting per slot: «Новая
+   встреча» → «Создать встречу для использования в будущем», copy the `https://meet.google.com/…` link. Paste it into
+   «Ссылка Google Meet» of the slot on /admin/online (old slots without a link show «нет ссылки Meet»: open, paste,
+   save). Meet's own waiting room decides who gets in: admit only your student.
+2. **Telegram channel.** Create a private channel for recordings, add the site's bot (@Codov_uz_bot, the same bot
    as `TELEGRAM_BOT_TOKEN`) as an administrator who can post and edit messages. Get the channel id (`-100…`,
    e.g. forward a post to @userinfobot or open it in web.telegram.org).
-2. **Worker.** In `deploy/cloudflare/recording-relay`: `npx wrangler login`, then `npx wrangler deploy`. Set the
+3. **Worker.** In `deploy/cloudflare/recording-relay`: `npx wrangler login`, then `npx wrangler deploy`. Set the
    secrets yourself: `npx wrangler secret put TELEGRAM_BOT_TOKEN` (the same bot), `TELEGRAM_CHAT_ID` (the channel),
    `RELAY_SECRET` (a new long random string, e.g. `openssl rand -base64 48`). `ALLOWED_ORIGINS` in
    `wrangler.toml` lists the sites allowed to upload. Free plan: 100 MB request body, enough for 42 MB parts.
-3. **Daily.** Make an account at daily.co, Developers → API key.
-4. **Vercel** (Production only): `DAILY_API_KEY`, `RECORDING_RELAY_URL` (the Worker's `https://….workers.dev`),
-   `RECORDING_RELAY_SECRET` (the same value as `RELAY_SECRET`), `TELEGRAM_RECORDINGS_CHAT_ID`. Redeploy. The
-   «Подключение» box on /admin/online shows what is still missing. Previews have no `TELEGRAM_*`: no reminders,
-   summaries or caption edits there.
-5. **Trial call first.** Before real lessons: open a lesson room on the Mac (Chrome), the student link on a phone on
-   Uzbek mobile internet (not Wi-Fi); check sound, video, screen share with code, and one short recording reaching
-   the channel and playing on an iPhone. If calls are poor, the plan is P2P + TURN (Cloudflare TURN) behind the
-   same `Call` interface.
+4. **Vercel** (Production only): `RECORDING_RELAY_URL` (the Worker's `https://….workers.dev`),
+   `RECORDING_RELAY_SECRET` (the same value as `RELAY_SECRET`), `TELEGRAM_RECORDINGS_CHAT_ID`; check that
+   `TELEGRAM_ADMIN_CHAT_ID` is set (the teacher's reminders). Leave `ONLINE_VIDEO` and `DAILY_API_KEY` unset.
+   Redeploy. The «Подключение» box on /admin/online shows «Видео: Google Meet» and whether recordings are set up.
+   Previews have no `TELEGRAM_*`: no reminders, summaries or caption edits there.
+5. **Trial lesson first.** A slot for a test student a few minutes ahead: the Meet button on both sides, the
+   reminder in Telegram, the student opens a task in the cabinet and the teacher sees the code, a 2-minute recording
+   of the code window with Meet in front, the part in the channel, playing on an iPhone, the copy to the student.
+
+To switch the video on the site back on later: `ONLINE_VIDEO=daily` + `DAILY_API_KEY` (daily.co → Developers →
+API key) in Vercel, redeploy.
 
 ### Testing locally
 
-Without `DAILY_API_KEY` the room uses the local provider: open the teacher room and the student link in two tabs
-of one Chrome. Tabs of one browser share one session, so for a click-through use a slot with the secret link on
-(`/onlayn/<token>` needs no sign-in). The cabinet room itself needs Daily (two browsers, two sessions). For recordings without real Telegram, run the Worker under Node with a stand-in Telegram
-(`TELEGRAM_API` points to it) and set `RECORDING_RELAY_URL`/`RECORDING_RELAY_SECRET` in the dev server's env.
-Never use the production bot token for tests.
+The dev server runs in Meet mode by default. To try the Daily pages without an account, start it with
+`ONLINE_VIDEO=daily`: the room uses the local provider (two tabs of one Chrome; tabs of one browser share one
+session, so use a slot with the secret link: `/onlayn/<token>` needs no sign-in). For recordings without real
+Telegram, run the Worker under Node with a stand-in Telegram (`TELEGRAM_API` points to it) and set
+`RECORDING_RELAY_URL`/`RECORDING_RELAY_SECRET` in the dev server's env. Never use the production bot token for
+tests. A browser driven by Playwright keeps every tab "visible": to check recording in a background tab, drive
+plain Chrome over the DevTools protocol.
 
 ## Privacy policy and cookies
 

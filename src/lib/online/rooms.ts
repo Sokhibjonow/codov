@@ -5,24 +5,33 @@ import { closesAt, opensAt, type LessonTimes } from "./schedule";
 // The browser side (src/lib/online/call) gets this JoinInfo and never talks to the provider's API.
 //
 // Providers:
-//   daily — Daily.co rooms (env DAILY_API_KEY). Private room, knocking on, at most 2 people: the teacher
+//   meet  — the default: the lesson happens in Google Meet, at the slot's one permanent link. No video on our
+//           pages (no waiting room either: Meet has its own); the pages only open that link in a new tab.
+//   daily — switched on with ONLINE_VIDEO=daily. Daily.co rooms (env DAILY_API_KEY). Private room, knocking on, at most 2 people: the teacher
 //           joins with an owner token, the student without one and waits until the teacher lets them in.
-//   local — two tabs of one browser on a developer's machine (no account, no network). Never in production.
+//   local — with ONLINE_VIDEO=daily but no DAILY_API_KEY, on a developer's machine: two tabs of one browser
+//           (no account, no network). Never in production.
 // Another provider (P2P + TURN, LiveKit…) is one more branch here and one more file in src/lib/online/call.
 
 export type JoinInfo =
+  | { provider: "meet"; url: string | null }
   | { provider: "daily"; url: string; token?: string }
   | { provider: "local"; room: string };
 
 export type ProviderName = JoinInfo["provider"];
 
+/** How lessons run: in Google Meet (default) or with the video on the site itself (ONLINE_VIDEO=daily) */
+export type VideoMode = "meet" | "daily";
+export const videoMode = (): VideoMode => (process.env.ONLINE_VIDEO === "daily" ? "daily" : "meet");
+
 export function callProvider(): ProviderName | null {
+  if (videoMode() === "meet") return "meet";
   if (process.env.DAILY_API_KEY) return "daily";
   if (process.env.NODE_ENV !== "production") return "local";
   return null;
 }
 
-type RoomLesson = LessonTimes & { id: string; providerRoom: string | null };
+type RoomLesson = LessonTimes & { id: string; providerRoom: string | null; meetUrl: string | null };
 
 const DAILY_API = "https://api.daily.co/v1";
 
@@ -73,6 +82,7 @@ async function dailyRoom(lesson: RoomLesson) {
 
 export async function joinInfo(lesson: RoomLesson, who: "teacher" | "student", userName: string): Promise<JoinInfo> {
   const provider = callProvider();
+  if (provider === "meet") return { provider, url: lesson.meetUrl };
   if (provider === "local") return { provider, room: lesson.id };
   if (provider !== "daily") throw new Error("no call provider configured");
 

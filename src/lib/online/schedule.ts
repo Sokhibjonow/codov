@@ -3,8 +3,9 @@ import { prisma } from "../db";
 import { addDays, tashkentToday } from "../format";
 
 // Online lessons on a weekly schedule. Times are Tashkent (UTC+5 all year, no daylight saving).
-// A slot (student + weekday + time) makes one lesson per week; lessons are made a week ahead, each with
-// its own secret student link and its own video room, so last week's link never opens this week's room.
+// A slot (student + weekday + time + its one Google Meet link) makes one lesson per week; lessons are made
+// a week ahead. Each lesson has its own secret token (the page of a student without an account) and, with
+// Daily switched on, its own video room.
 
 const MINUTE = 60_000;
 /** The student may come in this long before the start */
@@ -81,7 +82,7 @@ export async function ensureLessons(now = new Date()) {
   const slots = await prisma.onlineSlot.findMany({ where: { isActive: true, student: { isActive: true } } });
   if (slots.length === 0) return 0;
   const today = tashkentToday();
-  const rows: { slotId: string; studentId: string; startsAt: Date; durationMin: number; fallbackUrl: string | null; guestLink: boolean; joinToken: string }[] = [];
+  const rows: { slotId: string; studentId: string; startsAt: Date; durationMin: number; meetUrl: string | null; guestLink: boolean; joinToken: string }[] = [];
   for (let i = 0; i < AHEAD_DAYS; i++) {
     const day = addDays(today, i);
     const weekday = isoWeekday(day);
@@ -94,7 +95,7 @@ export async function ensureLessons(now = new Date()) {
         studentId: slot.studentId,
         startsAt,
         durationMin: slot.durationMin,
-        fallbackUrl: slot.fallbackUrl,
+        meetUrl: slot.meetUrl,
         guestLink: slot.guestLink,
         joinToken: newJoinToken(),
       });
@@ -141,8 +142,8 @@ export async function closeFinishedLessons(now = new Date()) {
 
 export const SAFE_URL = /^https:\/\/[^\s<>"']+$/;
 
-/** A spare-room address: only https links, so the page never shows a javascript: link */
-export function cleanFallbackUrl(value: string) {
+/** A Meet address: only https links, so a page never shows a javascript: link. null = empty, undefined = bad */
+export function cleanMeetUrl(value: string) {
   const url = value.trim();
   if (!url) return null;
   return SAFE_URL.test(url) && url.length <= 300 ? url : undefined;
@@ -157,7 +158,13 @@ export async function nextOnlineLesson(studentId: string, now = new Date()) {
       startsAt: { gte: new Date(now.getTime() - 4 * 60 * MINUTE), lte: new Date(now.getTime() + 24 * 60 * MINUTE) },
     },
     orderBy: { startsAt: "asc" },
-    select: { id: true, startsAt: true, durationMin: true },
+    select: { id: true, startsAt: true, durationMin: true, meetUrl: true },
   });
   return lessons.find((lesson) => closesAt(lesson) > now) ?? null;
 }
+
+/** When the way in opens and closes, as the browser needs it (the join button appears and goes by itself) */
+export const lessonWindow = (lesson: LessonTimes, who: "teacher" | "student") => ({
+  opensAt: opensAt(lesson, who).toISOString(),
+  closesAt: closesAt(lesson).toISOString(),
+});

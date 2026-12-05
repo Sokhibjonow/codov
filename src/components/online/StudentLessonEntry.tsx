@@ -3,27 +3,32 @@
 import { ClipboardList, Loader2, Video } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
+import { MeetButton } from "./MeetButton";
 import { type LessonKey, useStudentCall } from "./StudentCall";
 
 /**
- * The lesson page's card: waits for the room to open, joins, shows the waiting room and errors. The call
- * itself is in StudentCallProvider, so it goes on when the student opens a task.
+ * The lesson page's card. Google Meet (default): the way into Meet once it opens and, in the cabinet, the way
+ * to the tasks. Daily: waits for the room to open, joins, shows the waiting room and errors; the call itself
+ * is in StudentCallProvider, so it goes on when the student opens a task.
  */
 export function StudentLessonEntry({
   lessonKey,
   helloText,
   earlyText,
-  fallbackUrl,
+  meetUrl,
+  meetWindow,
   assignmentsHref,
 }: {
   lessonKey: LessonKey;
   helloText: string;
   earlyText: string;
-  fallbackUrl: string | null;
-  /** In the cabinet: where the student does tasks during the call */
+  /** The slot's Meet link: the lesson itself (Meet mode) or the spare room (Daily) */
+  meetUrl: string | null;
+  meetWindow: { opensAt: string; closesAt: string };
+  /** In the cabinet: where the student does tasks during the lesson */
   assignmentsHref?: string;
 }) {
-  const { t, phase, status, devicesError, watch, join, leave } = useStudentCall();
+  const { t, video, phase, status, devicesError, watch, join, leave } = useStudentCall();
   const id = "lessonId" in lessonKey ? lessonKey.lessonId : lessonKey.token;
   const isLesson = "lessonId" in lessonKey;
 
@@ -38,7 +43,24 @@ export function StudentLessonEntry({
       {phase === "over" && <p className="font-bold">{t.studentOver}</p>}
       {phase === "cancelled" && <p className="font-bold text-danger">{t.studentCancelled}</p>}
 
-      {phase === "open" && status === "idle" && (
+      {video === "meet" && phase === "open" && (
+        <>
+          <p className="text-sm text-muted">{assignmentsHref ? t.studentMeetHint : t.studentMeetGuestHint}</p>
+          {meetUrl ? (
+            <MeetButton href={meetUrl} {...meetWindow} label={t.studentJoin} className="btn btn-primary w-full" />
+          ) : (
+            <p className="text-danger">{t.noMeetLinkHint}</p>
+          )}
+          {assignmentsHref && (
+            <Link href={assignmentsHref} className="btn w-full border border-border bg-surface">
+              <ClipboardList size={18} />
+              {t.toAssignments}
+            </Link>
+          )}
+        </>
+      )}
+
+      {video === "daily" && phase === "open" && status === "idle" && (
         <>
           <p className="text-sm text-muted">{t.studentJoinHint}</p>
           <button type="button" className="btn btn-primary w-full" onClick={() => void join()}>
@@ -84,8 +106,8 @@ export function StudentLessonEntry({
         </>
       )}
       {devicesError && <p className="text-sm text-danger">{t.devicesError}</p>}
-      {fallbackUrl && phase === "open" && (
-        <a href={fallbackUrl} target="_blank" rel="noreferrer" className="block text-sm text-primary underline">
+      {video === "daily" && meetUrl && phase === "open" && (
+        <a href={meetUrl} target="_blank" rel="noreferrer" className="block text-sm text-primary underline">
           {t.fallbackLink}
         </a>
       )}

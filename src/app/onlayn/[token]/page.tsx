@@ -6,11 +6,13 @@ import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
-import { opensAt, tashkentClock } from "@/lib/online/schedule";
+import { videoMode } from "@/lib/online/rooms";
+import { lessonWindow, opensAt, tashkentClock } from "@/lib/online/schedule";
 
 // The secret link of an online lesson. No password: the link is the key, for this one lesson only, and only
-// for a student without a platform account (the slot's "вход по секретной ссылке"). A student with an account
-// is sent to the lesson in their cabinet, signing in first if needed.
+// for a student without a platform account (the slot's "вход по секретной ссылке"). Google Meet (default): a
+// simple page with the button into Meet. Daily: the call on the whole page. A student with an account is sent
+// to the lesson in their cabinet, signing in first if needed.
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -28,16 +30,18 @@ export default async function OnlineLessonPage({ params }: { params: Promise<{ t
   if (!lesson || !lesson.student.isActive) notFound();
   if (!lesson.guestLink) redirect(`/student/online/${lesson.id}`);
   const to = t.online;
+  const video = videoMode();
   const when = `${formatDay(tashkentDay(lesson.startsAt), locale, { weekday: "long", day: "numeric", month: "long" })}, ${tashkentClock(lesson.startsAt)}`;
 
   return (
-    <StudentCallProvider t={to} mode="full">
+    <StudentCallProvider t={to} mode="full" video={video}>
       <main className="grid min-h-dvh place-items-center bg-background p-4">
         <StudentLessonEntry
           lessonKey={{ token }}
           helloText={format(to.studentHello, { name: lesson.student.firstName, when })}
-          earlyText={format(to.studentEarly, { time: tashkentClock(opensAt(lesson, "student")) })}
-          fallbackUrl={lesson.fallbackUrl}
+          earlyText={format(video === "meet" ? to.studentEarlyMeet : to.studentEarly, { time: tashkentClock(opensAt(lesson, "student")) })}
+          meetUrl={lesson.meetUrl}
+          meetWindow={lessonWindow(lesson, "student")}
         />
       </main>
     </StudentCallProvider>

@@ -128,9 +128,12 @@ export class SegmentRecorder {
     await this.openPart();
     this.timer = setInterval(() => {
       const part = this.current;
-      if (!part || this.stopped) return;
-      if (part.bytes >= PART_BYTES || this.elapsed(part.startedAt) >= PART_MAX_SEC) void this.rotate();
+      if (part && this.isFull(part)) void this.rotate();
     }, 1000);
+  }
+
+  private isFull(part: OpenPart) {
+    return !this.stopped && (part.bytes >= PART_BYTES || this.elapsed(part.startedAt) >= PART_MAX_SEC);
   }
 
   private async openPart() {
@@ -150,6 +153,9 @@ export class SegmentRecorder {
     };
     const count = (packet: { byteLength: number }) => {
       part.bytes += packet.byteLength;
+      // Checked on every packet too, not only by the 1-second timer: with Meet in front, this tab is in the
+      // background, where Chrome may run timers only once a minute, and a part must still close before 50 MB
+      if (this.current === part && this.isFull(part)) void this.rotate();
     };
     const video = new MediaStreamVideoTrackSource(screen as MediaStreamVideoTrack, {
       codec: "avc",

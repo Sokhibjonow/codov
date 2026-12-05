@@ -14,7 +14,9 @@ import { getStudentHelp } from "@/lib/help-data";
 import { getStudentCourses, getTrialOffer, pick } from "@/lib/learning";
 import { countAcceptedWorks, getOwnPortfolio } from "@/lib/portfolio";
 import { getStudentTasks, getTeacherReplies, nextTasks } from "@/lib/student-tasks";
-import { nextOnlineLesson } from "@/lib/online/schedule";
+import { videoMode } from "@/lib/online/rooms";
+import { lessonWindow, nextOnlineLesson } from "@/lib/online/schedule";
+import { MeetButton } from "@/components/online/MeetButton";
 
 export default async function StudentDashboard() {
   const user = await requireUser("STUDENT");
@@ -30,6 +32,7 @@ export default async function StudentDashboard() {
     nextOnlineLesson(user.id),
   ]);
   const portfolioOn = !!portfolio?.isPublic;
+  const meet = videoMode() === "meet";
 
   const current = courses.find((c) => c.nextLesson);
   // The hero shows the course in progress, or the last course when everything is done
@@ -42,16 +45,27 @@ export default async function StudentDashboard() {
   return (
     <>
       {onlineLesson && (
-        <Link
-          href={`/student/online/${onlineLesson.id}`}
-          className="card mb-5 flex flex-wrap items-center gap-3 border-primary/40 bg-primary/5 transition-colors hover:bg-primary/10"
-        >
+        // «Ближайший онлайн-урок»: the lesson page, and (Meet) the way into Meet from 5 minutes before the start
+        <div className="card mb-5 flex flex-wrap items-center gap-3 border-primary/40 bg-primary/5">
           <Video size={22} className="shrink-0 text-primary" />
           <span className="min-w-0 flex-1 font-extrabold">
             {format(t.online.upcomingLesson, { when: formatDateTime(onlineLesson.startsAt, locale) })}
           </span>
-          <span className="btn btn-primary text-sm">{t.online.openLesson}</span>
-        </Link>
+          <Link
+            href={`/student/online/${onlineLesson.id}`}
+            className={`btn text-sm ${meet ? "border border-border bg-surface" : "btn-primary"}`}
+          >
+            {t.online.openLesson}
+          </Link>
+          {meet && (
+            <MeetButton
+              href={onlineLesson.meetUrl}
+              {...lessonWindow(onlineLesson, "student")}
+              label={t.online.studentJoin}
+              className="btn btn-primary text-sm"
+            />
+          )}
+        </div>
       )}
       <section className="student-hero relative mb-5 overflow-hidden rounded-3xl border border-border p-5 sm:p-7 md:p-8">
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">

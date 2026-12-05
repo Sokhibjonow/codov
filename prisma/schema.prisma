@@ -772,8 +772,9 @@ model OnlineSlot {
   // Minutes after midnight, Tashkent time: 19:15 = 1155
   startMinute Int
   durationMin Int            @default(60)
-  // A spare room (Google Meet) shown on the lesson page if the video doesn't work
-  fallbackUrl String?
+  // The slot's one permanent Google Meet link: the lessons happen there (with Daily switched on, it is the
+  // spare room if the video on the site doesn't work). Required in the form; null only in old rows.
+  meetUrl     String?
   // A student without a platform account: enters by the secret link /onlayn/<token>, no password.
   // Otherwise the lesson opens in the student's cabinet under their own session.
   guestLink   Boolean        @default(false)
@@ -800,11 +801,12 @@ model OnlineLesson {
   startsAt       DateTime
   durationMin    Int                @default(60)
   status         OnlineLessonStatus @default(SCHEDULED)
-  // The student's secret link for this one lesson: /onlayn/<joinToken>
+  // The secret link of a student without an account, for this one lesson: /onlayn/<joinToken>
   joinToken      String             @unique
   // Copied from the slot: the secret link works only for a student without an account
   guestLink      Boolean            @default(false)
-  fallbackUrl    String?
+  // The slot's Meet link, copied (and kept in step when the slot changes)
+  meetUrl        String?
   // The call provider's room, made when someone first opens the lesson
   providerRoom   String?
   // Filled in by the teacher; goes into the recording captions

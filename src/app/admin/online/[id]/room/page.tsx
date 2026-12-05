@@ -6,7 +6,8 @@ import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
-import { opensAt, tashkentClock } from "@/lib/online/schedule";
+import { videoMode } from "@/lib/online/rooms";
+import { lessonWindow, opensAt, tashkentClock } from "@/lib/online/schedule";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -37,13 +38,17 @@ export default async function TeacherRoomPage({
       dict={t}
       teacherName={`${teacher.firstName} ${teacher.lastName}`.trim()}
       autoJoin={auto === "1"}
+      video={videoMode()}
       lesson={{
         id: lesson.id,
         studentName: `${lesson.student.firstName} ${lesson.student.lastName}`.trim(),
         whenText: `${formatDay(tashkentDay(lesson.startsAt), locale)}, ${tashkentClock(lesson.startsAt)}`,
         opensText: format(t.online.opensAt, { time: tashkentClock(opensAt(lesson, "teacher")) }),
         topic: lesson.topic ?? "",
-        fallbackUrl: lesson.fallbackUrl,
+        meetUrl: lesson.meetUrl,
+        // The Meet button appears together with the student's (5 minutes before the start)
+        meetWindow: lessonWindow(lesson, "student"),
+        meetOpensText: format(t.online.meetOpensAt, { time: tashkentClock(opensAt(lesson, "student")) }),
       }}
     />
   );

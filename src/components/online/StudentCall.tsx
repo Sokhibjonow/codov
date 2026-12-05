@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { createCall, type Call, type CallStatus, type JoinInfo, type Network, type Peer } from "@/lib/online/call";
 import { canShareScreen, getCameraAndMic, getScreen, postJson, presentTracks, RemoteAudio, VideoTile } from "./media";
+import { MeetButton } from "./MeetButton";
 
 // The student's side of an online lesson. The call lives in this provider, which sits in the student's
 // cabinet layout (src/app/student/layout.tsx): it survives moving between the lesson, a task and the editor,
@@ -13,15 +14,22 @@ import { canShareScreen, getCameraAndMic, getScreen, postJson, presentTracks, Re
 // only asks the provider to watch a lesson and to join it.
 // A student without an account (secret link /onlayn/<token>) gets the same provider in "full" mode: no cabinet
 // around it, so the call takes the whole screen.
+// With Google Meet (the default, `video="meet"`) there is no call here: the lesson is in Meet's own tab. The
+// provider then only follows the student's current lesson (`current`, from the layout): while it is on, the
+// page the student has open is reported (the teacher's "Открыть работу ученика") and a small badge with the
+// Meet button and the recording indicator stays on every cabinet page.
 
 type T = Dictionary["online"];
 export type Phase = "early" | "open" | "over" | "cancelled";
 export type LessonKey = { lessonId: string } | { token: string };
+/** The student's lesson of today (Meet mode): its way in and when it is open */
+export type CurrentLesson = { lessonId: string; meetUrl: string | null; opensAt: string; closesAt: string };
 
 const POLL_MS = 10_000;
 
 type CallState = {
   t: T;
+  video: "meet" | "daily";
   phase: Phase | null;
   status: CallStatus | "idle";
   devicesError: boolean;
@@ -41,7 +49,19 @@ export function useStudentCall() {
 
 const keyId = (key: LessonKey | null) => (key ? ("lessonId" in key ? `l:${key.lessonId}` : `t:${key.token}`) : "");
 
-export function StudentCallProvider({ t, mode = "float", children }: { t: T; mode?: "float" | "full"; children: ReactNode }) {
+export function StudentCallProvider({
+  t,
+  mode = "float",
+  video = "daily",
+  current = null,
+  children,
+}: {
+  t: T;
+  mode?: "float" | "full";
+  video?: "meet" | "daily";
+  current?: CurrentLesson | null;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const [key, setKey] = useState<LessonKey | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
@@ -63,23 +83,43 @@ export function StudentCallProvider({ t, mode = "float", children }: { t: T; mod
   const screenRef = useRef<MediaStream | null>(null);
   const pathRef = useRef(pathname);
   const watchingRef = useRef(false);
+  // Meet: the current lesson while it is on (5 minutes before the start … 15 minutes after the end)
+  const [currentOn, setCurrentOn] = useState(false);
+  const autoKeyRef = useRef<LessonKey | null>(null);
+
+  useEffect(() => {
+    if (video !== "meet" || !current) return;
+    const opens = Date.parse(current.opensAt);
+    const closes = Date.parse(current.closesAt);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const now = Date.now();
+      const on = now >= opens && now <= closes;
+      autoKeyRef.current = on ? { lessonId: current.lessonId } : null;
+      setCurrentOn(on);
+      const next = now < opens ? opens - now : on ? closes - now : null;
+      if (next !== null) timer = setTimeout(tick, Math.min(next + 500, 60_000));
+    };
+    timer = setTimeout(tick, 0);
+    return () => clearTimeout(timer);
+  }, [video, current]);
 
   const poll = useCallback(async () => {
-    const current = keyRef.current;
-    if (!current) return;
+    const lesson = keyRef.current ?? autoKeyRef.current;
+    if (!lesson) return;
     const data = await postJson<{ phase: Phase; recording: boolean }>("/api/online/student", {
-      ...current,
+      ...lesson,
       action: "state",
       path: pathRef.current,
     }).catch(() => null);
-    if (!data || keyRef.current !== current) return;
+    if (!data || (keyRef.current ?? autoKeyRef.current) !== lesson) return;
     setPhase(data.phase);
     setServerRecording(data.recording);
   }, []);
 
-  // While a lesson is watched or the call is on: every 10 s, and at once on moving to another page
-  // (the teacher's "Открыть работу ученика" follows the student to the task they opened)
-  const active = keyId(key);
+  // While a lesson is watched, the call is on or (Meet) the current lesson is on: every 10 s, and at once on
+  // moving to another page (the teacher's "Открыть работу ученика" follows the student to the task they opened)
+  const active = keyId(key) || (currentOn && current ? `l:${current.lessonId}` : "");
   useEffect(() => {
     if (!active) return;
     const first = setTimeout(poll, 0);
@@ -92,10 +132,10 @@ export function StudentCallProvider({ t, mode = "float", children }: { t: T; mod
 
   useEffect(() => {
     pathRef.current = pathname;
-    if (!callRef.current) return;
+    if (!callRef.current && !(video === "meet" && autoKeyRef.current)) return;
     const timer = setTimeout(poll, 300);
     return () => clearTimeout(timer);
-  }, [pathname, poll]);
+  }, [pathname, poll, video]);
 
   const stopMedia = () => {
     mediaRef.current.forEach((track) => track.stop());
@@ -239,8 +279,11 @@ export function StudentCallProvider({ t, mode = "float", children }: { t: T; mod
   };
 
   return (
-    <CallContext.Provider value={{ t, phase, status, devicesError, watch, join, leave }}>
+    <CallContext.Provider value={{ t, video, phase, status, devicesError, watch, join, leave }}>
       {children}
+      {video === "meet" && currentOn && current && mode === "float" && !pathname.startsWith("/student/online") && (
+        <MeetBadge t={t} current={current} recording={phase === "open" && serverRecording} />
+      )}
       {inCall && <RemoteAudio track={peer?.audio ?? null} />}
       {inCall && (mode === "full" ? <FullCall {...view} /> : <FloatingCall {...view} />)}
     </CallContext.Provider>
@@ -424,6 +467,22 @@ function FloatingCall(v: CallView) {
         <Stage v={v} small={!box.large} />
       </div>
       <Controls v={v} compact />
+    </div>
+  );
+}
+
+/** Meet mode: while the lesson is on, on every cabinet page — the way back to Meet, and the recording indicator */
+function MeetBadge({ t, current, recording }: { t: T; current: CurrentLesson; recording: boolean }) {
+  return (
+    <div
+      role="status"
+      className="fixed bottom-[88px] right-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-2 shadow-xl"
+    >
+      <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
+        <Circle size={10} className={recording ? "shrink-0 animate-pulse fill-red-600 text-red-600" : "shrink-0 fill-green-600 text-green-600"} />
+        <span className="truncate">{recording ? t.recordingBadge : t.meetChip}</span>
+      </span>
+      <MeetButton href={current.meetUrl} opensAt={current.opensAt} closesAt={current.closesAt} label={t.studentJoin} className="btn btn-primary shrink-0 text-sm" />
     </div>
   );
 }

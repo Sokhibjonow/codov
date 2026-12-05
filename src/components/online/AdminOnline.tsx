@@ -15,7 +15,7 @@ export type SlotValues = {
   weekday: number;
   time: string;
   durationMin: number;
-  fallbackUrl: string;
+  meetUrl: string;
   guestLink: boolean;
 };
 
@@ -69,9 +69,9 @@ export function SlotForm({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-sm font-bold">{t.fallback}</span>
-        <input name="fallbackUrl" type="url" className="input" placeholder="https://meet.google.com/…" defaultValue={values?.fallbackUrl ?? ""} />
-        <span className="mt-1 block text-xs text-muted">{t.fallbackHint}</span>
+        <span className="mb-1.5 block text-sm font-bold">{t.meetLink}</span>
+        <input name="meetUrl" type="url" className="input" placeholder="https://meet.google.com/…" defaultValue={values?.meetUrl ?? ""} required />
+        <span className="mt-1 block text-xs text-muted">{t.meetLinkHint}</span>
       </label>
       <label className="flex items-start gap-2">
         <input name="guestLink" type="checkbox" className="mt-1" defaultChecked={values?.guestLink ?? false} />
@@ -113,7 +113,7 @@ export function CopyLink({ url, label, copiedLabel }: { url: string; label: stri
   );
 }
 
-/** A lesson's card: topic and spare link, a new student link, cancel / bring back */
+/** A lesson's card: topic, copy to the student, a new secret link (student without an account), cancel / bring back */
 export function LessonCard({
   action,
   t,
@@ -121,7 +121,7 @@ export function LessonCard({
 }: {
   action: FormAction;
   t: T;
-  lesson: { id: string; topic: string; fallbackUrl: string; status: string; sendToStudent: boolean };
+  lesson: { id: string; topic: string; guestLink: boolean; status: string; sendToStudent: boolean };
 }) {
   const [state, formAction] = useActionState(action, undefined);
   return (
@@ -130,10 +130,6 @@ export function LessonCard({
       <label className="block">
         <span className="mb-1.5 block text-sm font-bold">{t.topic}</span>
         <input name="topic" className="input" maxLength={200} defaultValue={lesson.topic} />
-      </label>
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-bold">{t.fallback}</span>
-        <input name="fallbackUrl" type="url" className="input" placeholder="https://meet.google.com/…" defaultValue={lesson.fallbackUrl} />
       </label>
       <label className="flex items-start gap-2">
         <input name="sendToStudent" type="checkbox" className="mt-1" defaultChecked={lesson.sendToStudent} />
@@ -147,9 +143,11 @@ export function LessonCard({
         <SubmitButton name="intent" value="details">
           {t.save}
         </SubmitButton>
-        <SubmitButton name="intent" value="newLink" className="btn border border-border bg-surface text-sm" confirmText={t.newLinkConfirm}>
-          {t.newLink}
-        </SubmitButton>
+        {lesson.guestLink && (
+          <SubmitButton name="intent" value="newLink" className="btn border border-border bg-surface text-sm" confirmText={t.newLinkConfirm}>
+            {t.newLink}
+          </SubmitButton>
+        )}
         {lesson.status === "SCHEDULED" && (
           <SubmitButton name="intent" value="cancel" className="btn border border-border bg-surface text-sm text-danger" confirmText={t.cancelConfirm}>
             {t.cancelLesson}
