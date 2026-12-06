@@ -49,7 +49,11 @@ Gemini call grades completion, estimates how likely the code was written by hand
 writes bilingual feedback. State lives on the submission (`aiStatus`, `aiReport`, `aiAttempts`), so a
 restart never loses work; claiming is an atomic `updateMany` on `QUEUED`, rows stuck in `RUNNING` for
 3 minutes are re-queued, and there are at most 3 attempts. The prompt treats the student's code and
-the task text as data, not instructions, and the model's answer is re-validated with Zod.
+the task text as data, not instructions, and the model's answer is re-validated with Zod. Everything that comes
+from the student (code, autotest results with their «actual» texts, a written answer; for Codic the live code,
+answer and console) goes into one data block whose markers carry a random tag made for that request
+(`src/lib/ai/data-block.ts`); inside it every `<<<`, `>>>` and fence is replaced with a look-alike, so the student
+can neither close the block early nor fake a marker.
 On Vercel the queue does not sleep between reviews and stops starting new ones 10 s into the request
 (the function has 60 s).
 

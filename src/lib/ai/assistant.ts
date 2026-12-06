@@ -8,6 +8,7 @@ import { pick } from "@/lib/learning-text";
 import { describeRule } from "../autotest-text";
 import { parseRules } from "../autotests";
 import type { CodeFiles } from "../preview";
+import { blockTag, dataBlock, dataBlockRule } from "./data-block";
 import { generateJson } from "./gemini";
 
 // Codic: the student's helper. Answers questions about the course material (chat) and,
@@ -168,6 +169,9 @@ export type LiveWork = {
 
 function describeContext(context: Context, live: LiveWork | null) {
   const parts: string[] = [];
+  // The student's code, answer and console come from their browser: data blocks with a fresh tag (data-block.ts)
+  const tag = blockTag();
+  const data: string[] = [];
   parts.push(
     `ОТКРЫТЫЕ УРОКИ УЧЕНИКА (id | курс › № урока. название):\n${
       context.listed.map((l) => `${l.id} | ${l.course} › ${l.n}. ${l.title}`).join("\n") || "(нет открытых уроков)"
@@ -187,12 +191,13 @@ function describeContext(context: Context, live: LiveWork | null) {
     }
   }
   if (live?.code) {
-    parts.push(
+    data.push(
       `ТЕКУЩИЙ КОД УЧЕНИКА:\n--- index.html ---\n${clip(live.code.html, 6000)}\n--- style.css ---\n${clip(live.code.css, 5000)}\n--- script.js ---\n${clip(live.code.js, 5000)}`,
     );
   }
-  if (live?.answer) parts.push(`ТЕКУЩИЙ ОТВЕТ УЧЕНИКА (черновик):\n${clip(live.answer, 5000)}`);
-  if (live?.consoleErrors?.length) parts.push(`ОШИБКИ В КОНСОЛИ ПРЕВЬЮ:\n${live.consoleErrors.map((e) => `- ${clip(e, 300)}`).join("\n")}`);
+  if (live?.answer) data.push(`ТЕКУЩИЙ ОТВЕТ УЧЕНИКА (черновик):\n${clip(live.answer, 5000)}`);
+  if (live?.consoleErrors?.length) data.push(`ОШИБКИ В КОНСОЛИ ПРЕВЬЮ:\n${live.consoleErrors.map((e) => `- ${clip(e, 300)}`).join("\n")}`);
+  if (data.length) parts.push(`${dataBlockRule(tag)}\n${dataBlock(tag, data.join("\n\n"))}`);
   if (live?.minutesOnTask) parts.push(`Ученик работает над заданием около ${Math.round(live.minutesOnTask)} мин.`);
   if (live?.progress)
     parts.push(
