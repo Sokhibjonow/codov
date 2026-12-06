@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isLocale, type Locale } from "@/i18n/config";
 import { prisma } from "../db";
 import { copyToChat, tg } from "../telegram";
@@ -38,12 +38,31 @@ export type Ticket = {
   m: number;
   /** expires, unix seconds */
   x: number;
+  /** nonce: the relay spends it at /api/online/relay-claim, so the ticket works once */
+  n: string;
 };
+
+const relayMac = (text: string) => createHmac("sha256", process.env.RECORDING_RELAY_SECRET ?? "").update(text).digest("base64url");
+
+function sameText(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 export function signTicket(ticket: Ticket) {
   const body = Buffer.from(JSON.stringify(ticket)).toString("base64url");
-  const mac = createHmac("sha256", process.env.RECORDING_RELAY_SECRET ?? "").update(body).digest("base64url");
-  return `${body}.${mac}`;
+  return `${body}.${relayMac(body)}`;
+}
+
+/** The relay's request to spend a ticket: signed with the shared secret (nobody else can spend one). */
+export function relayClaimValid(nonce: string, mac: string) {
+  return relayConfigured() && sameText(mac, relayMac(`claim:${nonce}`));
+}
+
+/** The relay's proof that this part went to Telegram as this message (the browser only passes it on). */
+export function relayProofValid(partId: string, messageId: number, proof: string) {
+  return relayConfigured() && sameText(proof, relayMac(`sent:${partId}:${messageId}`));
 }
 
 export function ticketFor(part: { id: string; durationSec: number; width: number; height: number; sizeBytes: number }, caption: string) {
@@ -55,6 +74,7 @@ export function ticketFor(part: { id: string; durationSec: number; width: number
     h: part.height,
     m: Math.min(MAX_PART_BYTES, part.sizeBytes + 1024),
     x: Math.floor(Date.now() / 1000) + TICKET_TTL_SEC,
+    n: randomBytes(16).toString("hex"),
   });
 }
 

@@ -300,7 +300,13 @@ No Daily account is needed.
 3. **Worker.** In `deploy/cloudflare/recording-relay`: `npx wrangler login`, then `npx wrangler deploy`. Set the
    secrets yourself: `npx wrangler secret put TELEGRAM_BOT_TOKEN` (the same bot), `TELEGRAM_CHAT_ID` (the channel),
    `RELAY_SECRET` (a new long random string, e.g. `openssl rand -base64 48`). `ALLOWED_ORIGINS` in
-   `wrangler.toml` lists the sites allowed to upload. Free plan: 100 MB request body, enough for 42 MB parts.
+   `wrangler.toml` lists the sites allowed to upload, `SITE_URL` the site where the Worker spends each ticket. Free
+   plan: 100 MB request body, enough for 42 MB parts.
+   Tickets work once: before sending, the Worker posts the ticket's nonce to `/api/online/relay-claim` (signed with
+   `RELAY_SECRET`); the site answers ok only the first time (`JobRun` `relay-ticket:<nonce>`). The Worker's answer
+   carries a proof (HMAC of the part id and the Telegram message id), and the site's `delivered` refuses a message
+   id without it. **Order when updating:** deploy the Worker first, then the site (the new Worker still accepts the
+   old site's tickets without a nonce; the new site needs the Worker's proof).
 4. **Vercel** (Production only): `RECORDING_RELAY_URL` (the Worker's `https://….workers.dev`),
    `RECORDING_RELAY_SECRET` (the same value as `RELAY_SECRET`), `TELEGRAM_RECORDINGS_CHAT_ID`; check that
    `TELEGRAM_ADMIN_CHAT_ID` is set (the teacher's reminders). Leave `ONLINE_VIDEO` and `DAILY_API_KEY` unset.

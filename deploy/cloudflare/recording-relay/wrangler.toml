@@ -7,3 +7,5 @@ compatibility_date = "2026-11-01"
 
 [vars]
 ALLOWED_ORIGINS = "https://www.codov.uz"
+# Where the Worker spends each ticket (once) before sending its part
+SITE_URL = "https://www.codov.uz"

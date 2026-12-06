@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDictionary } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { captionForUpload, finishSegment, markDelivered, MAX_PART_BYTES, maybeSendSummary, relayConfigured, ticketFor } from "@/lib/online/recordings";
+import { captionForUpload, finishSegment, markDelivered, MAX_PART_BYTES, maybeSendSummary, relayConfigured, relayProofValid, ticketFor } from "@/lib/online/recordings";
 import { closeRoom, joinInfo } from "@/lib/online/rooms";
 import { lessonEnd, lessonPhase } from "@/lib/online/schedule";
 import { studentWork } from "@/lib/online/work";
@@ -39,7 +39,7 @@ const Body = z.discriminatedUnion("action", [
     width: z.number().int().min(1).max(8192),
     height: z.number().int().min(1).max(8192),
   }),
-  z.object({ action: z.literal("delivered"), lessonId: id, partId: id, messageId: z.number().int().positive() }),
+  z.object({ action: z.literal("delivered"), lessonId: id, partId: id, messageId: z.number().int().positive(), proof: z.string().min(20).max(100) }),
   z.object({ action: z.literal("segment-stop"), lessonId: id, segmentId: id, partsTotal: z.number().int().min(0).max(500) }),
 ]);
 
@@ -142,6 +142,8 @@ export async function POST(request: Request) {
     case "delivered": {
       const part = await prisma.recordingPart.findFirst({ where: { id: body.partId, segment: { lessonId: lesson.id } } });
       if (!part) return NextResponse.json({ error: "not found" }, { status: 404 });
+      // Only a message id the relay signed for this part: never one made up in the browser
+      if (!relayProofValid(part.id, body.messageId, body.proof)) return NextResponse.json({ error: "proof" }, { status: 403 });
       await markDelivered(part.id, body.messageId);
       return NextResponse.json({ ok: true });
     }

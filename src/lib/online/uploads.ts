@@ -55,18 +55,18 @@ async function teacherApi<T>(body: Record<string, unknown>): Promise<T> {
 
 /** The bytes go as an ArrayBuffer body: a Blob could be paged to disk by Chrome's blob storage */
 function sendToRelay(url: string, ticket: string, data: ArrayBuffer, onProgress: (p: number) => void) {
-  return new Promise<number>((resolve, reject) => {
+  return new Promise<{ messageId: number; proof: string }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.setRequestHeader("x-ticket", ticket);
     xhr.setRequestHeader("content-type", "video/mp4");
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
-      let answer: { ok?: boolean; messageId?: number; error?: string } = {};
+      let answer: { ok?: boolean; messageId?: number; proof?: string; error?: string } = {};
       try {
         answer = JSON.parse(xhr.responseText);
       } catch {}
-      if (xhr.status === 200 && answer.ok && answer.messageId) resolve(answer.messageId);
+      if (xhr.status === 200 && answer.ok && answer.messageId && answer.proof) resolve({ messageId: answer.messageId, proof: answer.proof });
       else reject(new Error(answer.error ?? `relay ${xhr.status}`));
     };
     xhr.onerror = () => reject(new Error("network"));
@@ -81,7 +81,7 @@ class UploadQueue {
   /** The bytes of parts not yet in Telegram; deleted the moment a part is confirmed */
   private data = new Map<string, ArrayBuffer>();
   /** The Telegram message id of a part the relay sent but the site has not confirmed yet */
-  private sentIds = new Map<string, { partId: string; messageId: number }>();
+  private sentIds = new Map<string, { partId: string; messageId: number; proof: string }>();
   private failures = new Map<string, number>();
   private listeners = new Set<(items: UploadState[]) => void>();
   private running = false;
@@ -166,12 +166,12 @@ class UploadQueue {
           height: part.height,
         });
         if (!ticket.alreadySent) {
-          const messageId = await sendToRelay(ticket.relayUrl!, ticket.ticket!, data, (progress) => this.changed(key, { progress }));
-          sent = { partId: ticket.partId, messageId };
+          const relayed = await sendToRelay(ticket.relayUrl!, ticket.ticket!, data, (progress) => this.changed(key, { progress }));
+          sent = { partId: ticket.partId, ...relayed };
           this.sentIds.set(key, sent);
         }
       }
-      if (sent) await teacherApi({ action: "delivered", lessonId: part.lessonId, partId: sent.partId, messageId: sent.messageId });
+      if (sent) await teacherApi({ action: "delivered", lessonId: part.lessonId, partId: sent.partId, messageId: sent.messageId, proof: sent.proof });
       // Confirmed: the bytes leave this tab's memory
       this.data.delete(key);
       this.sentIds.delete(key);

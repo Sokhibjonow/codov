@@ -8,8 +8,11 @@
 // token must never reach a browser. The token and the channel live only here, as secrets.
 //
 // Every request carries a ticket (header X-Ticket) signed by the site with RELAY_SECRET: the caption,
-// duration, size limit and expiry of exactly one part. Without a valid ticket nothing is sent; with a
-// stolen one, at most that part goes to the teacher's own channel.
+// duration, size limit and expiry of exactly one part, and a nonce. Before sending, the Worker spends the
+// ticket at the site (POST <SITE_URL>/api/online/relay-claim, signed with the same secret): a ticket works once,
+// a copy of it is refused. The answer carries a proof, HMAC of the part id and the Telegram message id, so the
+// site never takes a message id from the browser alone (a forged id could send the family someone else's video).
+// Tickets without a nonce (made by a site version before this one) are not spent; they expire within 2 hours.
 //
 // Secrets (Settings → Variables and Secrets, type "Secret"):
 //   TELEGRAM_BOT_TOKEN   the bot's token (@BotFather); the bot is an administrator of the channel
@@ -17,6 +20,7 @@
 //   RELAY_SECRET         a long random string; the same value as RECORDING_RELAY_SECRET on Vercel
 // Variables (plain text):
 //   ALLOWED_ORIGINS      sites allowed to send, comma-separated (default https://www.codov.uz)
+//   SITE_URL             where tickets are spent (default https://www.codov.uz)
 //   TELEGRAM_API         only for local tests (default https://api.telegram.org)
 
 const enc = new TextEncoder();
@@ -28,6 +32,33 @@ function json(data, status, headers) {
 function fromBase64url(text) {
   const b64 = text.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(text.length / 4) * 4, "=");
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+function toBase64url(bytes) {
+  let text = "";
+  for (const b of new Uint8Array(bytes)) text += String.fromCharCode(b);
+  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toBase64url(await crypto.subtle.sign("HMAC", key, enc.encode(text)));
+}
+
+/** Spends the ticket at the site; true only the first time. */
+async function spend(nonce, env) {
+  const site = (env.SITE_URL || "https://www.codov.uz").replace(/\/$/, "");
+  try {
+    const res = await fetch(`${site}/api/online/relay-claim`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ n: nonce, mac: await hmac(env.RELAY_SECRET, `claim:${nonce}`) }),
+    });
+    const data = await res.json().catch(() => null);
+    return Boolean(res.ok && data && data.ok);
+  } catch {
+    return false;
+  }
 }
 
 /** The ticket's payload if its signature is right and it hasn't expired; otherwise null. */
@@ -69,6 +100,7 @@ const relay = {
     const length = Number(request.headers.get("content-length"));
     if (!request.body || !Number.isFinite(length) || length <= 0) return json({ ok: false, error: "empty" }, 400, cors);
     if (length > ticket.m) return json({ ok: false, error: "too large" }, 413, cors);
+    if (ticket.n && !(await spend(String(ticket.n), env))) return json({ ok: false, error: "ticket used" }, 409, cors);
 
     // multipart/form-data around the streamed body: Telegram gets the file, the Worker never holds it
     const boundary = `codov${crypto.randomUUID().replace(/-/g, "")}`;
@@ -117,7 +149,8 @@ const relay = {
       console.log(`part ${ticket.p}: ${data.description}`);
       return json({ ok: false, error: data.description || "telegram" }, 502, cors);
     }
-    return json({ ok: true, messageId: data.result.message_id }, 200, cors);
+    const messageId = data.result.message_id;
+    return json({ ok: true, messageId, proof: await hmac(env.RELAY_SECRET, `sent:${ticket.p}:${messageId}`) }, 200, cors);
   },
 };
 
