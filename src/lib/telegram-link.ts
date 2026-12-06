@@ -6,15 +6,14 @@ import { BOT_LINK } from "./telegram";
 // The token is signed (no database row): the account id, when the link stops working, and a signature.
 // Telegram allows 64 characters of [A-Za-z0-9_-] in a start payload; this one is about 50.
 //
-// A second kind, t.me/<bot>?start=par-<token>, is the teacher's invitation for a parent: pressing Start
-// creates the parent's account tied to that child (see the webhook). It carries the child's id.
+// A second kind, t.me/<bot>?start=par-<token>, is the teacher's invitation for a parent (see parent-invites.ts):
+// pressing Start asks the teacher to confirm. It carries the ParentInvite id; the row decides if it still works.
 
 const PREFIX = "link-";
 // Short and spent on use (JobRun `telegram-link:<signature>`): a link seen on a screen or in the browser
 // history can't be used later to move someone's account to another chat. The page mints a fresh one on each visit.
 const LIFETIME_MS = 60 * 60 * 1000;
 const PARENT_PREFIX = "par-";
-const PARENT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_LIFETIME_MS = 15 * 60 * 1000;
 
 function signature(userId: string, expires: string, purpose = "telegram-link") {
@@ -49,18 +48,18 @@ export function linkFromPayload(payload: string, now = Date.now()): { userId: st
 
 export const linkJob = (signature: string) => `telegram-link:${signature}`;
 
-/** The teacher's invitation for a parent of this student; works for 7 days, once. */
-export function parentInviteFor(childId: string, now = Date.now()) {
-  const expires = Math.floor((now + PARENT_LIFETIME_MS) / 1000).toString(36);
-  return `${BOT_LINK}?start=${PARENT_PREFIX}${childId}-${expires}-${signature(childId, expires, "parent-invite")}`;
+/** The bot link of a ParentInvite row; works until `expiresAt` (48 hours), once, while it is the child's newest. */
+export function parentInviteFor(inviteId: string, expiresAt: Date) {
+  const expires = Math.floor(expiresAt.getTime() / 1000).toString(36);
+  return `${BOT_LINK}?start=${PARENT_PREFIX}${inviteId}-${expires}-${signature(inviteId, expires, "parent-invite")}`;
 }
 
 export const isParentInvitePayload = (payload: string) => payload.startsWith(PARENT_PREFIX);
 
-/** The child's id and the link's signature (used to spend the link once), or null when forged or too old. */
-export function parentInviteFromPayload(payload: string, now = Date.now()): { childId: string; signature: string } | null {
+/** The ParentInvite id, or null when the link is forged or too old. */
+export function parentInviteFromPayload(payload: string, now = Date.now()): { inviteId: string } | null {
   const found = verify(payload, PARENT_PREFIX, "parent-invite", now);
-  return found ? { childId: found.id, signature: found.signature } : null;
+  return found ? { inviteId: found.id } : null;
 }
 
 // A sign-in link the bot sends to a parent instead of a password: /login/telegram/<token>. The parent sets

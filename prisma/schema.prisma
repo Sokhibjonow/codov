@@ -68,6 +68,7 @@ model User {
   helpAnswers         HelpRequest[]             @relation("HelpAnswered")
   portfolio           Portfolio?                @relation("PortfolioOwner")
   portfolioConsents   Portfolio[]               @relation("PortfolioConsent")
+  parentInvites       ParentInvite[]            @relation("ParentInviteChild")
   announcements       Announcement[]
   onlineSlots         OnlineSlot[]
   onlineLessons       OnlineLesson[]
@@ -86,6 +87,30 @@ model ParentChild {
 
   @@id([parentId, childId])
   @@index([childId])
+}
+
+// The teacher's invitation for a parent (a bot link, t.me/<bot>?start=par-<id>-…): 48 hours, one open per child
+// (a new one closes the older). Start in the bot only fills in who pressed it; the parent account is made when the
+// teacher confirms (a button in the admin's Telegram or on the student's card).
+model ParentInvite {
+  id          String    @id @default(cuid())
+  childId     String
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  // Who pressed Start (from Telegram)
+  chatId      String?
+  tgFirstName String    @default("")
+  tgLastName  String    @default("")
+  tgUsername  String    @default("")
+  requestedAt DateTime?
+  confirmedAt DateTime?
+  rejectedAt  DateTime?
+  // The parent account the confirmation made or used
+  parentId    String?
+
+  child User @relation("ParentInviteChild", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
 }
 
 // ───────────── Groups ─────────────

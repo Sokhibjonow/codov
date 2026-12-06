@@ -1,22 +1,37 @@
 "use client";
 
-import { Check, Copy, Send } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, Loader2, Send } from "lucide-react";
+import { useState, useTransition } from "react";
 
 type Props = {
-  url: string;
+  /** Makes a new link on the server (the older one of this student stops working) */
+  make: () => Promise<{ url: string } | { error: string }>;
   t: { parentInvite: string; parentInviteText: string; parentInviteNote: string; copy: string; copied: string };
 };
 
-/** The teacher's personal bot link for a student's parent: shown on request, copied with one click. */
-export function ParentInviteLink({ url, t }: Props) {
-  const [open, setOpen] = useState(false);
+/**
+ * The teacher's bot link for a student's parent: made only when the teacher asks for it (48 hours, one at a time),
+ * copied with one click. Pressing Start in the bot only sends the teacher a request to confirm.
+ */
+export function ParentInviteLink({ make, t }: Props) {
+  const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [pending, start] = useTransition();
 
-  if (!open)
+  if (!url)
     return (
-      <button type="button" className="btn border border-border bg-surface text-sm" onClick={() => setOpen(true)}>
-        <Send size={18} className="text-[#229ED9]" />
+      <button
+        type="button"
+        className="btn border border-border bg-surface text-sm"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const result = await make();
+            if ("url" in result) setUrl(result.url);
+          })
+        }
+      >
+        {pending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} className="text-[#229ED9]" />}
         {t.parentInvite}
       </button>
     );

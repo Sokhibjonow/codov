@@ -21,12 +21,12 @@ import { certificateSelect } from "@/lib/certificates";
 import { prisma } from "@/lib/db";
 import { formatPhone, fullName } from "@/lib/users";
 import { telegramConfigured } from "@/lib/telegram";
-import { parentInviteFor } from "@/lib/telegram-link";
+import { parentInviteTelegramName, pendingParentInvites } from "@/lib/parent-invites";
 import { format } from "@/i18n/config";
 import { getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
 import { closePortfolio, openPortfolio } from "@/lib/portfolio-actions";
 import { formatDay, formatDayMonth, fromDbDate, tashkentToday } from "@/lib/format";
-import { linkParent, setStudentGroups } from "../actions";
+import { decideParentInvite, linkParent, makeParentInvite, setStudentGroups } from "../actions";
 import { LinkParentFields } from "../LinkParentFields";
 import { LessonAccess } from "./LessonAccess";
 
@@ -51,7 +51,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   });
   if (!student) notFound();
 
-  const [groups, otherParents, portfolio] = await Promise.all([
+  const [groups, otherParents, portfolio, parentRequests] = await Promise.all([
     prisma.group.findMany({
       where: { OR: [{ isArchived: false }, { members: { some: { userId: id } } }] },
       orderBy: { name: "asc" },
@@ -63,6 +63,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       select: { id: true, firstName: true, lastName: true, phone: true },
     }),
     getOwnPortfolio(id),
+    pendingParentInvites(id),
   ]);
   const tp = t.portfolio;
 
@@ -130,9 +131,30 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           {telegramConfigured() && (
             <div className="mb-3">
               <ParentInviteLink
-                url={parentInviteFor(student.id)}
+                make={makeParentInvite.bind(null, student.id)}
                 t={{ ...t.students, copy: t.common.copy, copied: t.common.copied }}
               />
+            </div>
+          )}
+
+          {parentRequests.length > 0 && (
+            <div className="mb-3 space-y-2 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm">
+              <p className="font-bold">{t.students.parentRequests}</p>
+              <p className="text-xs text-muted">{t.students.parentRequestHint}</p>
+              {parentRequests.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate">
+                    Telegram: <b>{parentInviteTelegramName(r)}</b>
+                    {r.requestedAt && <span className="text-xs text-muted"> · {formatDayMonth(r.requestedAt, locale)}</span>}
+                  </span>
+                  <form action={decideParentInvite.bind(null, student.id, r.id, true)}>
+                    <SubmitButton className="btn btn-primary px-3 py-1.5 text-sm">{t.students.parentConfirm}</SubmitButton>
+                  </form>
+                  <form action={decideParentInvite.bind(null, student.id, r.id, false)}>
+                    <SubmitButton className="btn border border-border bg-surface px-3 py-1.5 text-sm">{t.students.parentReject}</SubmitButton>
+                  </form>
+                </div>
+              ))}
             </div>
           )}
 

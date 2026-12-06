@@ -12,6 +12,7 @@ import {
 } from "@/lib/action-state";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { confirmParentInvite, createParentInvite, rejectParentInvite } from "@/lib/parent-invites";
 import { generatePassword, hashPassword } from "@/lib/password";
 import { fullName, LOGIN_PATTERN, loginBase, normalizePhone, pickUniqueLogin } from "@/lib/users";
 
@@ -177,4 +178,21 @@ export async function linkParent(studentId: string, _prev: ActionState, formData
     if (isUniqueViolation(error)) return fail(t.common.errors.loginTaken);
     throw error;
   }
+}
+
+/** A new bot link for this student's parent (48 hours; the older link stops working). */
+export async function makeParentInvite(studentId: string): Promise<{ url: string } | { error: string }> {
+  await requireUser("ADMIN");
+  const student = await prisma.user.findFirst({ where: { id: studentId, role: "STUDENT", isActive: true }, select: { id: true } });
+  if (!student) return { error: "notFound" };
+  const { url } = await createParentInvite(student.id);
+  return { url };
+}
+
+/** «Подтвердить» / «Отклонить» on the student's card, the same as the buttons in the admin's Telegram. */
+export async function decideParentInvite(studentId: string, inviteId: string, confirm: boolean) {
+  await requireUser("ADMIN");
+  const invite = await prisma.parentInvite.findFirst({ where: { id: inviteId, childId: studentId }, select: { id: true } });
+  if (invite) await (confirm ? confirmParentInvite(invite.id) : rejectParentInvite(invite.id));
+  revalidatePath(`/admin/students/${studentId}`);
 }

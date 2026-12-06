@@ -5,9 +5,8 @@ import { CONTACTS, SITE_URL } from "@/lib/site";
 import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webhookSecret } from "@/lib/telegram";
 import { claimJob } from "@/lib/jobs";
 import { sendAdminTelegram } from "@/lib/leads";
-import { generatePassword, hashPassword } from "@/lib/password";
-import { isLinkPayload, isParentInvitePayload, linkFromPayload, linkJob, loginLinkFor, parentInviteFromPayload } from "@/lib/telegram-link";
-import { loginBase, pickUniqueLogin } from "@/lib/users";
+import { confirmParentInvite, INVITE_CONFIRM, INVITE_REJECT, loginButton, rejectParentInvite, requestParentInvite } from "@/lib/parent-invites";
+import { isLinkPayload, isParentInvitePayload, linkFromPayload, linkJob, parentInviteFromPayload } from "@/lib/telegram-link";
 
 // The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
 // (checked with Telegram on every action). After the check it shows a menu of sections; the person picks
@@ -18,7 +17,7 @@ import { loginBase, pickUniqueLogin } from "@/lib/users";
 type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
 type Update = {
   message?: { chat: { id: number; type: string }; from?: TgUser; text?: string };
-  callback_query?: { id: string; from: TgUser; data?: string; message?: { chat: { id: number } } };
+  callback_query?: { id: string; from: TgUser; data?: string; message?: { chat: { id: number }; message_id: number } };
 };
 
 const YOUTUBE = "https://www.youtube.com/@codovv";
@@ -255,7 +254,6 @@ const LOGIN_NOTE = {
   uz: "Tugma 15 daqiqa va bir marta ishlaydi; keyin yangisi — /kirish.",
   ru: "Кнопка работает 15 минут и один раз; потом новая — /kirish.",
 };
-const loginButton = (userId: string) => keyboard([[{ text: "🔑 Kabinetga kirish", url: loginLinkFor(userId) }]]);
 
 /**
  * /kirish (or /login) from a chat linked to a parent account: a fresh sign-in link, where the parent sets a
@@ -285,73 +283,38 @@ async function sendLoginLink(chat: number) {
 }
 
 /**
- * The teacher's invitation from the student's card: Start creates a parent account tied to the child and
- * links this chat to it. The parent gets a one-time sign-in button here, never a password. A chat that
- * already belongs to a parent (a second child) just gets the child added. Each link works once.
+ * The teacher's invitation from the student's card (parent-invites.ts): Start only asks the teacher, who confirms
+ * with a button; then the parent account is made and the sign-in button comes here.
  */
 async function acceptParentInvite(chat: number, user: TgUser, payload: string) {
   const invite = parentInviteFromPayload(payload);
-  const child = invite
-    ? await prisma.user.findFirst({
-        where: { id: invite.childId, role: "STUDENT", isActive: true },
-        select: { id: true, firstName: true, lastName: true, telegramChatId: true },
-      })
-    : null;
-  if (!invite || !child) return send(chat, INVITE_EXPIRED);
-  if (child.telegramChatId === String(chat)) return send(chat, INVITE_OWN);
-
-  const childName = esc(`${child.firstName} ${child.lastName}`.trim());
-  const existing = await prisma.user.findFirst({
-    where: { role: "PARENT", isActive: true, telegramChatId: String(chat) },
-    select: { id: true, firstName: true, lastName: true, children: { where: { childId: child.id }, select: { childId: true } } },
-  });
-  if (existing?.children.length) {
-    return send(chat, `✅ Siz allaqachon ulangansiz: ${childName}.\n\nВы уже подключены: ${childName}.`, keyboard([[{ text: "codov.uz", url: `${SITE_URL}/parent` }]]));
+  const result = invite ? await requestParentInvite(invite.inviteId, String(chat), user) : "expired";
+  if (result === "expired") return send(chat, INVITE_EXPIRED);
+  if (result === "own") return send(chat, INVITE_OWN);
+  if (result === "already") {
+    return send(chat, "✅ Siz allaqachon ulangansiz.\n\nВы уже подключены.", keyboard([[{ text: "codov.uz", url: `${SITE_URL}/parent` }]]));
   }
-  // Spend the link: a forwarded or repeated Start can't make a second account
-  if (!(await claimJob(`parent-invite:${invite.signature}`, new Date(0)))) return send(chat, INVITE_EXPIRED);
+  return send(
+    chat,
+    "📨 So‘rov o‘qituvchiga yuborildi. O‘qituvchi tasdiqlagach, shu yerga ota-ona kabinetiga kirish tugmasi keladi.\n\n" +
+      "📨 Запрос отправлен преподавателю. Когда он подтвердит, сюда придёт кнопка входа в кабинет родителя.",
+  );
+}
 
-  if (existing) {
-    await prisma.parentChild.create({ data: { parentId: existing.id, childId: child.id } });
-    publish([existing.id], { type: "notification" });
-    await send(
-      chat,
-      `✅ <b>Farzand qo‘shildi</b>: ${childName}\n\n✅ <b>Ребёнок добавлен</b>: ${childName}`,
-      keyboard([[{ text: "codov.uz", url: `${SITE_URL}/parent` }]]),
-    );
-    await sendAdminTelegram(`👪 Ota-ona ${esc(`${existing.firstName} ${existing.lastName}`.trim())} Telegram orqali ulandi: ${childName}`);
+/** «Подтвердить» / «Отклонить» under a parent request, pressed in the admin's own chat only. */
+async function decideParentInvite(cb: NonNullable<Update["callback_query"]>) {
+  const adminChat = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!cb.data || !cb.message || !adminChat || String(cb.message.chat.id) !== adminChat) {
+    await tg("answerCallbackQuery", { callback_query_id: cb.id });
     return;
   }
-
-  const firstName = (user.first_name ?? "").trim().slice(0, 60) || "Ota-ona";
-  const lastName = (user.last_name ?? "").trim().slice(0, 60) || child.lastName;
-  const login = await pickUniqueLogin(loginBase(firstName, lastName));
-  // No password leaves the server: the parent sets their own through the sign-in link below
-  const parent = await prisma.user.create({
-    data: {
-      role: "PARENT",
-      login,
-      firstName,
-      lastName,
-      passwordHash: await hashPassword(generatePassword(24)),
-      mustChangePassword: true,
-      telegramChatId: String(chat),
-      telegramLinkedAt: new Date(),
-      children: { create: [{ childId: child.id }] },
-    },
-    select: { id: true },
-  });
-  await send(
-    chat,
-    `✅ <b>Ota-ona kabineti ochildi</b>: ${childName}\n` +
-      `Bu yerga keladi: tekshirilgan ishlar, darsga kelmaslik, har yakshanba — haftalik hisobot.\n` +
-      `Kabinetga kirib, parolni o‘zingiz o‘ylab toping. ${LOGIN_NOTE.uz}\n\n` +
-      `✅ <b>Кабинет родителя создан</b>: ${childName}\n` +
-      `Сюда будут приходить: проверенные работы, пропуски, каждое воскресенье — недельный отчёт.\n` +
-      `Войдите в кабинет и придумайте пароль. ${LOGIN_NOTE.ru}`,
-    loginButton(parent.id),
-  );
-  await sendAdminTelegram(`👪 Yangi ota-ona Telegram orqali ulandi: ${esc(`${firstName} ${lastName}`)} (<code>${login}</code>) — ${childName}`);
+  const confirm = cb.data.startsWith(INVITE_CONFIRM);
+  const id = cb.data.slice((confirm ? INVITE_CONFIRM : INVITE_REJECT).length);
+  const result = confirm ? await confirmParentInvite(id) : await rejectParentInvite(id);
+  await tg("answerCallbackQuery", { callback_query_id: cb.id, text: result.ok ? (confirm ? "Подтверждено" : "Отклонено") : "Уже обработано" });
+  // The buttons go away and the request shows what was decided
+  await tg("editMessageReplyMarkup", { chat_id: cb.message.chat.id, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
+  await sendAdminTelegram(`${result.ok ? (confirm ? "✅" : "✖️") : "ℹ️"} ${result.text}`);
 }
 
 export async function POST(request: Request) {
@@ -401,6 +364,10 @@ export async function POST(request: Request) {
     }
 
     const cb = update.callback_query;
+    if (cb?.data && (cb.data.startsWith(INVITE_CONFIRM) || cb.data.startsWith(INVITE_REJECT))) {
+      await decideParentInvite(cb);
+      return new Response("ok");
+    }
     if (cb?.data && cb.message && (cb.data.startsWith("check:") || cb.data.startsWith("do:"))) {
       const chat = cb.message.chat.id;
       const what = cb.data.replace(/^(check|do):/, "");
