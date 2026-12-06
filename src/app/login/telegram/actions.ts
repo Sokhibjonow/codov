@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { claimJob } from "@/lib/jobs";
-import { hashPassword } from "@/lib/password";
+import { hashPassword, MIN_PASSWORD } from "@/lib/password";
 import { createSession } from "@/lib/session";
 import { homePathFor } from "@/lib/session-token";
 import { loginLinkFromToken, loginLinkJob } from "@/lib/telegram-link";
@@ -17,7 +17,7 @@ export type TelegramPasswordState = { error: "short" | "mismatch" | "expired" } 
  */
 export async function setPasswordFromTelegram(_prev: TelegramPasswordState, formData: FormData): Promise<TelegramPasswordState> {
   const password = String(formData.get("password") ?? "");
-  if (password.length < 6 || password.length > 200) return { error: "short" };
+  if (password.length < MIN_PASSWORD || password.length > 200) return { error: "short" };
   if (password !== String(formData.get("repeat") ?? "")) return { error: "mismatch" };
 
   const link = loginLinkFromToken(String(formData.get("token") ?? ""));

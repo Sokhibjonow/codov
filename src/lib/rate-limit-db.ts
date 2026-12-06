@@ -29,6 +29,22 @@ export async function hitLimit(key: string, max: number, windowMs: number) {
   return count <= max;
 }
 
+/**
+ * As hitLimit, but also gives the row: an attempt that turns out fine (a correct password) can be taken back with
+ * forgetAttempts, so only failures are left counted.
+ */
+export async function takeAttempt(key: string, max: number, windowMs: number) {
+  const now = Date.now();
+  const row = await prisma.rateLimitHit.create({ data: { key }, select: { id: true } });
+  const count = await prisma.rateLimitHit.count({ where: { key, createdAt: { gt: new Date(now - windowMs) } } });
+  return { ok: count <= max, id: row.id };
+}
+
+/** Takes back attempts made by takeAttempt (only these rows: the counter of a limit, no user data). */
+export async function forgetAttempts(ids: string[]) {
+  await prisma.rateLimitHit.deleteMany({ where: { id: { in: ids } } });
+}
+
 /** How many attempts `key` has in the last `windowMs` (without counting one more). */
 export function countHits(key: string, windowMs: number) {
   return prisma.rateLimitHit.count({ where: { key, createdAt: { gt: new Date(Date.now() - windowMs) } } });

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { hashPassword } from "@/lib/password";
+import { hashPassword, MIN_PASSWORD } from "@/lib/password";
 import { homePathFor } from "@/lib/session-token";
 
 export type NewPasswordState = { error: "short" | "mismatch" } | undefined;
@@ -15,7 +15,7 @@ export async function setOwnPassword(_prev: NewPasswordState, formData: FormData
   if (!user.mustChangePassword) redirect(homePathFor(user.role));
 
   const password = String(formData.get("password") ?? "");
-  if (password.length < 6 || password.length > 200) return { error: "short" };
+  if (password.length < MIN_PASSWORD || password.length > 200) return { error: "short" };
   if (password !== String(formData.get("repeat") ?? "")) return { error: "mismatch" };
 
   await prisma.user.update({

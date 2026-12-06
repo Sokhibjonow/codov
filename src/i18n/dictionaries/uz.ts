@@ -82,7 +82,7 @@ export const uz: Dictionary = {
       password: "Yangi parol",
       repeat: "Parolni takrorlang",
       submit: "Saqlash va kirish",
-      errors: { short: "Parol kamida 6 ta belgidan iborat bo‘lsin", mismatch: "Parollar bir xil emas" },
+      errors: { short: "Parol kamida 8 ta belgidan iborat bo‘lsin", mismatch: "Parollar bir xil emas" },
     },
     errors: {
       required: "Login va parolni kiriting",

@@ -13,10 +13,13 @@ Two separate questions: *who is this* (sessions and roles) and *what may this st
 - Resetting a password bumps `User.sessionVersion`, which invalidates every token issued earlier.
 - The token expires in 12 hours; with "remember me" the cookie lives 180 days and the proxy re-signs
   it at most once a day (sliding expiration).
-- Login attempts are rate limited ([`src/lib/rate-limit.ts`](../src/lib/rate-limit.ts)): 10 per 15
-  minutes per `ip:login`. The counter lives in process memory, so it only protects a single
-  instance. Unknown logins are still compared against a dummy hash, so timing does not reveal who
-  exists.
+- Login attempts are rate limited in the database (`RateLimitHit`, [`src/app/login/actions.ts`](../src/app/login/actions.ts)),
+  so every server instance counts together: 10 failed attempts per login from any address and 30 per address over
+  any logins, 15 minutes back. The attempt is written before the password is checked (parallel tries can't share
+  one free place); a correct password takes its own attempt back. Keys are HMAC hashes, never the IP or the login.
+  Unknown logins are still compared against a dummy hash, so timing does not reveal who exists.
+- A password a person chooses (after the trial lesson, on the Telegram sign-up) is at least 8 characters
+  (`MIN_PASSWORD`); generated ones are 8 random characters.
 - `SESSION_SECRET` must be at least 32 characters or signing throws at request time.
 
 ## Roles

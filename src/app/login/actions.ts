@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
-import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
+import { forgetAttempts, limitKey, takeAttempt } from "@/lib/rate-limit-db";
 import { createSession, deleteSession } from "@/lib/session";
 import { nextPathFor } from "@/lib/session-token";
 
@@ -18,6 +18,14 @@ const credentialsSchema = z.object({
   login: z.string().trim().toLowerCase().min(1).max(64),
   password: z.string().min(1).max(200),
 });
+
+// Guessing passwords: counted in the database (every server instance together), 15 minutes back. Per login from
+// any address (a botnet trying one student), and per address over any logins (one machine trying many students;
+// a class behind one school address stays far below). An attempt is written before the password is checked, so
+// parallel tries can't pass on one free place; a correct password takes its own attempt back.
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS_PER_LOGIN = 10;
+const MAX_FAILS_PER_IP = 30;
 
 // Compared against when the login does not exist, so response time doesn't reveal valid logins
 const DUMMY_HASH = bcrypt.hashSync("codov-dummy-password", 10);
@@ -32,15 +40,18 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
   const { login, password } = parsed.data;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const limitKey = `${ip}:${login}`;
-  if (!checkRateLimit(limitKey)) return { error: "tooMany", login };
+  const [byLogin, byIp] = await Promise.all([
+    takeAttempt(limitKey("login", login), MAX_FAILS_PER_LOGIN, WINDOW_MS),
+    takeAttempt(limitKey("login-ip", ip), MAX_FAILS_PER_IP, WINDOW_MS),
+  ]);
+  if (!byLogin.ok || !byIp.ok) return { error: "tooMany", login };
 
   const user = await prisma.user.findUnique({ where: { login } });
   const passwordOk = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !passwordOk) return { error: "invalid", login };
   if (!user.isActive) return { error: "blocked", login };
 
-  resetRateLimit(limitKey);
+  await forgetAttempts([byLogin.id, byIp.id]);
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession({
     userId: user.id,
