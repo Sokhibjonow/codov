@@ -216,7 +216,10 @@ checklist); `pg_restore` of a weekly copy into Neon is the last resort, since ev
 
 ## Telegram gift bot
 
-The first stop after a video. The bot works only for subscribers of the Telegram channel
+The first stop after a video. Start first asks for the language: two buttons under the greeting, Uzbek or
+Russian (`BotUser.locale`; the menu's «🇺🇿🇷🇺 Til · Язык» button asks again). From then on the texts, the menu
+under the input field and the site links are in that language (texts: `src/lib/gift-bot-texts.ts`).
+The bot works only for subscribers of the Telegram channel
 (`TELEGRAM_CHANNEL`, default `@codovvv`, checked with getChatMember on every action).
 Then the viewer gets the PDF promised in the video and,
 from the menu under the input field («Sovg‘alar», «Bepul darslar», «Onlayn guruh», «Savol berish»),

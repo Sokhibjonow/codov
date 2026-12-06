@@ -1,6 +1,9 @@
 import { publish } from "@/lib/chat/bus";
 import { prisma } from "@/lib/db";
 import { GIFTS, giftForSource } from "@/lib/gifts";
+import { BOT_TEXTS, chooseLanguage, LANGUAGE_BUTTON, LANGUAGE_CHOICE } from "@/lib/gift-bot-texts";
+import { directionPath, type DirectionSlug } from "@/lib/landing/directions";
+import type { Locale } from "@/i18n/config";
 import { CONTACTS, SITE_URL } from "@/lib/site";
 import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webhookSecret } from "@/lib/telegram";
 import { claimJob } from "@/lib/jobs";
@@ -8,11 +11,13 @@ import { sendAdminTelegram } from "@/lib/leads";
 import { confirmParentInvite, INVITE_CONFIRM, INVITE_REJECT, loginButton, rejectParentInvite, requestParentInvite } from "@/lib/parent-invites";
 import { isLinkPayload, isParentInvitePayload, linkFromPayload, linkJob, parentInviteFromPayload } from "@/lib/telegram-link";
 
-// The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
-// (checked with Telegram on every action). After the check it shows a menu of sections; the person picks
-// what they want: the materials (PDFs, the one promised in their video first), the free lessons on the site,
-// videos, the online group, the courses, our pages, an invite link for friends and questions.
-// Every Start is kept as a BotUser with the video (or friend: "ref-<id>") that brought them.
+// The gift bot — the first stop after a video. Start asks for the language (two buttons under the greeting:
+// Uzbek or Russian, kept in BotUser.locale); after that the bot speaks it and the menu under the input field is in
+// it. It works only for subscribers of the Telegram channel (checked with Telegram on every action). After the
+// check it shows a menu of sections; the person picks what they want: the materials (PDFs, the one promised in
+// their video first), the free lessons on the site, videos, the online group, the courses, our pages, an invite
+// link for friends and questions. Every Start is kept as a BotUser with the video (or friend: "ref-<id>") that
+// brought them.
 
 type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
 type Update = {
@@ -24,29 +29,24 @@ const YOUTUBE = "https://www.youtube.com/@codovv";
 const channelUrl = `https://t.me/${CHANNEL.replace(/^@/, "")}`;
 const adminUrl = `https://t.me/${CONTACTS.telegram}`;
 
-// ── the menu under the input field: label → section ──
-const MENU: [label: string, section: string][] = [
-  ["📚 Materiallar", "materials"],
-  ["🎓 Bepul sinov darsi", "lessons"],
-  ["▶️ Video darslar", "videos"],
-  ["👨‍🏫 Onlayn guruh", "group"],
-  ["📋 Kurslar haqida", "courses"],
-  ["🌐 Ijtimoiy tarmoqlar", "social"],
-  ["🎁 Do‘stga ulashish", "share"],
-  ["❓ Savol berish", "ask"],
-];
+// ── the menu under the input field: label (either language) → section ──
 // commands and the labels of the first version of the menu still work
 const ALIASES: Record<string, string> = {
   "/materiallar": "materials", "/sovgalar": "materials", "Sovg‘alar": "materials",
   "/darslar": "lessons", "Bepul darslar": "lessons", "🎓 Bepul darslar": "lessons",
   "/guruh": "group", "Onlayn guruh": "group",
   "/kurslar": "courses", "/video": "videos", "/savol": "ask", "Savol berish": "ask",
+  [LANGUAGE_BUTTON]: "language",
 };
-const sectionOf = (text: string) => MENU.find(([label]) => label === text)?.[1] ?? ALIASES[text] ?? null;
-const menuKeyboard = {
-  keyboard: [0, 2, 4, 6].map((i) => [{ text: MENU[i][0] }, { text: MENU[i + 1][0] }]),
-  resize_keyboard: true,
-  is_persistent: true,
+const sectionOf = (text: string) =>
+  BOT_TEXTS.uz.menu.find(([label]) => label === text)?.[1] ?? BOT_TEXTS.ru.menu.find(([label]) => label === text)?.[1] ?? ALIASES[text] ?? null;
+const menuKeyboard = (locale: Locale) => {
+  const menu = BOT_TEXTS[locale].menu;
+  return {
+    keyboard: [...[0, 2, 4, 6].map((i) => [{ text: menu[i][0] }, { text: menu[i + 1][0] }]), [{ text: LANGUAGE_BUTTON }]],
+    resize_keyboard: true,
+    is_persistent: true,
+  };
 };
 
 // messages are HTML: names typed by people must not break the markup
@@ -55,119 +55,154 @@ const hi = (user: TgUser) => (user.first_name ? `, ${esc(user.first_name)}` : ""
 
 const send = (chatId: number, text: string, reply_markup?: unknown) =>
   tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(reply_markup ? { reply_markup } : {}) });
-// One free trial lesson with the teacher (60 min, online): every button leads to the request form of a direction page.
-// utm tags show in the admin's request list which bot button brought the request.
-const COURSE_PAGE: Record<string, string> = { js: "/code", start: "/code", ai: "/ai" };
-const trialUrl = (page: string, button: string) =>
-  `${SITE_URL}${page}?utm_source=telegram&utm_medium=bot&utm_content=${button}#yozilish`;
-const lessonsButton = (kurs = "") => [{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl(COURSE_PAGE[kurs] ?? "/", `gift-${kurs || "any"}`) }];
+
+/** The language this person picked (Uzbek until they pick one). */
+async function localeOf(userId: number): Promise<Locale> {
+  const row = await prisma.botUser.findUnique({ where: { telegramId: String(userId) }, select: { locale: true } });
+  return row?.locale === "ru" ? "ru" : "uz";
+}
+
+// One free trial lesson with the teacher (60 min, online): every button leads to the request form of a direction page
+// in the person's language. utm tags show in the admin's request list which bot button brought the request.
+const COURSE_PAGE: Record<string, DirectionSlug> = { js: "code", start: "code", ai: "ai" };
+const pagePath = (slug: DirectionSlug | null, locale: Locale) => (slug ? directionPath(slug, locale) : locale === "ru" ? "/ru" : "/");
+const trialUrl = (slug: DirectionSlug | null, locale: Locale, button: string) =>
+  `${SITE_URL}${pagePath(slug, locale)}?utm_source=telegram&utm_medium=bot&utm_content=${button}#yozilish`;
+const trialButton = (slug: DirectionSlug | null, locale: Locale, button: string) => [{ text: BOT_TEXTS[locale].trialButton, url: trialUrl(slug, locale, button) }];
+
+// ── the language: two buttons under the greeting, not a command ──
+/** `then`: what to do once the language is picked — "s:<video>" after Start, "" from the menu button. */
+async function askLanguage(chatId: number, user: TgUser, then: string) {
+  await send(
+    chatId,
+    chooseLanguage(hi(user)),
+    keyboard([LANGUAGE_CHOICE.map((l) => ({ text: l.text, callback_data: `lang:${l.locale}:${then}`.slice(0, 64) }))]),
+  );
+}
 
 // ── the gate: nothing works without a subscription to the channel ──
 /** "Subscribe first": the channel button and a check that remembers what the person came for. */
-async function askToFollow(chatId: number, then: string) {
+async function askToFollow(chatId: number, locale: Locale, then: string) {
+  const t = BOT_TEXTS[locale];
   await send(
     chatId,
-    `Botdan foydalanish uchun Telegram kanalimizga obuna bo‘ling: ${CHANNEL}\n\nObuna bo‘lgach, «Tekshirish» tugmasini bosing.`,
-    keyboard([[{ text: "📢 Kanalga obuna bo‘lish", url: channelUrl }], [{ text: "✅ Tekshirish", callback_data: `check:${then}` }]]),
+    t.follow(CHANNEL),
+    keyboard([[{ text: t.followButton, url: channelUrl }], [{ text: t.checkButton, callback_data: `check:${then}`.slice(0, 64) }]]),
   );
 }
 
 // ── sections ──
 /** The materials: one button per PDF; the one promised in the person's video goes first. */
-async function sendMaterials(chatId: number, source = "") {
+async function sendMaterials(chatId: number, locale: Locale, source = "") {
+  const t = BOT_TEXTS[locale];
   const promised = source ? giftForSource(source) : null;
   const list = promised ? [promised, ...GIFTS.filter((g) => g !== promised)] : GIFTS;
   await send(
     chatId,
-    `<b>📚 Bepul materiallar</b>\n\nKeraklisini tanlang — fayl darhol keladi:${promised ? "\n\n⭐ — videoda va’da qilingan sovg‘a" : ""}`,
-    keyboard(list.map((g) => [{ text: `${g === promised ? "⭐ " : "📄 "}${g.titleUz}`, callback_data: `do:gift-${g.key}` }])),
+    t.materials(Boolean(promised)),
+    keyboard(list.map((g) => [{ text: `${g === promised ? "⭐ " : "📄 "}${t.giftTitle(g)}`, callback_data: `do:gift-${g.key}` }])),
   );
 }
 
-async function sendGift(chatId: number, userId: number, key: string) {
+async function sendGift(chatId: number, userId: number, locale: Locale, key: string) {
   const gift = GIFTS.find((g) => g.key === key) ?? GIFTS[0];
-  await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${gift.href}`, caption: `${gift.titleUz} — codov` });
-  await send(
-    chatId,
-    "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — o‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa. Darsda birinchi ishingizni o‘zingiz bajarasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
-    keyboard([lessonsButton(gift.kurs)]),
-  );
+  const t = BOT_TEXTS[locale];
+  await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${gift.href}`, caption: `${t.giftTitle(gift)} — codov` });
+  await send(chatId, t.afterFile, keyboard([trialButton(COURSE_PAGE[gift.kurs] ?? null, locale, `gift-${gift.kurs}`)]));
   await prisma.botUser.updateMany({ where: { telegramId: String(userId) }, data: { giftSent: true, lastSeenAt: new Date() } });
 }
 
-const SECTIONS: Record<string, (chatId: number, user: TgUser) => Promise<unknown>> = {
-  materials: (chat) => sendMaterials(chat),
-  lessons: (chat) =>
-    send(
-      chat,
-      "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nO‘qituvchi bilan yakkama-yakka onlayn dars, 60 daqiqa: birinchi ishingizni o‘zingiz bajarasiz (Kids — Scratch’da o‘yin, Code — veb-sahifa, AI — sun’iy intellektga so‘rov, Office — Excel jadvali), oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
-      keyboard([
-        [{ text: "🧩 Codov Kids — bolalar uchun", url: trialUrl("/kids", "lessons-kids") }],
-        [{ text: "💻 Codov Code — dasturlash", url: trialUrl("/code", "lessons-code") }],
-        [{ text: "🤖 Codov AI — sun’iy intellekt", url: trialUrl("/ai", "lessons-ai") }],
-        [{ text: "📊 Codov Office — kompyuter savodxonligi", url: trialUrl("/office", "lessons-office") }],
-        [{ text: "🔑 Akkauntim bor — kirish", url: `${SITE_URL}/login` }],
-      ]),
-    ),
-  videos: (chat) =>
-    send(
-      chat,
-      "<b>▶️ Video darslar</b>\n\nYouTube kanalimizda — o‘zbek tilida bepul darslar: tushuntirish, jonli kod va amaliy loyiha. Har hafta yangi dars.",
-      keyboard([
-        [{ text: "▶️ YouTube kanal", url: YOUTUBE }],
-        [{ text: "JavaScript · 1-dars: Birinchi dastur", url: "https://youtu.be/CEs0oWPfU_E" }],
-      ]),
-    ),
-  group: (chat) =>
-    send(
-      chat,
-      "<b>👨‍🏫 Ustoz bilan onlayn guruh</b>\n\n• 6 kishigacha — ustoz har biriga vaqt ajratadi\n• haftasiga 3 dars, 1 soatdan\n• har bir ishingizni ustoz tekshiradi, yangi mavzu tushuntirishlari yozib olinadi va Telegram orqali yuboriladi\n• ota-onalar natijani ko‘radi\n\nBirinchi sinov darsi bepul:",
-      keyboard([[{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl("/", "group") }], [{ text: "✍️ Ustozga yozish", url: adminUrl }]]),
-    ),
-  courses: (chat) =>
-    send(
-      chat,
-      "<b>📋 Yo‘nalishlarimiz</b>\n\n" +
-        "<b>🧩 Codov Kids</b> — 7–16 yosh: Scratch va Roblox’da o‘yin va multfilm yaratish.\n\n" +
-        "<b>💻 Codov Code</b> — 12 yoshdan: saytdan fullstackgacha — HTML, CSS, JavaScript, React, Node.js, Telegram-botlar.\n\n" +
-        "<b>🤖 Codov AI</b> — 12 yoshdan: sun’iy intellekt bilan to‘g‘ri va xavfsiz ishlash.\n\n" +
-        "<b>📊 Codov Office</b> — Word, Excel, PowerPoint, Google Sheets, tez yozish.\n\n" +
-        "Jonli o‘qituvchi bilan onlayn: haftasiga 3 dars, guruhda 6 kishigacha. Birinchi sinov darsi bepul.",
-      keyboard([
-        [{ text: "🎓 Bepul sinov darsiga yozilish", url: trialUrl("/", "courses") }],
-        [{ text: "🌐 Sayt: codov.uz", url: SITE_URL }],
-      ]),
-    ),
-  social: (chat) =>
-    send(
-      chat,
-      "<b>🌐 Bizni kuzatib boring</b>",
-      keyboard([
-        [{ text: "📢 Telegram kanal", url: channelUrl }, { text: "📸 Instagram", url: CONTACTS.instagram }],
-        [{ text: "▶️ YouTube", url: YOUTUBE }, { text: "🌐 codov.uz", url: SITE_URL }],
-      ]),
-    ),
-  share: (chat, user) => {
-    const link = `${BOT_LINK}?start=ref-${user.id}`;
-    const text = "Dasturlash va sun’iy intellekt: bepul materiallar va bepul sinov darsi — codov botida";
+const SECTIONS: Record<string, (chatId: number, user: TgUser, locale: Locale) => Promise<unknown>> = {
+  materials: (chat, _user, locale) => sendMaterials(chat, locale),
+  lessons: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
     return send(
       chat,
-      `<b>🎁 Do‘stlaringizga yuboring</b>\n\nUlar ham bepul materiallar va bepul sinov darsini oladi. Sizning havolangiz:\n${link}`,
-      keyboard([[{ text: "📤 Ulashish", url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}` }]]),
+      s.lessons,
+      keyboard([
+        [{ text: s.lessonsButtons.kids, url: trialUrl("kids", locale, "lessons-kids") }],
+        [{ text: s.lessonsButtons.code, url: trialUrl("code", locale, "lessons-code") }],
+        [{ text: s.lessonsButtons.ai, url: trialUrl("ai", locale, "lessons-ai") }],
+        [{ text: s.lessonsButtons.office, url: trialUrl("office", locale, "lessons-office") }],
+        [{ text: s.lessonsButtons.login, url: `${SITE_URL}/login` }],
+      ]),
     );
   },
-  ask: (chat) =>
-    send(chat, `<b>❓ Savolingiz bormi?</b>\n\nUstozga yozing — tez orada javob beradi.`, keyboard([[{ text: "✍️ Ustozga yozish", url: adminUrl }]])),
+  videos: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    return send(chat, s.videos, keyboard([[{ text: s.youtube, url: YOUTUBE }], [{ text: s.firstLesson, url: "https://youtu.be/CEs0oWPfU_E" }]]));
+  },
+  group: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    return send(chat, s.group, keyboard([trialButton(null, locale, "group"), [{ text: s.writeTeacher, url: adminUrl }]]));
+  },
+  courses: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    return send(chat, s.courses, keyboard([trialButton(null, locale, "courses"), [{ text: s.site, url: `${SITE_URL}${pagePath(null, locale)}` }]]));
+  },
+  social: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    return send(
+      chat,
+      s.social,
+      keyboard([
+        [{ text: s.channel, url: channelUrl }, { text: "📸 Instagram", url: CONTACTS.instagram }],
+        [{ text: "▶️ YouTube", url: YOUTUBE }, { text: "🌐 codov.uz", url: `${SITE_URL}${pagePath(null, locale)}` }],
+      ]),
+    );
+  },
+  share: (chat, user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    const link = `${BOT_LINK}?start=ref-${user.id}`;
+    return send(
+      chat,
+      `${s.share}${link}`,
+      keyboard([[{ text: s.shareButton, url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(s.shareText)}` }]]),
+    );
+  },
+  ask: (chat, _user, locale) => {
+    const s = BOT_TEXTS[locale].sections;
+    return send(chat, s.ask, keyboard([[{ text: s.writeTeacher, url: adminUrl }]]));
+  },
 };
 
 /** What the person asked for, once they are subscribed. `what`: "start:<video>", "gift-<key>" or a section. */
-async function deliver(chatId: number, user: TgUser, what: string) {
+async function deliver(chatId: number, user: TgUser, locale: Locale, what: string) {
   if (what.startsWith("start:")) {
-    await send(chatId, `✅ Rahmat${hi(user)}! Pastdagi menyudan kerakli bo‘limni tanlang 👇`, menuKeyboard);
-    return sendMaterials(chatId, what.slice(6));
+    await send(chatId, BOT_TEXTS[locale].menuHint(hi(user)), menuKeyboard(locale));
+    return sendMaterials(chatId, locale, what.slice(6));
   }
-  if (what.startsWith("gift-")) return sendGift(chatId, user.id, what.slice(5));
-  return SECTIONS[what]?.(chatId, user);
+  if (what.startsWith("gift-")) return sendGift(chatId, user.id, locale, what.slice(5));
+  return SECTIONS[what]?.(chatId, user, locale);
+}
+
+/** Through the channel check: delivers, or asks to subscribe first. */
+async function gate(chatId: number, user: TgUser, locale: Locale, what: string) {
+  if (await isSubscribed(user.id)) await deliver(chatId, user, locale, what);
+  else await askToFollow(chatId, locale, what);
+}
+
+/** A language button: kept for this person; after Start the bot goes on to the channel check and the materials. */
+async function pickLanguage(cb: NonNullable<Update["callback_query"]>) {
+  const [, picked, ...rest] = cb.data!.split(":");
+  const locale: Locale = picked === "ru" ? "ru" : "uz";
+  const then = rest.join(":");
+  const chat = cb.message!.chat.id;
+  await prisma.botUser.upsert({
+    where: { telegramId: String(cb.from.id) },
+    create: { telegramId: String(cb.from.id), firstName: (cb.from.first_name ?? "").slice(0, 100), username: cb.from.username ?? null, locale },
+    update: { locale, lastSeenAt: new Date() },
+  });
+  await tg("answerCallbackQuery", { callback_query_id: cb.id });
+  // The buttons go away: the choice is made
+  await tg("editMessageReplyMarkup", { chat_id: chat, message_id: cb.message!.message_id, reply_markup: { inline_keyboard: [] } });
+  const t = BOT_TEXTS[locale];
+  if (then.startsWith("s:")) {
+    await send(chat, t.intro);
+    await gate(chat, cb.from, locale, `start:${then.slice(2)}`);
+  } else {
+    await send(chat, t.languageSaved, menuKeyboard(locale));
+  }
 }
 
 async function remember(user: TgUser, source: string) {
@@ -329,7 +364,6 @@ export async function POST(request: Request) {
     if (msg?.from && msg.chat.type === "private") {
       const chat = msg.chat.id, user = msg.from;
       const text = (msg.text ?? "").trim();
-      let what: string | null = null;
       const payload = text.startsWith("/start") ? text.slice(6).trim().replace(/[^\w-]/g, "") : "";
       if (isLinkPayload(payload)) {
         // A student or parent connecting their platform account: no channel check, no gift menu
@@ -345,21 +379,21 @@ export async function POST(request: Request) {
         return new Response("ok");
       }
       if (text.startsWith("/start")) {
+        // First the language: two buttons under the greeting; the rest follows the choice (pickLanguage)
         const source = text.slice(6).trim().replace(/[^\w-]/g, "");
         await remember(user, source);
-        await send(chat, `Assalomu alaykum${hi(user)}! 👋\n\nBu — <b>codov</b> boti: dasturlashni noldan o‘rganish uchun bepul materiallar, video darslar va bepul sinov darsi.`);
-        what = `start:${source}`;
-      } else {
-        what = sectionOf(text);
+        await askLanguage(chat, user, `s:${source}`);
+        return new Response("ok");
       }
-
-      if (!what) {
-        await send(chat, "Pastdagi menyudan bo‘limni tanlang 👇\n\nSavolingiz bo‘lsa — «❓ Savol berish».", menuKeyboard);
-      } else if (await isSubscribed(user.id)) {
-        await deliver(chat, user, what);
+      const what = sectionOf(text);
+      const locale = await localeOf(user.id);
+      if (what === "language") {
+        await askLanguage(chat, user, "");
+      } else if (!what) {
+        await send(chat, BOT_TEXTS[locale].pickSection, menuKeyboard(locale));
       } else {
         // nothing works without a subscription
-        await askToFollow(chat, what);
+        await gate(chat, user, locale, what);
       }
     }
 
@@ -368,15 +402,21 @@ export async function POST(request: Request) {
       await decideParentInvite(cb);
       return new Response("ok");
     }
+    if (cb?.data && cb.message && cb.data.startsWith("lang:")) {
+      await pickLanguage(cb);
+      return new Response("ok");
+    }
     if (cb?.data && cb.message && (cb.data.startsWith("check:") || cb.data.startsWith("do:"))) {
       const chat = cb.message.chat.id;
       const what = cb.data.replace(/^(check|do):/, "");
+      const locale = await localeOf(cb.from.id);
+      const t = BOT_TEXTS[locale];
       if (!(await isSubscribed(cb.from.id))) {
-        await tg("answerCallbackQuery", { callback_query_id: cb.id, text: `Kanalimizga (${CHANNEL}) hali obuna bo‘lmagansiz.`, show_alert: true });
-        if (cb.data.startsWith("do:")) await askToFollow(chat, what);
+        await tg("answerCallbackQuery", { callback_query_id: cb.id, text: t.notSubscribed(CHANNEL), show_alert: true });
+        if (cb.data.startsWith("do:")) await askToFollow(chat, locale, what);
       } else {
-        await tg("answerCallbackQuery", { callback_query_id: cb.id, text: cb.data.startsWith("check:") ? "Rahmat! Obuna tasdiqlandi." : "" });
-        await deliver(chat, cb.from, what);
+        await tg("answerCallbackQuery", { callback_query_id: cb.id, text: cb.data.startsWith("check:") ? t.subscribedOk : "" });
+        await deliver(chat, cb.from, locale, what);
       }
     }
   } catch (error) {

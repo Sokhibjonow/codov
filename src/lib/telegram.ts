@@ -129,13 +129,26 @@ export async function connectBot() {
   if (!hook) return false;
   await tg("setMyCommands", {
     commands: [
-      { command: "start", description: "Bosh menyu" },
+      { command: "start", description: "Bosh menyu va tilni tanlash" },
       { command: "materiallar", description: "Bepul materiallar (PDF)" },
       { command: "darslar", description: "Bepul sinov darsi" },
       { command: "kurslar", description: "Kurslarimiz haqida" },
       { command: "video", description: "Video darslar" },
       { command: "guruh", description: "Ustoz bilan onlayn guruh" },
       { command: "savol", description: "Ustozga savol" },
+    ],
+  });
+  // People whose Telegram is in Russian see these (the bot itself asks for the language after Start)
+  await tg("setMyCommands", {
+    language_code: "ru",
+    commands: [
+      { command: "start", description: "Главное меню и выбор языка" },
+      { command: "materiallar", description: "Бесплатные материалы (PDF)" },
+      { command: "darslar", description: "Бесплатный пробный урок" },
+      { command: "kurslar", description: "О курсах" },
+      { command: "video", description: "Видеоуроки" },
+      { command: "guruh", description: "Онлайн-группа с преподавателем" },
+      { command: "savol", description: "Вопрос преподавателю" },
     ],
   });
   await tg("setMyDescription", {

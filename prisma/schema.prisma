@@ -658,6 +658,8 @@ model BotUser {
   giftSent    Boolean   @default(false)
   // When they opened our Instagram from the bot (following itself can't be checked, the visit can)
   instagramAt DateTime?
+  // "uz" or "ru", picked with the buttons after Start; null until then (the bot speaks Uzbek)
+  locale      String?
   createdAt   DateTime  @default(now())
   lastSeenAt  DateTime  @default(now())
 
