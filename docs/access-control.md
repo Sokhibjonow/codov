@@ -87,10 +87,12 @@ for students — sign-ups are strangers to each other.
 
 ## Sandboxing student code
 
-Student HTML/CSS/JS runs in iframes **without** `allow-same-origin`
-(`sandbox="allow-scripts allow-modals allow-forms allow-popups"`), both in the preview
+Student HTML/CSS/JS runs in iframes **without** `allow-same-origin`, both in the preview
 ([`src/components/code/PreviewPane.tsx`](../src/components/code/PreviewPane.tsx)) and in the autotest
-runner. The document is built by `buildPreviewDocument` / `buildTestDocument`, which also inject the
+runner. The flags depend on whose screen it is ([`src/lib/preview.ts`](../src/lib/preview.ts)):
+`EDITOR_SANDBOX` (`allow-scripts allow-modals allow-forms allow-popups`) in the student's own editor,
+`WORK_SANDBOX` (`allow-scripts allow-forms`: no alert/confirm/prompt, no new windows) where a teacher or parent
+opens someone else's work, `VIEW_SANDBOX` (`allow-scripts`) for the portfolio, thumbnails and autotests. The document is built by `buildPreviewDocument` / `buildTestDocument`, which also inject the
 console bridge and `<base href="/media/">`.
 
 Uploaded files are served by [`src/app/files/[...path]/route.ts`](../src/app/files/%5B...path%5D/route.ts)

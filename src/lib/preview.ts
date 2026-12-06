@@ -40,10 +40,16 @@ export const FRAME_HEAD = MEDIA_BASE + storageShim();
 
 // Every frame that runs a student's page is sandboxed WITHOUT allow-same-origin: it gets an opaque origin
 // ("null"), so it can't read the site's cookies, storage or pages, nor reach the page around it.
-/** The student's own editor: as WORK_SANDBOX, plus links that open a new tab (target="_blank" in the lessons). */
+/**
+ * The student's own editor: as WORK_SANDBOX, plus alert/confirm/prompt (the lessons use them) and links that open
+ * a new tab (target="_blank" in the lessons).
+ */
 export const EDITOR_SANDBOX = "allow-scripts allow-modals allow-forms allow-popups";
-/** Someone else's work, opened to check or look at it (review, help, parent, task editor): no new windows. */
-export const WORK_SANDBOX = "allow-scripts allow-modals allow-forms";
+/**
+ * Someone else's work, opened to check or look at it (review, help, parent, task editor, online lesson): no new
+ * windows and no alert/confirm/prompt, which would block the teacher's whole tab or ask them for something.
+ */
+export const WORK_SANDBOX = "allow-scripts allow-forms";
 /** Where it is only looked at (public portfolio, thumbnails, autotests): scripts only. */
 export const VIEW_SANDBOX = "allow-scripts";
 
@@ -91,16 +97,23 @@ const frameGuard = (nonce: string) =>
   `<script>(function(){var P=parent,n="${nonce.replace(/[^0-9a-f]/g, "")}",s=document.currentScript;if(s&&s.parentNode)s.parentNode.removeChild(s);document.addEventListener("DOMContentLoaded",function(){try{P.postMessage({__codovFrame:n},"*")}catch(e){}})})();</script>`;
 
 /**
+ * Frames that show someone else's work have no allow-modals, so the browser silently ignores alert/confirm/prompt.
+ * This puts them in the page console instead (after the console bridge), so the teacher sees what the page asked.
+ */
+const quietModals = `<script>(function(){function s(v){return v===undefined?"":String(v)}window.alert=function(m){console.info("alert: "+s(m))};window.confirm=function(m){console.info("confirm: "+s(m)+" → false");return false};window.prompt=function(m){console.info("prompt: "+s(m)+" → null");return null}})();</script>`;
+
+/**
  * Builds the preview document from the student's three files.
  * The iframe must be sandboxed without allow-same-origin; `csp` is frameCsp(origin). With `guard` (a nonce from
- * newFrameNonce) the page reports itself to useFrameGuard.
+ * newFrameNonce) the page reports itself to useFrameGuard; guarded frames are the ones without allow-modals
+ * (WORK_SANDBOX, VIEW_SANDBOX), so alert/confirm/prompt also go to the console there.
  */
 export function buildPreviewDocument({ html, css, js }: CodeFiles, storage: StorageItems, csp: string, guard?: string) {
   const policy = `${cspMeta(csp)}\n${guard ? `${frameGuard(guard)}\n` : ""}`;
   const head = (offset: number) =>
-    `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n${policy}<meta name="viewport" content="width=device-width, initial-scale=1">\n${MEDIA_BASE}\n${bridge(offset)}\n${storageShim(storage, true)}\n<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>\n</head>\n<body>\n${html}\n<script>\n`;
+    `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n${policy}<meta name="viewport" content="width=device-width, initial-scale=1">\n${MEDIA_BASE}\n${bridge(offset)}${guard ? quietModals : ""}\n${storageShim(storage, true)}\n<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>\n</head>\n<body>\n${html}\n<script>\n`;
 
-  // The bridge is a single line, so the offset value doesn't change the line count
+  // The bridge (and quietModals) is a single line, so the offset value doesn't change the line count
   const offset = head(0).split("\n").length - 1;
   return `${head(offset)}${js.replace(/<\/script/gi, "<\\/script")}\n</script>\n</body>\n</html>`;
 }
