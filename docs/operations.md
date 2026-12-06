@@ -246,10 +246,15 @@ servers and the database never hold a video file.
   readable at every setting tried, including right after scrolling. A 500 kbit/s target is not reachable: the
   hardware encoder ignores it and key frames (~300 KB) dominate, so the target was raised to 1 Mbit/s and key
   frames made rarer.
-- **Delivery.** Parts wait in IndexedDB (`src/lib/online/uploads.ts`) and go one by one: the site signs a ticket
-  (`RECORDING_RELAY_SECRET`, HMAC, 2 hours: caption, size, duration) → the browser uploads the file straight to the
-  Worker → the Worker streams it to `sendVideo` in the channel. Vercel never sees the file (its body limit is
-  4.5 MB). Failed parts retry (15 s … 5 min), survive a closed tab and resume on the lesson page or /admin/online.
+- **Delivery.** Nothing of a recording is stored on the teacher's computer: the part being recorded and the finished
+  parts are only in the lesson tab's memory (`src/lib/online/uploads.ts`, ArrayBuffers: no IndexedDB, no Blob that
+  Chrome could page to disk, no file). Parts go one by one: the site signs a ticket (`RECORDING_RELAY_SECRET`, HMAC,
+  2 hours: caption, size, duration) → the browser uploads the bytes straight to the Worker → the Worker streams them
+  to `sendVideo` in the channel → the site records the message id → the part's bytes are dropped. Vercel never sees
+  the file (its body limit is 4.5 MB). Failed parts retry (15 s … 5 min) while the tab is open. The lesson page
+  shows «Не отправлено частей: N (X МБ)» and asks before the tab is closed while something is unsent or recording;
+  a tab closed anyway loses its unsent parts (the summary says so). Earlier versions kept parts in IndexedDB
+  (`codov-recordings`): the lesson page and /admin/online delete that database on every visit.
   Caption: student, date and time, topic, «Отрезок N · часть k из M» (M is added by editing the caption once the
   segment stops). After the lesson the channel gets «✅ Запись полная» or «⚠️ Запись неполная» with the parts that
   did not arrive (waits up to 20 minutes for late parts).

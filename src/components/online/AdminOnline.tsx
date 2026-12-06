@@ -86,10 +86,10 @@ export function SlotForm({
   );
 }
 
-/** Recording parts left in this browser (closed tab, no internet) go out from the schedule page too */
-export function ResumeUploads() {
+/** Earlier versions kept recording parts in IndexedDB: the schedule page deletes them too */
+export function PurgeOldRecordings() {
   useEffect(() => {
-    void import("@/lib/online/uploads").then(({ uploadQueue }) => uploadQueue().resume());
+    void import("@/lib/online/uploads").then(({ purgeOldStorage }) => purgeOldStorage());
   }, []);
   return null;
 }

@@ -1,7 +1,7 @@
 import { CalendarClock, PlugZap, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CopyLink, LessonCard, ResumeUploads, SlotForm } from "@/components/online/AdminOnline";
+import { CopyLink, LessonCard, PurgeOldRecordings, SlotForm } from "@/components/online/AdminOnline";
 import { MeetButton } from "@/components/online/MeetButton";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -62,7 +62,7 @@ export default async function OnlineLessonsPage() {
   return (
     <>
       <PageHeader title={to.title} subtitle={to.subtitle} />
-      <ResumeUploads />
+      <PurgeOldRecordings />
 
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <section className="card space-y-4 lg:col-span-3">

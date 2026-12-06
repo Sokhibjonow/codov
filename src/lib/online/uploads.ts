@@ -1,12 +1,15 @@
-// The teacher's upload queue for recorded parts. A finished part is first saved in this browser's
-// IndexedDB (the teacher's own computer, never our server), then sent, one part at a time, to the
-// Cloudflare relay, which passes it on to the Telegram channel. Sent parts are deleted from IndexedDB.
-// A part that fails is retried with growing pauses; parts left after the tab was closed are picked up
-// the next time any online-lesson page opens in this browser. One queue per tab (a module singleton),
-// so moving to the next lesson does not interrupt uploads.
+// The teacher's upload queue for recorded parts. A finished part lives only in this tab's memory (an
+// ArrayBuffer: no IndexedDB, no Blob, no file, nothing in the Chrome profile) and goes, one part at a
+// time, to the Cloudflare relay, which passes it on to the Telegram channel. As soon as the site has
+// confirmed the Telegram message id, the bytes are dropped. A part that fails is retried with growing
+// pauses while the tab stays open; closing the tab loses what was not sent yet, so the page counts the
+// unsent parts and asks before the tab is closed. One queue per tab (a module singleton), so moving to
+// the next lesson does not interrupt uploads.
+//
+// Earlier versions kept parts in IndexedDB ("codov-recordings"); `purgeOldStorage` deletes that database
+// whenever a lesson page opens, so no recording stays on the teacher's computer.
 
-const DB = "codov-recordings";
-const STORE = "parts";
+const OLD_DB = "codov-recordings";
 
 export type UploadStatus = "waiting" | "uploading" | "sent" | "failed";
 
@@ -16,34 +19,27 @@ export type QueuedPart = {
   segmentId: string;
   segmentNumber: number;
   number: number;
-  blob: Blob;
+  /** The MP4 file; dropped once the part is in Telegram */
+  data: ArrayBuffer;
   durationSec: number;
   width: number;
   height: number;
 };
 
-export type UploadState = Omit<QueuedPart, "blob"> & { size: number; status: UploadStatus; progress: number; error?: string };
+export type UploadState = Omit<QueuedPart, "data"> & { size: number; status: UploadStatus; progress: number; error?: string };
 
-function openDb() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: "key" });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+/** What is still only in this tab's memory: parts not yet confirmed by Telegram */
+export type Unsent = { parts: number; bytes: number };
+
+/** Deletes the recordings database of earlier versions (parts kept in IndexedDB); resolves when it is gone */
+export function purgeOldStorage() {
+  return new Promise<void>((resolve) => {
+    if (typeof indexedDB === "undefined") return resolve();
+    const request = indexedDB.deleteDatabase(OLD_DB);
+    request.onsuccess = request.onerror = () => resolve();
+    // "blocked": another old tab still has it open; it is deleted as soon as that tab closes
+    request.onblocked = () => resolve();
   });
-}
-
-async function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) {
-  const db = await openDb();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const request = run(db.transaction(STORE, mode).objectStore(STORE));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    db.close();
-  }
 }
 
 async function teacherApi<T>(body: Record<string, unknown>): Promise<T> {
@@ -57,7 +53,8 @@ async function teacherApi<T>(body: Record<string, unknown>): Promise<T> {
   return data;
 }
 
-function sendToRelay(url: string, ticket: string, blob: Blob, onProgress: (p: number) => void) {
+/** The bytes go as an ArrayBuffer body: a Blob could be paged to disk by Chrome's blob storage */
+function sendToRelay(url: string, ticket: string, data: ArrayBuffer, onProgress: (p: number) => void) {
   return new Promise<number>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
@@ -65,15 +62,15 @@ function sendToRelay(url: string, ticket: string, blob: Blob, onProgress: (p: nu
     xhr.setRequestHeader("content-type", "video/mp4");
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
-      let data: { ok?: boolean; messageId?: number; error?: string } = {};
+      let answer: { ok?: boolean; messageId?: number; error?: string } = {};
       try {
-        data = JSON.parse(xhr.responseText);
+        answer = JSON.parse(xhr.responseText);
       } catch {}
-      if (xhr.status === 200 && data.ok && data.messageId) resolve(data.messageId);
-      else reject(new Error(data.error ?? `relay ${xhr.status}`));
+      if (xhr.status === 200 && answer.ok && answer.messageId) resolve(answer.messageId);
+      else reject(new Error(answer.error ?? `relay ${xhr.status}`));
     };
     xhr.onerror = () => reject(new Error("network"));
-    xhr.send(blob);
+    xhr.send(data);
   });
 }
 
@@ -81,10 +78,13 @@ const RETRY_MS = [15_000, 30_000, 60_000, 120_000, 300_000];
 
 class UploadQueue {
   private items = new Map<string, UploadState>();
+  /** The bytes of parts not yet in Telegram; deleted the moment a part is confirmed */
+  private data = new Map<string, ArrayBuffer>();
+  /** The Telegram message id of a part the relay sent but the site has not confirmed yet */
+  private sentIds = new Map<string, { partId: string; messageId: number }>();
   private failures = new Map<string, number>();
   private listeners = new Set<(items: UploadState[]) => void>();
   private running = false;
-  private resumed = false;
 
   subscribe(listener: (items: UploadState[]) => void) {
     this.listeners.add(listener);
@@ -101,6 +101,13 @@ class UploadQueue {
     return this.list().filter((i) => i.status !== "sent").length;
   }
 
+  /** Parts and bytes held in this tab's memory */
+  unsent(): Unsent {
+    let bytes = 0;
+    for (const data of this.data.values()) bytes += data.byteLength;
+    return { parts: this.data.size, bytes };
+  }
+
   private changed(key: string, patch: Partial<UploadState>) {
     const item = this.items.get(key);
     if (item) this.items.set(key, { ...item, ...patch });
@@ -108,25 +115,13 @@ class UploadQueue {
     for (const listener of this.listeners) listener(list);
   }
 
-  private track(part: QueuedPart) {
-    const { blob, ...rest } = part;
-    if (!this.items.has(part.key)) this.items.set(part.key, { ...rest, size: blob.size, status: "waiting", progress: 0 });
+  /** A finished part: kept in memory until Telegram has it */
+  add(part: QueuedPart) {
+    const { data, ...rest } = part;
+    if (this.items.get(part.key)?.status === "sent") return;
+    this.data.set(part.key, data);
+    this.items.set(part.key, { ...rest, size: data.byteLength, status: "waiting", progress: 0 });
     this.changed(part.key, {});
-  }
-
-  /** A finished part: saved on this computer first, then sent */
-  async add(part: QueuedPart) {
-    await store("readwrite", (s) => s.put(part));
-    this.track(part);
-    void this.run();
-  }
-
-  /** Parts left from an earlier visit (closed tab, crash, no internet) */
-  async resume() {
-    if (this.resumed || typeof indexedDB === "undefined") return;
-    this.resumed = true;
-    const parts = await store<QueuedPart[]>("readonly", (s) => s.getAll() as IDBRequest<QueuedPart[]>).catch(() => []);
-    for (const part of parts) this.track(part);
     void this.run();
   }
 
@@ -152,25 +147,34 @@ class UploadQueue {
   }
 
   private async upload(key: string) {
-    const part = await store<QueuedPart | undefined>("readonly", (s) => s.get(key) as IDBRequest<QueuedPart | undefined>);
-    if (!part) return this.changed(key, { status: "sent", progress: 1 });
+    const part = this.items.get(key);
+    const data = this.data.get(key);
+    if (!part || !data) return this.changed(key, { status: "sent", progress: 1 });
     this.changed(key, { status: "uploading", progress: 0, error: undefined });
     try {
-      const ticket = await teacherApi<{ partId: string; relayUrl?: string; ticket?: string; alreadySent?: boolean }>({
-        action: "part",
-        lessonId: part.lessonId,
-        segmentId: part.segmentId,
-        number: part.number,
-        durationSec: part.durationSec,
-        sizeBytes: part.blob.size,
-        width: part.width,
-        height: part.height,
-      });
-      if (!ticket.alreadySent) {
-        const messageId = await sendToRelay(ticket.relayUrl!, ticket.ticket!, part.blob, (progress) => this.changed(key, { progress }));
-        await teacherApi({ action: "delivered", lessonId: part.lessonId, partId: ticket.partId, messageId });
+      // A part the relay already sent (the site's answer was lost) is only confirmed again, not re-sent
+      let sent = this.sentIds.get(key);
+      if (!sent) {
+        const ticket = await teacherApi<{ partId: string; relayUrl?: string; ticket?: string; alreadySent?: boolean }>({
+          action: "part",
+          lessonId: part.lessonId,
+          segmentId: part.segmentId,
+          number: part.number,
+          durationSec: part.durationSec,
+          sizeBytes: data.byteLength,
+          width: part.width,
+          height: part.height,
+        });
+        if (!ticket.alreadySent) {
+          const messageId = await sendToRelay(ticket.relayUrl!, ticket.ticket!, data, (progress) => this.changed(key, { progress }));
+          sent = { partId: ticket.partId, messageId };
+          this.sentIds.set(key, sent);
+        }
       }
-      await store("readwrite", (s) => s.delete(key));
+      if (sent) await teacherApi({ action: "delivered", lessonId: part.lessonId, partId: sent.partId, messageId: sent.messageId });
+      // Confirmed: the bytes leave this tab's memory
+      this.data.delete(key);
+      this.sentIds.delete(key);
       this.failures.delete(key);
       this.changed(key, { status: "sent", progress: 1 });
     } catch (error) {

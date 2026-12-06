@@ -16,7 +16,7 @@ import {
 //
 // A segment is cut into parts under Telegram's 50 MB limit for bots: a new part starts (a new file, with
 // its own key frame) when the current one reaches PART_BYTES or PART_MAX_SEC. Each finished part goes to
-// `onPart`; nothing is uploaded from here.
+// `onPart`; nothing is uploaded or stored from here: the part being recorded is in memory only.
 
 /** Leaves room under 50 MB for what the encoders still hand in while a part is being closed */
 const PART_BYTES = 42 * 1024 * 1024;
@@ -33,7 +33,8 @@ const KEY_FRAME_SEC = 20;
 
 export type RecordedPart = {
   number: number;
-  blob: Blob;
+  /** The MP4 file, in this tab's memory only (not a Blob: Chrome may page large Blobs to disk) */
+  data: ArrayBuffer;
   durationSec: number;
   width: number;
   height: number;
@@ -188,7 +189,7 @@ export class SegmentRecorder {
           this.handed++;
           this.options.onPart({
             number: part.number,
-            blob: new Blob([buffer], { type: "video/mp4" }),
+            data: buffer,
             durationSec: Math.round(this.elapsed(part.startedAt)),
             width: part.width,
             height: part.height,

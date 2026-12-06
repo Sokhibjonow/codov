@@ -5,10 +5,11 @@ import { copyToChat, tg } from "../telegram";
 import { escapeHtml, forgetChat } from "../telegram-notify";
 import { closesAt, tashkentClock } from "./schedule";
 
-// Recordings of online lessons: the teacher's browser records MP4 parts and uploads each one through the
-// Cloudflare relay (deploy/cloudflare/recording-relay) to the private Telegram channel. The video never
-// passes through this server or its database; here are only the tickets that let the relay accept a part,
-// and the delivery status (Telegram message id) used for captions and the end-of-lesson summary.
+// Recordings of online lessons: the teacher's browser records MP4 parts (kept only in the tab's memory
+// until Telegram has them) and uploads each one through the Cloudflare relay
+// (deploy/cloudflare/recording-relay) to the private Telegram channel. The video never passes through
+// this server or its database; here are only the tickets that let the relay accept a part, and the
+// delivery status (Telegram message id) used for captions and the end-of-lesson summary.
 //
 // Env (Vercel): RECORDING_RELAY_URL, RECORDING_RELAY_SECRET (the same secret as the relay's RELAY_SECRET),
 // TELEGRAM_RECORDINGS_CHAT_ID (the channel; the bot is its administrator).
@@ -186,7 +187,7 @@ export async function maybeSendSummary(lessonId: string, now = new Date()) {
         "",
         ...problems.map((p) => `• ${p}`),
         "",
-        "Недошедшие части остались в браузере преподавателя и уйдут сами, когда страница онлайн-уроков снова откроется на том же компьютере.",
+        "Запись хранится только во вкладке преподавателя: если вкладку закрыли до отправки, недошедшие части потеряны. Если вкладка ещё открыта, они уйдут сами.",
         "Ученику неполная запись не отправляется: перешлите ему нужные части сами.",
       ].join("\n")
     : [

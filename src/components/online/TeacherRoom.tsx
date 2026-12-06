@@ -8,7 +8,7 @@ import { format } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { createCall, type Call, type CallStatus, type Guest, type JoinInfo, type Network, type Peer } from "@/lib/online/call";
 import { canRecordMp4, SegmentRecorder } from "@/lib/online/recorder";
-import { uploadQueue, type UploadState } from "@/lib/online/uploads";
+import { purgeOldStorage, uploadQueue, type UploadState } from "@/lib/online/uploads";
 import { canShareScreen, clock, getCameraAndMic, getMic, getScreen, postJson, presentTracks, RemoteAudio, VideoTile } from "./media";
 import { MeetButton } from "./MeetButton";
 import { StudentWorkPanel } from "./StudentWorkPanel";
@@ -107,7 +107,8 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Prop
   useEffect(() => {
     const queue = uploadQueue();
     const off = queue.subscribe(setUploads);
-    void queue.resume();
+    // Parts of earlier versions waited in IndexedDB: nothing of a recording may stay on this computer
+    void purgeOldStorage();
     void canRecordMp4().then(setCanRecord);
     return off;
   }, []);
@@ -122,7 +123,8 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Prop
     };
   }, [segment]);
 
-  // Closing the tab during a recording or while parts are still going out loses them: ask first
+  // Parts live only in this tab's memory: closing it during a recording or before every part is in Telegram
+  // loses them, so ask first
   useEffect(() => {
     const guard = (e: BeforeUnloadEvent) => {
       if (segmentRef.current || uploadQueue().pending() > 0) e.preventDefault();
@@ -321,6 +323,8 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Prop
   const main = peer?.screen ?? peer?.video ?? null;
   const recordDisabled = busy || canRecord === false || state?.relay === false;
   const pending = uploads.filter((u) => u.status !== "sent").length;
+  // Recomputed on every queue change (the uploads state): bytes still only in this tab
+  const unsent = uploadQueue().unsent();
   // Next to the student's work the video column is narrow: small tiles, buttons without words
   const tile = workOpen ? "h-16 w-24" : "h-28 w-40";
   const label = workOpen ? "sr-only" : "";
@@ -518,9 +522,16 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Prop
           </section>
         )}
 
-        {uploads.length > 0 && (
+        {(uploads.length > 0 || segment) && (
           <section className="space-y-1">
             <h2 className="font-extrabold">{t.uploadsTitle}</h2>
+            <p data-unsent={unsent.parts} className={unsent.parts > 0 ? "font-bold text-amber-300" : segment ? "text-white/80" : "text-green-400"}>
+              {/* While recording, "all sent" would be untrue: the part being recorded is not sent yet */}
+              {unsent.parts > 0 || segment
+                ? format(t.unsentCount, { parts: unsent.parts, mb: (unsent.bytes / 1024 / 1024).toFixed(1) })
+                : t.allSent}
+            </p>
+            {segment && <p className="text-white/60">{t.recordingPartNote}</p>}
             <ul className="space-y-1">
               {uploads.map((u) => (
                 <li key={u.key} className="flex justify-between gap-2">
@@ -542,7 +553,7 @@ export function TeacherRoom({ dict, lesson, teacherName, autoJoin, video }: Prop
                 {t.retryNow}
               </button>
             )}
-            {pending > 0 && <p className="text-white/60">{t.keepOpen}</p>}
+            {(pending > 0 || segment) && <p className="text-white/60">{t.keepOpen}</p>}
           </section>
         )}
 
