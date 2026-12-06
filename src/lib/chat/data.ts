@@ -134,7 +134,10 @@ export async function ensureUserChats(user: ChatUser) {
   }
 }
 
-/** Chat the user may open; group chats are checked against the current group membership. */
+/**
+ * Chat the user may open; group chats are checked against the current group membership. A trial group's chat is
+ * the teacher's only: trial sign-ups don't know each other (also when a group became a trial one later).
+ */
 export async function loadChatForUser(user: ChatUser, chatId: string) {
   const chat = await prisma.chat.findUnique({
     where: { id: chatId },
@@ -142,7 +145,7 @@ export async function loadChatForUser(user: ChatUser, chatId: string) {
       id: true,
       type: true,
       groupId: true,
-      group: { select: { name: true, isArchived: true, members: { where: { userId: user.id }, select: { userId: true } } } },
+      group: { select: { name: true, isArchived: true, isTrial: true, members: { where: { userId: user.id }, select: { userId: true } } } },
       members: { select: { userId: true, lastReadAt: true } },
     },
   });
@@ -150,7 +153,7 @@ export async function loadChatForUser(user: ChatUser, chatId: string) {
   if (chat.type === "DIRECT") return chat.members.some((m) => m.userId === user.id) ? chat : null;
   if (!chat.group || chat.group.isArchived) return null;
   if (user.role === "ADMIN") return chat;
-  return user.role === "STUDENT" && chat.group.members.length > 0 ? chat : null;
+  return user.role === "STUDENT" && !chat.group.isTrial && chat.group.members.length > 0 ? chat : null;
 }
 
 type LoadedChat = NonNullable<Awaited<ReturnType<typeof loadChatForUser>>>;
@@ -159,7 +162,7 @@ type LoadedChat = NonNullable<Awaited<ReturnType<typeof loadChatForUser>>>;
 export async function chatRecipients(chat: LoadedChat) {
   if (chat.type === "DIRECT" || !chat.groupId) return chat.members.map((m) => m.userId);
   const [students, admins] = await Promise.all([
-    prisma.groupMember.findMany({ where: { groupId: chat.groupId }, select: { userId: true } }),
+    chat.group?.isTrial ? [] : prisma.groupMember.findMany({ where: { groupId: chat.groupId }, select: { userId: true } }),
     prisma.user.findMany({ where: { role: "ADMIN", isActive: true }, select: { id: true } }),
   ]);
   return [...students.map((s) => s.userId), ...admins.map((a) => a.id)];
@@ -184,6 +187,7 @@ async function unreadByChat(userId: string) {
       AND m."deletedAt" IS NULL
       AND (cm."lastReadAt" IS NULL OR m."createdAt" > cm."lastReadAt")
       AND (g.id IS NULL OR g."isArchived" = false)
+      AND (g.id IS NULL OR g."isTrial" = false OR EXISTS (SELECT 1 FROM "User" u WHERE u.id = ${userId} AND u.role = 'ADMIN'))
     GROUP BY m."chatId"`;
   return new Map(rows.map((r) => [r.chatId, r.unread]));
 }
