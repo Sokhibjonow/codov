@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { getDictionary } from "@/i18n/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { homePathFor } from "@/lib/session-token";
 import { NewPasswordForm } from "./NewPasswordForm";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** Shown once, right after the first login with the temporary password from the trial lesson. */
 export default async function NewPasswordPage() {
-  const user = await getCurrentUser();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
   if (!user.mustChangePassword) redirect(homePathFor(user.role));
   const { t } = await getDictionary();

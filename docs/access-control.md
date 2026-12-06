@@ -26,6 +26,11 @@ Two separate questions: *who is this* (sessions and roles) and *what may this st
 [`src/lib/auth.ts`](../src/lib/auth.ts) before any privileged action — the proxy is a convenience, the
 check in the action is the real guard.
 
+A trial student who still has the temporary password (`User.mustChangePassword`) can do nothing but set their
+own: `requireUser` / `requireAnyUser` send them to `/login/password`, and `getCurrentUser` (API routes, chat,
+Codic, uploads, server actions) returns null for them, as if signed out. Only the password page uses
+`getSessionUser`, which still sees them.
+
 ## Which lessons a student may open
 
 Implemented in [`src/lib/learning.ts`](../src/lib/learning.ts).

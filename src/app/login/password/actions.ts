@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { homePathFor } from "@/lib/session-token";
@@ -10,7 +10,7 @@ export type NewPasswordState = { error: "short" | "mismatch" } | undefined;
 
 /** First login with a temporary password: the student sets their own and goes on to the cabinet. */
 export async function setOwnPassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
-  const user = await getCurrentUser();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
   if (!user.mustChangePassword) redirect(homePathFor(user.role));
 

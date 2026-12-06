@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { getDictionary } from "@/i18n/server";
-import { getCurrentUser } from "@/lib/auth";
+import { requireAnyUser } from "@/lib/auth";
 import { ensureUserChats, getThread, listChats, listContacts } from "@/lib/chat/data";
 import { ChatApp } from "./ChatApp";
 
@@ -11,8 +10,7 @@ type ChatPageProps = {
 
 /** The chat screen shared by the teacher, students and parents (`?c=` selects a chat). */
 export async function ChatPage({ basePath, searchParams }: ChatPageProps) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/logout");
+  const user = await requireAnyUser();
 
   const { t, locale } = await getDictionary();
   const { c } = await searchParams;
