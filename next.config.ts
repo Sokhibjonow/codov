@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+// Local runs only (dev server or next start on this computer): opening the site from a phone on the local network
+// or through a temporary Cloudflare tunnel. Never on Vercel, where anyone could put a tunnel in front of the site.
+const local = process.env.VERCEL !== "1";
+const tunnels = local ? ["*.trycloudflare.com"] : [];
+
 const nextConfig: NextConfig = {
   // Loaded from node_modules at runtime instead of being bundled
   serverExternalPackages: ["exceljs"],
@@ -7,15 +12,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/p/*/opengraph-image": ["./assets/fonts/*.woff"],
   },
-  // Opening the dev server from a phone on the local network or through a Cloudflare tunnel
-  allowedDevOrigins: ["127.0.0.1", "192.168.0.19", "*.trycloudflare.com"],
+  allowedDevOrigins: local ? ["127.0.0.1", "192.168.0.19", ...tunnels] : [],
   experimental: {
     serverActions: {
       // Student import files go through a server action (default limit is 1 MB).
       // Large uploads (materials, images) use /api/uploads instead.
       bodySizeLimit: "6mb",
-      // Temporary public link through a Cloudflare quick tunnel
-      allowedOrigins: ["*.trycloudflare.com"],
+      ...(tunnels.length ? { allowedOrigins: tunnels } : {}),
     },
   },
   async redirects() {
