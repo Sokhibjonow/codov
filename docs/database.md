@@ -65,6 +65,7 @@ editor and the "Yechim" tab of the review page); student queries never select th
 | `Chat`, `ChatMember`, `Message` | `DIRECT` chats are keyed by `directKey` (both user ids sorted, joined with `:`), so a pair has exactly one chat. `GROUP` chats belong to a group. Messages are soft-deleted with `deletedAt`. |
 | `Notification` | Per user, `type` + free-form `data`, `readAt` for the unread badge. |
 | `Lead` | Trial lesson request from the public page (older rows: `/register` sign-ups, `source = "register"`). Name, phone `+998XXXXXXXXX`, for whom and child's age, direction, optional format and time, utm tags and referrer, status `NEW` → `CONTACTED` → `BOOKED` (with `trialAt`) → `CAME` → `PAID`, or `REJECTED`. A repeat from the same phone within 24 h updates the row and sets `isRepeat`. `studentId` is the account the teacher opened from it. |
+| `RateLimitHit` | One counted attempt for a limit shared by all server instances (`src/lib/rate-limit-db.ts`): request form per IP (5 an hour), per phone (4 a day) and all requests together (100 a day, then one «много заявок» to the admin chat). `key` is a keyed hash, never a raw IP or number; rows older than two days are removed. A repeat request (same phone within a day) changes nothing in the stored `Lead` except `isRepeat`. |
 
 ## Cascades
 

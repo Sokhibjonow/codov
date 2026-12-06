@@ -8,13 +8,14 @@ import {
   LEAD_DIRECTIONS,
   LEAD_FORMATS,
   LEAD_TIMES,
-  leadIdFromToken,
+  leadFromToken,
   leadToken,
   normalizeLeadPhone,
   notifyLeadDetails,
   saveLead,
+  tellAdminAboutFlood,
 } from "@/lib/leads";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { hitLimit, limitKey } from "@/lib/rate-limit-db";
 
 export type LeadFormState =
   | { ok: true; token: string }
@@ -38,9 +39,14 @@ const schema = z.object({
   referrer: text(500),
 });
 
-// Per IP and per phone: a few honest retries pass, a script filling the form does not
-const MAX_PER_IP = 8;
-const MAX_PER_PHONE = 4;
+// Kept in the database (every server instance counts together). Per IP and per phone: a few honest retries
+// pass, a script filling the form does not. All requests together: a ceiling for a flood from many addresses;
+// reaching it tells the admin chat once a day, and visitors are asked to write in Telegram instead.
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const MAX_PER_IP_HOUR = 5;
+const MAX_PER_PHONE_DAY = 4;
+const MAX_LEADS_PER_DAY = 100;
 
 /** Trial lesson request from the public page. Never creates an account: the teacher does that at the lesson. */
 export async function submitLead(_prev: LeadFormState, formData: FormData): Promise<LeadFormState> {
@@ -62,12 +68,16 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     if (!Number.isInteger(childAge) || childAge < 4 || childAge > 18) return { ok: false, error: "age" };
   }
 
+  // On Vercel the first x-forwarded-for address is set by Vercel itself, not by the visitor
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!checkRateLimit(`lead:ip:${ip}`, MAX_PER_IP) || !checkRateLimit(`lead:phone:${phone}`, MAX_PER_PHONE)) {
+  if (!(await hitLimit(limitKey("lead-ip", ip), MAX_PER_IP_HOUR, HOUR))) return { ok: false, error: "tooMany" };
+  if (!(await hitLimit(limitKey("lead-phone", phone), MAX_PER_PHONE_DAY, DAY))) return { ok: false, error: "tooMany" };
+  if (!(await hitLimit("lead-all", MAX_LEADS_PER_DAY, DAY))) {
+    await tellAdminAboutFlood(MAX_LEADS_PER_DAY).catch(() => {});
     return { ok: false, error: "tooMany" };
   }
 
-  const lead = await saveLead({
+  const { lead, repeat } = await saveLead({
     name: input.name,
     phone,
     forWhom: input.forWhom,
@@ -83,26 +93,28 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
     },
     referrer: input.referrer,
   });
-  return { ok: true, token: leadToken(lead.id) };
+  return { ok: true, token: leadToken(lead.id, repeat) };
 }
 
 export type LeadDetailsState = { ok: boolean } | undefined;
 
-/** Optional second step on the thank-you screen: group or individual, and a convenient time. */
+/**
+ * Optional second step on the thank-you screen: group or individual, and a convenient time. After a repeat request
+ * (same phone within a day) nothing is saved: the stored request stays as its first sender left it, and the
+ * admin only gets the repeat's choice in Telegram.
+ */
 export async function addLeadDetails(_prev: LeadDetailsState, formData: FormData): Promise<LeadDetailsState> {
-  const id = leadIdFromToken(String(formData.get("token") ?? ""));
-  if (!id) return { ok: false };
+  const link = leadFromToken(String(formData.get("token") ?? ""));
+  if (!link) return { ok: false };
   const format = z.enum(LEAD_FORMATS).safeParse(formData.get("format"));
   const times = formData.getAll("time").filter((v): v is (typeof LEAD_TIMES)[number] => LEAD_TIMES.includes(v as never));
   if (!format.success && times.length === 0) return { ok: false };
+  const details = { ...(format.success && { format: format.data }), ...(times.length > 0 && { preferredTime: times.join(", ") }) };
 
-  const lead = await prisma.lead
-    .update({
-      where: { id },
-      data: { ...(format.success && { format: format.data }), ...(times.length > 0 && { preferredTime: times.join(", ") }) },
-    })
-    .catch(() => null);
+  const lead = link.repeat
+    ? await prisma.lead.findUnique({ where: { id: link.id } })
+    : await prisma.lead.update({ where: { id: link.id }, data: details }).catch(() => null);
   if (!lead) return { ok: false };
-  await notifyLeadDetails(lead).catch(() => {});
+  await notifyLeadDetails(link.repeat ? { ...lead, ...details } : lead, link.repeat).catch(() => {});
   return { ok: true };
 }

@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Lead, LeadDirection, LeadFor, Locale } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { claimJob } from "./jobs";
 import { notify } from "./notifications";
 import { formatPhone } from "./phone";
 import { tg } from "./telegram";
@@ -12,7 +13,11 @@ export const LEAD_STATUSES = ["NEW", "CONTACTED", "BOOKED", "CAME", "PAID", "REJ
 export const LEAD_FORMATS = ["GROUP", "INDIVIDUAL"] as const;
 export const LEAD_TIMES = ["morning", "day", "evening", "late", "weekend"] as const;
 
-/** A repeat request within this window updates the existing one instead of creating a new row. */
+/**
+ * A repeat request (same phone) within this window doesn't create a new row and doesn't change the stored one:
+ * anyone can type someone's number, so a repeat must not rewrite the name or direction the first sender gave.
+ * It marks the request as repeated and goes to the admin's Telegram with what was sent this time.
+ */
 const REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -31,15 +36,19 @@ export function normalizeLeadPhone(input: string) {
 function secret() {
   return process.env.SESSION_SECRET ?? "";
 }
-export function leadToken(leadId: string) {
-  return `${leadId}.${createHmac("sha256", secret()).update(`lead:${leadId}`).digest("base64url")}`;
+// A repeat gets its own kind of token (r-<id>): its details go to Telegram only, never into the stored request.
+const tokenPurpose = (leadId: string, repeat: boolean) => `${repeat ? "lead-repeat" : "lead"}:${leadId}`;
+export function leadToken(leadId: string, repeat = false) {
+  return `${repeat ? "r-" : ""}${leadId}.${createHmac("sha256", secret()).update(tokenPurpose(leadId, repeat)).digest("base64url")}`;
 }
-export function leadIdFromToken(token: string) {
-  const [id, signature] = token.split(".");
-  if (!id || !signature) return null;
-  const expected = createHmac("sha256", secret()).update(`lead:${id}`).digest();
+export function leadFromToken(token: string): { id: string; repeat: boolean } | null {
+  const [head, signature] = token.split(".");
+  if (!head || !signature) return null;
+  const repeat = head.startsWith("r-");
+  const id = repeat ? head.slice(2) : head;
+  const expected = createHmac("sha256", secret()).update(tokenPurpose(id, repeat)).digest();
   const given = Buffer.from(signature, "base64url");
-  return given.length === expected.length && timingSafeEqual(given, expected) ? id : null;
+  return id && given.length === expected.length && timingSafeEqual(given, expected) ? { id, repeat } : null;
 }
 
 export type LeadInput = {
@@ -53,8 +62,8 @@ export type LeadInput = {
   referrer: string;
 };
 
-/** Saves the request (or refreshes the same phone's request from the last 24 hours) and tells the admin. */
-export async function saveLead(input: LeadInput) {
+/** Saves the request (or marks the same phone's request from the last 24 hours as repeated) and tells the admin. */
+export async function saveLead(input: LeadInput): Promise<{ lead: Lead; repeat: boolean }> {
   const recent = await prisma.lead.findFirst({
     where: { phone: input.phone, createdAt: { gte: new Date(Date.now() - REPEAT_WINDOW_MS) } },
     orderBy: { createdAt: "desc" },
@@ -73,13 +82,26 @@ export async function saveLead(input: LeadInput) {
     utmTerm: input.utm.term,
     referrer: input.referrer,
   };
-  const lead = recent
-    ? await prisma.lead.update({ where: { id: recent.id }, data: { ...data, isRepeat: true } })
-    : await prisma.lead.create({ data: { ...data, phone: input.phone } });
-
+  if (recent) {
+    // updatedAt is the time of the latest repeat (shown on the badge in /admin/leads)
+    const lead = await prisma.lead.update({ where: { id: recent.id }, data: { isRepeat: true } });
+    await Promise.allSettled([notifyRepeatTelegram(lead, { ...data, phone: input.phone }), notifyAdmins(lead)]);
+    return { lead, repeat: true };
+  }
+  const lead = await prisma.lead.create({ data: { ...data, phone: input.phone } });
   // A Telegram or notification failure must never cost us the request
   await Promise.allSettled([notifyLeadTelegram(lead), notifyAdmins(lead)]);
-  return lead;
+  return { lead, repeat: false };
+}
+
+/** The daily ceiling of requests is reached: the admin chat hears it once a day. */
+export async function tellAdminAboutFlood(max: number) {
+  if (!(await claimJob("lead-flood-alert", new Date(Date.now() - REPEAT_WINDOW_MS)))) return;
+  await sendAdminTelegram(
+    `⚠️ <b>Много заявок</b>: за сутки их уже ${max}. Новые заявки с сайта не принимаются, пока счётчик за последние ` +
+      `24 часа не станет меньше; посетители видят просьбу написать в Telegram.\nПроверьте /admin/leads: если это спам, ` +
+      `напишите разработчику.`,
+  );
 }
 
 async function notifyAdmins(lead: Lead) {
@@ -137,8 +159,29 @@ export async function notifyLeadTelegram(lead: Lead) {
   await sendAdminTelegram(lines.join("\n"));
 }
 
+/**
+ * A repeat of a request from the last 24 hours: the stored request is unchanged; the admin sees what came this
+ * time, so a real correction (a typo in the name) is not lost.
+ */
+async function notifyRepeatTelegram(lead: Lead, sent: Pick<Lead, "name" | "phone" | "forWhom" | "childAge" | "direction">) {
+  const changed = [
+    sent.name !== lead.name && `имя «${escape(sent.name)}»`,
+    sent.direction !== lead.direction && `направление ${sent.direction ? DIRECTION_LABEL[sent.direction] : "—"}`,
+    (sent.forWhom !== lead.forWhom || sent.childAge !== lead.childAge) &&
+      `для кого: ${sent.forWhom === "CHILD" ? `ребёнок${sent.childAge ? `, ${sent.childAge} лет` : ""}` : "для себя"}`,
+  ].filter(Boolean);
+  await sendAdminTelegram(
+    [
+      `<b>Повторная заявка</b> с номера ${formatPhone(lead.phone)} (первая — ${escape(lead.name)}).`,
+      changed.length ? `В этот раз указано другое: ${changed.join(", ")}. В заявке оставлено первое.` : "Данные те же.",
+      "",
+      leadContactLinks(lead.phone),
+    ].join("\n"),
+  );
+}
+
 /** Format and time picked on the thank-you screen go to the same chat as a short follow-up. */
-export async function notifyLeadDetails(lead: Lead) {
+export async function notifyLeadDetails(lead: Lead, repeat = false) {
   const format = lead.format === "GROUP" ? "в группе" : lead.format === "INDIVIDUAL" ? "индивидуально" : "—";
   // Stored as keys ("morning, late"): the admin reads words, not keys
   const time = lead.preferredTime
@@ -148,6 +191,7 @@ export async function notifyLeadDetails(lead: Lead) {
         .join(", ")
     : "—";
   await sendAdminTelegram(
-    `<b>${escape(lead.name)}</b> (${formatPhone(lead.phone)}) уточнил(а): формат ${format}, время ${escape(time)}.`,
+    `<b>${escape(lead.name)}</b> (${formatPhone(lead.phone)}) уточнил(а)${repeat ? " в повторной заявке (в заявку не записано)" : ""}: ` +
+      `формат ${format}, время ${escape(time)}.`,
   );
 }

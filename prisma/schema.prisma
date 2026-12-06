@@ -741,6 +741,17 @@ model JobRun {
   lastRunAt DateTime
 }
 
+// One counted attempt for a limit kept in the database (lib/rate-limit-db.ts), so every server instance sees
+// the same count. `key` holds a keyed hash, never a raw IP or phone. Rows older than two days are removed.
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@index([createdAt])
+}
+
 // Announcements from the teacher (contests, events, news): to the bell and to the Telegram of everyone linked
 model Announcement {
   id         String   @id @default(cuid())
