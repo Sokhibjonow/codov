@@ -1,0 +1,54 @@
+/* One A4 cheat sheet (make.mts). Brand colours from codov-brand-kit-v2: dark #141B2D, coral #D9502A, light #F6F3EC. */
+@page { size: A4; margin: 0; }
+:root { --dark: #141B2D; --coral: #D9502A; --coral-light: #F07A57; --light: #F6F3EC; --muted: #5B6273; --ok: #15803D; --bad: #C2410C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Montserrat, sans-serif; color: var(--dark); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 11mm 12mm 10mm; position: relative; overflow: hidden; background: var(--light); }
+
+header { display: flex; align-items: center; }
+.logo { height: 10mm; width: auto; margin-left: -1.5mm; }
+.tag { margin-left: auto; padding: 1.4mm 3.6mm; border-radius: 99px; background: #fff; border: .3mm solid rgba(20, 27, 45, .1); font: 700 3mm Montserrat; color: var(--muted); }
+
+h1 { margin-top: 4mm; font: 800 8.6mm/1.08 Poppins, Montserrat, sans-serif; letter-spacing: -.2mm; }
+.sub { margin-top: 1.6mm; font: 600 3.5mm/1.35 Montserrat; color: var(--muted); }
+
+.cards { margin-top: 5mm; display: flex; flex-direction: column; gap: 3.2mm; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 3.2mm; min-height: 1px; }
+.card { background: #fff; border-radius: 3.5mm; padding: 3.2mm 3.8mm; border: .3mm solid rgba(20, 27, 45, .08); }
+.card h2 { font: 800 3.7mm/1.2 Poppins, Montserrat, sans-serif; margin-bottom: 1.8mm; display: flex; align-items: center; gap: 2mm; }
+.card h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: .5mm; background: var(--coral); flex: none; }
+
+ul { list-style: none; }
+li { position: relative; padding-left: 3mm; font: 500 2.85mm/1.4 Montserrat; }
+li + li { margin-top: 1mm; }
+li::before { content: ""; position: absolute; left: 0; top: 1.5mm; width: 1.1mm; height: 1.1mm; border-radius: 50%; background: var(--coral); }
+li:has(> .bad:first-child, > .good:first-child, > .n:first-child)::before { display: none; }
+li:has(> .bad:first-child, > .good:first-child, > .n:first-child) { padding-left: 0; }
+.n { color: var(--coral); font-weight: 800; }
+
+table { width: 100%; border-collapse: collapse; }
+td { padding: .95mm 1mm .95mm 0; font: 500 2.85mm/1.35 Montserrat; border-bottom: .25mm solid rgba(20, 27, 45, .07); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; padding-right: 3mm; width: 1%; }
+.dot { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: 50%; margin-right: 1.6mm; vertical-align: -.3mm; }
+
+pre { background: var(--dark); color: #E4E8F3; border-radius: 2.5mm; padding: 2.4mm 3mm; font: 500 2.6mm/1.5 "JetBrains Mono", monospace; white-space: pre; overflow: hidden; }
+code { font: 600 2.6mm "JetBrains Mono", monospace; background: rgba(217, 80, 42, .09); color: #A63A17; padding: .15mm .8mm; border-radius: .8mm; }
+/* Exactly the characters to type: no >= → ≥ or => → ⇒ ligatures */
+pre, code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.note { margin-top: 1.6mm; font: 600 2.7mm/1.35 Montserrat; color: var(--muted); }
+.bad { color: var(--bad); font-weight: 800; }
+.good { color: var(--ok); font-weight: 800; }
+b { font-weight: 700; }
+
+.cta { position: absolute; left: 12mm; right: 12mm; bottom: 10mm; border-radius: 4.5mm; padding: 4mm 4.5mm; background: var(--dark); color: #fff; display: flex; align-items: center; gap: 3.5mm; }
+.cta .text { flex: 1; min-width: 0; }
+.logo-white { height: 6.5mm; width: auto; margin-left: -1mm; display: block; }
+.cta .t { margin-top: 1.6mm; font: 800 4.6mm/1.15 Poppins, Montserrat, sans-serif; }
+.cta .t b { color: var(--coral-light); font-weight: 800; }
+.cta .d { margin-top: 1.2mm; font: 500 2.7mm/1.4 Montserrat; color: rgba(255, 255, 255, .78); }
+.qr { width: 25mm; flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; text-decoration: none; }
+.qr img { width: 22mm; height: 22mm; border-radius: 1.5mm; background: #fff; display: block; }
+.qr b { margin-top: 1.3mm; font: 700 2.3mm/1.2 Montserrat; }
+.qr span { margin-top: .4mm; font: 500 2.2mm/1.2 Montserrat; color: rgba(255, 255, 255, .7); }

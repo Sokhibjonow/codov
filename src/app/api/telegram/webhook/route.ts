@@ -1,5 +1,6 @@
 import { publish } from "@/lib/chat/bus";
 import { prisma } from "@/lib/db";
+import { CHEATSHEETS, cheatsheetPath, isCheatsheetSlug } from "@/lib/cheatsheets";
 import { GIFTS, giftForSource } from "@/lib/gifts";
 import { BOT_TEXTS, chooseLanguage, LANGUAGE_BUTTON, LANGUAGE_CHOICE } from "@/lib/gift-bot-texts";
 import { directionPath, type DirectionSlug } from "@/lib/landing/directions";
@@ -97,11 +98,27 @@ async function sendMaterials(chatId: number, locale: Locale, source = "") {
   const t = BOT_TEXTS[locale];
   const promised = source ? giftForSource(source) : null;
   const list = promised ? [promised, ...GIFTS.filter((g) => g !== promised)] : GIFTS;
+  const sheet = (c: (typeof CHEATSHEETS)[number]) => ({ text: `${c.emoji} ${c.name}`, callback_data: `do:sheet-${c.slug}` });
   await send(
     chatId,
     t.materials(Boolean(promised)),
-    keyboard(list.map((g) => [{ text: `${g === promised ? "⭐ " : "📄 "}${t.giftTitle(g)}`, callback_data: `do:gift-${g.key}` }])),
+    keyboard([
+      // The four direction cheat sheets first, in the person's language
+      [sheet(CHEATSHEETS[0]), sheet(CHEATSHEETS[1])],
+      [sheet(CHEATSHEETS[2]), sheet(CHEATSHEETS[3])],
+      ...list.map((g) => [{ text: `${g === promised ? "⭐ " : "📄 "}${t.giftTitle(g)}`, callback_data: `do:gift-${g.key}` }]),
+    ]),
   );
+}
+
+/** The cheat sheet of one direction (scripts/cheatsheets), in the person's language, then the trial lesson of it. */
+async function sendSheet(chatId: number, userId: number, locale: Locale, slug: string) {
+  if (!isCheatsheetSlug(slug)) return;
+  const sheet = CHEATSHEETS.find((c) => c.slug === slug)!;
+  const t = BOT_TEXTS[locale];
+  await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${cheatsheetPath(slug, locale)}`, caption: t.sheetCaption(sheet.name) });
+  await send(chatId, t.afterFile, keyboard([trialButton(slug, locale, `sheet-${slug}`)]));
+  await prisma.botUser.updateMany({ where: { telegramId: String(userId) }, data: { giftSent: true, lastSeenAt: new Date() } });
 }
 
 async function sendGift(chatId: number, userId: number, locale: Locale, key: string) {
@@ -166,13 +183,14 @@ const SECTIONS: Record<string, (chatId: number, user: TgUser, locale: Locale) =>
   },
 };
 
-/** What the person asked for, once they are subscribed. `what`: "start:<video>", "gift-<key>" or a section. */
+/** What the person asked for, once they are subscribed. `what`: "start:<video>", "gift-<key>", "sheet-<direction>" or a section. */
 async function deliver(chatId: number, user: TgUser, locale: Locale, what: string) {
   if (what.startsWith("start:")) {
     await send(chatId, BOT_TEXTS[locale].menuHint(hi(user)), menuKeyboard(locale));
     return sendMaterials(chatId, locale, what.slice(6));
   }
   if (what.startsWith("gift-")) return sendGift(chatId, user.id, locale, what.slice(5));
+  if (what.startsWith("sheet-")) return sendSheet(chatId, user.id, locale, what.slice(6));
   return SECTIONS[what]?.(chatId, user, locale);
 }
 

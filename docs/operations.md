@@ -229,6 +229,22 @@ the person (`BotUser.source`); `giftForSource` in `src/lib/gifts.ts` picks the P
 JavaScript cheat sheet, anything else → the 30-day plan; a bare /start — typed after a Short — gets both).
 The PDFs live in `public/sovga`. Everyone who pressed Start is listed on /admin/leads.
 
+**Direction cheat sheets.** «📚 Materiallar» starts with four buttons — Codov AI, Code, Kids, Office: the bot sends
+that direction's one-page cheat sheet in the person's language, then the trial-lesson button of that direction.
+The eight PDFs (`public/sovga/codov-shpargalka-<direction>-<uz|ru>.pdf`) are made from
+[`scripts/cheatsheets/sheets.mjs`](../scripts/cheatsheets/sheets.mjs) (the text) by:
+
+```bash
+PLAYWRIGHT_CORE=<path to playwright-core/index.mjs> npx tsx scripts/cheatsheets/make.mts
+```
+
+(Chrome is used to print; `PREVIEW=1` also writes PNG previews next to the script.) The script refuses to write a
+sheet that runs past one A4 page, misses a font or the logo, or whose QR code doesn't read back as its link —
+shorten the card in `sheets.mjs` then. The logo files in `scripts/cheatsheets/brand/` are copied unchanged from
+the brand kit (`codov-brand-kit-v2/1-logo`); the fonts (Poppins, Montserrat, JetBrains Mono) are the site's own.
+QR codes: trial request form of the direction page (`utm_source=pdf`, `utm_campaign=<direction>-<language>`), the
+Telegram channel, Instagram.
+
 1. @BotFather → /newbot → copy the token.
 2. Vercel env (Production): `TELEGRAM_BOT_TOKEN`. Optional: `TELEGRAM_CHANNEL` (default `@codovvv`),
    `TELEGRAM_WEBHOOK_SECRET` (otherwise derived from the token).
