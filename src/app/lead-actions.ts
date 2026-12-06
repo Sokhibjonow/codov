@@ -39,12 +39,12 @@ const schema = z.object({
   referrer: text(500),
 });
 
-// Kept in the database (every server instance counts together). Per IP and per phone: a few honest retries
-// pass, a script filling the form does not. All requests together: a ceiling for a flood from many addresses;
+// Kept in the database (every server instance counts together). Per IP: generous, because mobile operators put
+// many subscribers behind one address; per phone: a few honest retries pass, a script filling the form does not. All requests together: a ceiling for a flood from many addresses;
 // reaching it tells the admin chat once a day, and visitors are asked to write in Telegram instead.
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const MAX_PER_IP_HOUR = 5;
+const MAX_PER_IP_HOUR = 20;
 const MAX_PER_PHONE_DAY = 4;
 const MAX_LEADS_PER_DAY = 100;
 
