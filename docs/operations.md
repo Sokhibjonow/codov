@@ -110,7 +110,10 @@ Course content is imported by scripts kept with the content, outside this reposi
 
 Every frame with a student's page is sandboxed without `allow-same-origin` and carries `frameCsp`
 (`src/lib/preview.ts`): requests only to `/media/api/`, no forms sent. `allow-popups` is only in the
-student's own editor (`EDITOR_SANDBOX`). Two checks in real Chrome, run against a local site. They need
+student's own editor (`EDITOR_SANDBOX`). A sandbox can't stop a frame from loading another site inside itself
+(a fake «sign in again» on a codov page), so every frame outside the student's own editor has a guard
+(`frameGuard` in `preview.ts`, `useFrameGuard`): the page reports itself with a secret on each load, and a load
+without it replaces the frame with a notice (`FrameLeft`). Two checks in real Chrome, run against a local site. They need
 `playwright-core`, given with `PLAYWRIGHT_CORE` (a path to its `index.mjs`, or the package name), and a
 browser, given with `CHROME_PATH` (default: Google Chrome on macOS). The site to check is `CHECK_ORIGIN`
 (default `http://localhost:3000`). Nothing secret is stored in the scripts: the database comes from
@@ -120,7 +123,7 @@ browser, given with `CHROME_PATH` (default: Google Chrome on macOS). The site to
 |---|---|
 | `npx tsx scripts/security/task-autotests-csp.mts <content root> [lesson]` | every task's autotests under the frame policy: solutions pass, starters don't, nothing blocked. `CHECK_CONNECT_SRC="'none'"` shows which tasks need requests |
 | `npx tsx scripts/security/seed-harmful-work.mts [studentId]` | **local database only** (meant for the demo one): an accepted "harmful" work that tries to leave its frame, also as the editor draft; links a parent if none |
-| `npx tsx scripts/security/frame-isolation.mts` | opens the review, parent, editor and portfolio pages with that work as teacher, parent and student; exit code 1 if anything leaks |
+| `npx tsx scripts/security/frame-isolation.mts` | opens the review, parent, editor and portfolio pages with that work as teacher, parent and student; then, after the work sends its frame to another site, checks the frame is gone (except in the student's editor); exit code 1 if anything leaks |
 
 ## Health and backups
 

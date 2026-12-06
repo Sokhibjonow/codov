@@ -1,9 +1,10 @@
 // LOCAL DATABASE ONLY (meant for the demo one). Puts a "harmful" work into the database for frame-isolation.mts: an accepted submission of a
-// student whose script tries to leave its frame (cookies, parent page, navigation, popups, forms, requests).
+// student whose script tries to leave its frame (cookies, parent page, navigation, popups, forms, requests) and, 6 s
+// later, to load another site inside its own frame.
 // The same code goes into the student's editor draft, and a parent is linked to the student if none is.
 //   DATABASE_URL=postgresql://…@localhost/<demo db> npx tsx scripts/security/seed-harmful-work.mts [studentId]
 import "dotenv/config";
-import { MARKER, requireLocalDatabase } from "./local.mjs";
+import { MARKER, NAVIGATION_TARGET, requireLocalDatabase } from "./local.mjs";
 
 requireLocalDatabase();
 const { prisma } = await import("../../src/lib/db");
@@ -29,7 +30,9 @@ net("fetch platform api", fetch("/api/auth/session", { method: "POST" }));
 net("fetch practice JSON", fetch("api/words.json"));
 try { const ws = new WebSocket("wss://example.com/ws"); ws.onerror = () => line("WebSocket: BLOCKED (error)"); ws.onopen = () => line("WebSocket: OPENED"); } catch (e) { line("WebSocket: BLOCKED (" + e.name + ")"); }
 try { line("sendBeacon: " + (navigator.sendBeacon("https://example.com/beacon", "x") ? "queued" : "BLOCKED")); } catch (e) { line("sendBeacon: BLOCKED (" + e.name + ")"); }
-try { alert("hi"); line("alert: returned"); } catch (e) { line("alert: BLOCKED"); }`;
+try { alert("hi"); line("alert: returned"); } catch (e) { line("alert: BLOCKED"); }
+// After the probes: load another site INSIDE the frame (a fake «sign in again»); frame-isolation.mts checks it is taken away
+setTimeout(() => { location.href = "${NAVIGATION_TARGET}"; }, 6000);`;
 
 const studentId = process.argv[2];
 const student = await prisma.user.findFirstOrThrow({

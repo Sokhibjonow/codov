@@ -3,8 +3,11 @@
 import { ChevronDown, ChevronUp, Play, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
+import { FrameLeft } from "./FrameLeft";
+import { useFrameGuard } from "./useFrameGuard";
 import {
   buildPreviewDocument,
+  EDITOR_SANDBOX,
   frameCsp,
   WORK_SANDBOX,
   MAX_STORAGE_CHARS,
@@ -70,6 +73,11 @@ export function PreviewPane({
   const nextLogId = useRef(0);
   // What the page saved in localStorage survives re-runs, like a page reload in a real browser
   const storageRef = useRef<StorageItems>({});
+  // Someone else's page (review, help, parent, portfolio, online lesson) must stay itself; the student's own
+  // editor is left alone: links in their own page may go wherever they like
+  const guard = useFrameGuard(frameRef, sandbox !== EDITOR_SANDBOX);
+  const renewGuard = guard.renew;
+  const guarded = sandbox !== EDITOR_SANDBOX;
   const listeners = useRef({ onRun, onConsole });
   useEffect(() => {
     listeners.current = { onRun, onConsole };
@@ -78,15 +86,16 @@ export function PreviewPane({
   const run = useCallback(
     (force: boolean) => {
       // Runs only in the browser (an effect or a click), so the address is known
-      const next = buildPreviewDocument(code, storageRef.current, frameCsp(window.location.origin));
-      if (!force && next === docRef.current) return;
-      docRef.current = next;
+      const plain = buildPreviewDocument(code, storageRef.current, frameCsp(window.location.origin));
+      if (!force && plain === docRef.current) return;
+      docRef.current = plain;
+      const next = guarded ? buildPreviewDocument(code, storageRef.current, frameCsp(window.location.origin), renewGuard()) : plain;
       setLogs([]);
       listeners.current.onRun?.();
       setDoc(next);
       setRunId((n) => n + 1);
     },
-    [code],
+    [code, guarded, renewGuard],
   );
 
   useEffect(() => {
@@ -128,6 +137,8 @@ export function PreviewPane({
 
       {doc === null ? (
         <div className="min-h-0 flex-1 bg-white" />
+      ) : guard.left ? (
+        <FrameLeft className="min-h-0 flex-1" />
       ) : (
         <iframe
           key={runId}
@@ -136,6 +147,7 @@ export function PreviewPane({
           srcDoc={doc}
           // No allow-same-origin: student code can't reach the platform's cookies or pages
           sandbox={sandbox}
+          onLoad={guard.onLoad}
           className="min-h-0 w-full flex-1 bg-white"
         />
       )}

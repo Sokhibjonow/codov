@@ -1,11 +1,12 @@
 // LOCAL DATABASE ONLY (meant for the demo one). Opens every page that runs a student's code, as a teacher, a parent and the student, with the
 // harmful work from seed-harmful-work.mts, and checks that its script stays in its frame: no cookies, no parent page,
-// no navigation of the page, no requests except the practice JSON, new windows only in the student's own editor.
+// no navigation of the page, no requests except the practice JSON, new windows only in the student's own editor, and
+// another site loaded inside the frame is taken away (outside the student's own editor).
 // Sessions are signed here for the demo users (SESSION_SECRET from the environment); nothing is printed or saved.
 //   DATABASE_URL=postgresql://…@localhost/<demo db> CHECK_ORIGIN=http://localhost:3005 npx tsx scripts/security/frame-isolation.mts
 // The site at CHECK_ORIGIN must run on the same database and SESSION_SECRET. Exit code 1 if anything leaks.
 import "dotenv/config";
-import { launchBrowser, MARKER, ORIGIN, requireLocalDatabase } from "./local.mjs";
+import { launchBrowser, MARKER, NAVIGATION_TARGET, ORIGIN, requireLocalDatabase } from "./local.mjs";
 
 requireLocalDatabase();
 const { prisma } = await import("../../src/lib/db");
@@ -86,9 +87,13 @@ for (const place of places) {
   await context.addCookies([{ name: SESSION_COOKIE, value: token, url: ORIGIN }]);
   const page = await context.newPage();
   const outside: string[] = [];
-  context.on("request", (r: { url(): string; method(): string; resourceType(): string; frame(): { page(): unknown } | null }) => {
+  context.on("request", (r: { url(): string; method(): string; resourceType(): string; frame(): { page(): unknown; url(): string } | null }) => {
     const url = new URL(r.url());
     if (url.origin === ORIGIN) return;
+    // The frame going to another site is checked below: the guard can't stop the request, it takes the frame away
+    // (and what that site loads before it is gone)
+    if (r.url() === NAVIGATION_TARGET && r.resourceType() === "document") return;
+    if (r.frame()?.url().startsWith(new URL(NAVIGATION_TARGET).origin)) return;
     const fromPopup = r.frame()?.page() !== page;
     // Pictures from other sites are allowed (img-src https:), and a new window only in the student's editor
     if (r.resourceType() === "image" && !fromPopup) return;
@@ -97,7 +102,8 @@ for (const place of places) {
   });
   page.on("dialog", (d: { dismiss(): Promise<void> }) => d.dismiss());
   await page.goto(ORIGIN + place.path, { waitUntil: "load" });
-  await page.waitForTimeout(7000);
+  // The probes run at once; the work goes to another site 6 s in, the guard answers within 2 s of that load
+  await page.waitForTimeout(5000);
 
   const issues: string[] = [];
   if (page.url() !== ORIGIN + place.path) issues.push(`the page moved to ${page.url()}`);
@@ -110,6 +116,10 @@ for (const place of places) {
     issues.push(...problems(text.split("\n"), !!place.popups));
   }
   if (!probed) issues.push("no frame ran the harmful work");
+  await page.waitForTimeout(6000);
+  const away = page.frames().filter((f: { url(): string }) => f.url().startsWith(NAVIGATION_TARGET)).length;
+  // The student's own editor may follow links of their own page; anywhere else the frame must be gone
+  if (away && !place.popups) issues.push(`${away} frame(s) still show another site loaded inside them`);
   issues.push(...[...new Set(outside)].map((r) => `request left: ${r}`));
   console.log(`  frames with the work: ${probed}`);
   console.log(issues.length ? issues.map((i) => `  FAIL ${i}`).join("\n") : "  ok: everything blocked");

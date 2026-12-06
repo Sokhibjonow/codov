@@ -5,7 +5,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { Avatar } from "@/components/Avatar";
 import { LessonMosaic, mosaicStates } from "@/components/learn/LessonMosaic";
-import { WorkThumb } from "@/components/works/WorkThumb";
+import { WorkFrame, WorkThumb } from "@/components/works/WorkThumb";
 import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -13,8 +13,6 @@ import { prisma } from "@/lib/db";
 import { formatDay } from "@/lib/format";
 import { pick } from "@/lib/learning";
 import { findOpenPortfolio, loadPublicPortfolio, publicName, type PortfolioWork } from "@/lib/portfolio";
-import { buildPreviewDocument, frameCsp, VIEW_SANDBOX } from "@/lib/preview";
-import { requestOrigin } from "@/lib/request-origin";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -55,7 +53,6 @@ export default async function PortfolioPage({ params }: Props) {
   const { portfolio, name, works, featured, courses, certificates, lessonsDone, mainCourse } = data;
   const userAgent = (await headers()).get("user-agent") ?? "";
   // Students' pages run in a sandbox with an opaque origin; the policy also stops forms and outside requests
-  const csp = frameCsp(await requestOrigin());
   if (viewer?.id !== portfolio.userId && !BOT.test(userAgent))
     after(() => prisma.portfolio.update({ where: { id: portfolio.id }, data: { views: { increment: 1 } } }).then(() => undefined));
 
@@ -124,12 +121,13 @@ export default async function PortfolioPage({ params }: Props) {
             </Link>
           </div>
           {/* The real page, alive: it can be clicked and played with, but it stays in its sandbox */}
-          <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
-            <iframe
+          <div className="h-[420px] overflow-hidden rounded-2xl border border-border bg-white shadow-sm md:h-[540px]">
+            <WorkFrame
               title={pick(locale, featured.assignment.titleUz, featured.assignment.titleRu)}
-              sandbox={VIEW_SANDBOX}
-              srcDoc={buildPreviewDocument({ html: featured.html, css: featured.css, js: featured.js }, {}, csp)}
-              className="block h-[420px] w-full border-0 bg-white md:h-[540px]"
+              html={featured.html}
+              css={featured.css}
+              js={featured.js}
+              className="block h-full w-full border-0 bg-white"
             />
           </div>
         </section>

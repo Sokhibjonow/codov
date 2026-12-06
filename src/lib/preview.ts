@@ -72,12 +72,31 @@ export function cspMeta(csp: string) {
   return `<meta http-equiv="Content-Security-Policy" content="${csp.replace(/"/g, "&quot;")}">`;
 }
 
+/** Sent by the frame guard when the student's page is parsed: `{ __codovFrame: <nonce> }`. */
+export type FrameGuardMessage = { __codovFrame: string };
+
+/** A fresh secret for one frame (32 hex characters). Browser only. */
+export function newFrameNonce() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * The frame guard, the first script of the page: a sandboxed frame can't take the page around it anywhere, but it
+ * can load another site INSIDE itself (location.href, <meta refresh>, a link) — a fake «sign in again» on a codov
+ * page. The guard tells the page around it «still the student's own page» with a secret the student's code can't
+ * read (the script removes itself and keeps the secret in a closure), every time this document is parsed, reloads
+ * included. A load without that message is another document: useFrameGuard then takes the frame away.
+ */
+const frameGuard = (nonce: string) =>
+  `<script>(function(){var P=parent,n="${nonce.replace(/[^0-9a-f]/g, "")}",s=document.currentScript;if(s&&s.parentNode)s.parentNode.removeChild(s);document.addEventListener("DOMContentLoaded",function(){try{P.postMessage({__codovFrame:n},"*")}catch(e){}})})();</script>`;
+
 /**
  * Builds the preview document from the student's three files.
- * The iframe must be sandboxed without allow-same-origin; `csp` is frameCsp(origin).
+ * The iframe must be sandboxed without allow-same-origin; `csp` is frameCsp(origin). With `guard` (a nonce from
+ * newFrameNonce) the page reports itself to useFrameGuard.
  */
-export function buildPreviewDocument({ html, css, js }: CodeFiles, storage: StorageItems, csp: string) {
-  const policy = `${cspMeta(csp)}\n`;
+export function buildPreviewDocument({ html, css, js }: CodeFiles, storage: StorageItems, csp: string, guard?: string) {
+  const policy = `${cspMeta(csp)}\n${guard ? `${frameGuard(guard)}\n` : ""}`;
   const head = (offset: number) =>
     `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n${policy}<meta name="viewport" content="width=device-width, initial-scale=1">\n${MEDIA_BASE}\n${bridge(offset)}\n${storageShim(storage, true)}\n<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>\n</head>\n<body>\n${html}\n<script>\n`;
 
