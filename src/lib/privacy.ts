@@ -25,6 +25,8 @@ const uz: Policy = {
         "Sinov darsiga arizada: ism, telefon raqami, kim uchun (o‘zingiz yoki farzandingiz) va farzandning yoshi, yo‘nalish, xohlasangiz format va qulay vaqt; shuningdek saytga qaysi havoladan kelganingiz (utm belgilari va oldingi sahifa manzili) — qaysi e’lon yoki post foydali bo‘lganini bilish uchun. Ariza o‘qituvchiga Telegram orqali ham yuboriladi. Ariza akkaunt yaratmaydi.",
         "Ro‘yxatdan o‘tishda: ism, familiya (ixtiyoriy), telefon raqami, tanlangan kurs va parol. Parol ochiq holda saqlanmaydi — faqat qaytarib bo‘lmaydigan xesh ko‘rinishida.",
         "O‘qish jarayonida: darslar bo‘yicha natijalar, topshiriqlar kodi va qoralamalari, baholar va o‘qituvchi izohlari, davomat, guruh chatidagi xabarlar, bildirishnomalar, til va ko‘rinish sozlamalari, oxirgi kirish vaqti.",
+        "Kod yozilish yozuvi: o‘quvchi topshiriqda kod yozayotganda kod qanday paydo bo‘lgani (yozish, qo‘yish, o‘chirish va ularning vaqti), faol ishlangan vaqt va sahifadan necha marta chiqib ketgani saqlanadi — o‘qituvchi ish qanday yozilganini ko‘rishi uchun. Uni faqat o‘qituvchi ko‘radi; ish bilan birga saqlanadi.",
+        "Ochiq portfolio (ixtiyoriy): o‘quvchi so‘rasa, o‘qituvchi uni faqat ota-ona roziligidan keyin ochadi (rozilik sanasi yozib qo‘yiladi). Sahifada ism va familiyaning birinchi harfi, qabul qilingan ishlar (kod va natija), kurslar va o‘tilgan darslar soni, sertifikatlar (raqamsiz) ko‘rinadi. Sahifani havolasi bor har kim ko‘ra oladi, qidiruv tizimlarida ko‘rsatilmaydi; ko‘rishlar soni hisoblanadi. O‘quvchi ishlarni yashirishi yoki sahifani yopishi mumkin, yangi havola eskisini bekor qiladi.",
         "Ota-ona akkaunti: qaysi farzand bilan bog‘langani — farzandning natijalarini ko‘rsatish uchun.",
         "Sertifikat: kursni tamomlaganingizda ism-familiyangiz, kurs nomi, darslar soni va sana bilan avtomatik beriladi. Sertifikat raqami bilan havolani olgan har kim uning haqiqiyligini ko‘ra oladi; havolani kimga berishni o‘zingiz hal qilasiz. Bu sahifalar qidiruv tizimlarida ko‘rsatilmaydi.",
         "Codic (sun’iy intellekt yordamchisi): unga bergan savollaringiz va javoblari, shuningdek topshiriq ustida ishlayotganingizda o‘zi bergan maslahatlar saqlanadi — suhbat tarixini ko‘rsatish va kunlik limit uchun. Maslahat berish uchun yordamchi ochiq topshiriqdagi kodingizni, avtotest natijalarini va konsoldagi xatolarni ko‘radi. Maslahatlarni Codic oynasida o‘chirib qo‘yish mumkin. O‘qituvchi o‘quvchilar qanday savollar berganini va qaysi topshiriqlarda qiynalganini ko‘radi.",
@@ -65,7 +67,7 @@ const uz: Policy = {
     {
       title: "5. Kimlar ma’lumotlarga kira oladi",
       text: [
-        "Ma’lumotlaringizni faqat sizning o‘qituvchingiz va platforma administratori ko‘radi; ota-ona — faqat o‘z farzandiniki. Platforma ishlashi uchun quyidagi xizmatlardan foydalanamiz:",
+        "Ma’lumotlaringizni faqat sizning o‘qituvchingiz va platforma administratori ko‘radi; ota-ona — faqat o‘z farzandiniki. Istisno — ochiq portfolio (1-bo‘lim): uni havolasi bor har kim ko‘radi. Platforma ishlashi uchun quyidagi xizmatlardan foydalanamiz:",
       ],
       list: [
         "Vercel Inc. — sayt hostingi va yuklangan fayllar ombori. Sayt serverlari Frankfurtda (Germaniya).",
@@ -89,6 +91,7 @@ const uz: Policy = {
       list: [
         "Akkaunt ma’lumotlari va o‘quv ishlari — akkaunt faol bo‘lgan davrda.",
         "O‘chirishni so‘rasangiz — 30 kun ichida o‘chiramiz yoki shaxsingizni aniqlab bo‘lmaydigan holga keltiramiz, qonun saqlashni talab qiladigan ma’lumotlar bundan mustasno.",
+        "Sinov darsiga arizalar — akkaunt ochilmagan bo‘lsa, oxirgi o‘zgarishdan keyin 12 oydan ko‘p saqlanmaydi, so‘rasangiz — undan oldin o‘chiramiz. Ariza bo‘yicha o‘quvchi akkaunti ochilgan bo‘lsa, u akkaunt bilan birga saqlanadi.",
         "Telegram-bot ma’lumotlari — so‘rovingizga qadar.",
         "Dars yozuvlari — o‘qituvchining yopiq Telegram-kanalida, so‘rovingizga qadar; so‘rasangiz, o‘chiramiz. Telegramda sizga kelgan nusxalar o‘zingizda qoladi.",
       ],
@@ -150,6 +153,8 @@ const ru: Policy = {
         "В заявке на пробный урок: имя, номер телефона, для кого урок (для вас или ребёнка) и возраст ребёнка, направление, по желанию формат и удобное время; а также по какой ссылке вы пришли на сайт (utm-метки и адрес предыдущей страницы) — чтобы понимать, какая реклама или пост работают. Заявка также приходит преподавателю в Telegram. Заявка не создаёт аккаунт.",
         "При регистрации: имя, фамилия (необязательно), номер телефона, выбранный курс и пароль. Пароль не хранится в открытом виде — только как необратимый хеш.",
         "Во время учёбы: прогресс по урокам, код заданий и черновики, оценки и комментарии преподавателя, посещаемость, сообщения в чате группы, уведомления, настройки языка и оформления, время последнего входа.",
+        "Запись набора кода: пока ученик пишет код в задании, сохраняется, как код появлялся (ввод, вставка, удаление и их время), время активной работы и сколько раз ученик уходил со страницы — чтобы преподаватель мог посмотреть, как написана работа. Её видит только преподаватель; хранится вместе с работой.",
+        "Открытое портфолио (по желанию): по просьбе ученика его открывает только преподаватель и только после согласия родителя (дата согласия записывается). На странице видны имя и первая буква фамилии, принятые работы (код и результат), курсы и число пройденных уроков, сертификаты (без номера). Страницу может открыть любой, у кого есть ссылка, в поисковиках она не показывается; считается число просмотров. Ученик может скрыть работы или закрыть страницу, новая ссылка отменяет старую.",
         "Аккаунт родителя: с каким ребёнком он связан — чтобы показывать результаты ребёнка.",
         "Сертификат: выдаётся автоматически по окончании курса — с вашими именем и фамилией, названием курса, числом уроков и датой. Любой, у кого есть ссылка с номером сертификата, может проверить, что он настоящий; кому дать ссылку, решаете вы. Эти страницы не показываются в поисковиках.",
         "Codic (ИИ-помощник): ваши вопросы и его ответы, а также подсказки, которые он сам даёт во время работы над заданием, — чтобы показывать историю разговора и считать дневной лимит. Для подсказок помощник видит ваш код в открытом задании, результаты автопроверок и ошибки консоли. Подсказки можно выключить в окне Codic. Преподаватель видит, какие вопросы задавали ученики и на каких заданиях они застревали.",
@@ -189,7 +194,9 @@ const ru: Policy = {
     },
     {
       title: "5. Кто имеет доступ к данным",
-      text: ["Ваши данные видят только ваш преподаватель и администратор платформы, родитель — только данные своего ребёнка. Для работы платформы мы используем сервисы:"],
+      text: [
+        "Ваши данные видят только ваш преподаватель и администратор платформы, родитель — только данные своего ребёнка. Исключение — открытое портфолио (раздел 1): его видит любой, у кого есть ссылка. Для работы платформы мы используем сервисы:",
+      ],
       list: [
         "Vercel Inc. — хостинг сайта и хранилище загруженных файлов. Серверы сайта — во Франкфурте (Германия).",
         "Neon — база данных на серверах Amazon Web Services, Франкфурт (Германия).",
@@ -212,6 +219,7 @@ const ru: Policy = {
       list: [
         "Данные аккаунта и учебные работы — пока аккаунт активен.",
         "По вашему запросу на удаление — удаляем или обезличиваем в течение 30 дней, кроме данных, которые закон обязывает хранить.",
+        "Заявки на пробный урок — если аккаунт не открыт, хранятся не дольше 12 месяцев после последнего изменения, по запросу удалим раньше. Если по заявке открыт аккаунт ученика, она хранится вместе с аккаунтом.",
         "Данные Telegram-бота — до вашего запроса.",
         "Записи уроков — в закрытом Telegram-канале преподавателя до вашего запроса; по запросу удалим. Копии, которые пришли вам в Telegram, остаются у вас.",
       ],
