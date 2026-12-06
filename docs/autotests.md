@@ -27,7 +27,10 @@ A rule is `{ id, points, type, … }`. `id` is free text (shown in the results),
 Browser rules run in a sandboxed iframe built by `buildTestDocument`
 ([`src/lib/autotest-runner.ts`](../src/lib/autotest-runner.ts)): the student's HTML, CSS and JS plus a
 small runner that evaluates the rules and posts the results back. The frame has no
-`allow-same-origin`, so student code can never touch the platform. The real `localStorage` throws
+`allow-same-origin`, so student code can never touch the platform. The runner is the page's first script and
+removes its own tag, so the run id the results are accepted by stays out of the student's reach (no «all passed»
+posted by the work itself). It still shares the window with the student's code: deliberate code can fake what the
+checks see, and that code is in the work the teacher reads. Results are a hint, never a grade. The real `localStorage` throws
 in such a frame, so `storageShim` puts an in-memory stand-in in its place; every test run starts
 with empty storage.
 

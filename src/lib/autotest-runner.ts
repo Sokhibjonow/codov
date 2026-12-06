@@ -7,12 +7,23 @@ export type RunnerMessage = { __cubickTests: true; runId: string; results: unkno
 const PRELUDE = `<script>(function(){var L=window.__cubickLogs=[];var E=window.__cubickErrors=[];function s(a){try{return typeof a==="string"?a:JSON.stringify(a)}catch(e){return String(a)}}["log","info","warn","error"].forEach(function(l){var o=console[l];console[l]=function(){try{L.push(Array.prototype.map.call(arguments,s).join(" "))}catch(e){}return o.apply(console,arguments)}});window.addEventListener("error",function(e){E.push(e.message||"error")});window.addEventListener("unhandledrejection",function(e){E.push("Unhandled rejection: "+s(e.reason))})})();</script>`;
 
 // Plain JavaScript on purpose: it runs inside the student's page as-is, without any build step.
+//
+// It is the first script of the page, before the student's code, and it removes its own <script> tag: the run id
+// (what the page around accepts results by) stays in this closure, and results go to the parent window caught
+// here. So the student's code can't read the id from the page and post «all passed» itself. It still runs in the
+// same window as the checks and could, with deliberate code, fake what they see (replace DOM methods): such code is
+// in the work the teacher reads. The results are a hint for the teacher, never a grade.
 const RUNNER = `(function (config) {
+  var P = parent;
+  var self = document.currentScript;
+  if (self && self.parentNode) self.parentNode.removeChild(self);
+  var qsa = Document.prototype.querySelectorAll;
+  var computed = window.getComputedStyle;
   function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   function norm(s) { return String(s == null ? "" : s).replace(/\\s+/g, " ").trim().toLowerCase(); }
   function short(s) { s = String(s == null ? "" : s).replace(/\\s+/g, " ").trim(); return s.length > 120 ? s.slice(0, 117) + "..." : s; }
   function query(sel) {
-    try { return { list: Array.prototype.slice.call(document.querySelectorAll(sel)) }; }
+    try { return { list: Array.prototype.slice.call(qsa.call(document, sel)) }; }
     catch (e) { return { invalid: true, list: [] }; }
   }
   function textOf(el) {
@@ -29,15 +40,16 @@ const RUNNER = `(function (config) {
     if (/^(border(-(top|right|bottom|left))?|outline)-width$/.test(property)) probe.style.setProperty(property.replace(/width$/, "style"), "solid");
     probe.style.position = "absolute";
     document.body.appendChild(probe);
-    var result = getComputedStyle(probe).getPropertyValue(property);
+    var result = computed(probe).getPropertyValue(property);
     probe.remove();
     return norm(result);
   }
+  // Built as one literal (no property assignments the page could catch with setters on Object.prototype)
   function result(rule, passed, reason, actual) {
-    var r = { id: rule.id, passed: passed };
-    if (!passed && reason) r.reason = reason;
-    if (!passed && actual !== undefined) r.actual = short(actual);
-    return r;
+    if (passed) return { id: rule.id, passed: true };
+    if (reason && actual !== undefined) return { id: rule.id, passed: false, reason: reason, actual: short(actual) };
+    if (reason) return { id: rule.id, passed: false, reason: reason };
+    return { id: rule.id, passed: false };
   }
   function targetText(rule) {
     var t = query(rule.target);
@@ -74,7 +86,7 @@ const RUNNER = `(function (config) {
         q = query(rule.selector);
         if (q.invalid) return result(rule, false, "invalidSelector");
         if (!q.list.length) return result(rule, false, "notFound");
-        var actual = norm(getComputedStyle(q.list[0]).getPropertyValue(rule.property));
+        var actual = norm(computed(q.list[0]).getPropertyValue(rule.property));
         var expected = canonicalStyle(rule.property, rule.value);
         return result(rule, actual === expected || actual === norm(rule.value), "mismatch", actual);
       case "click":
@@ -124,11 +136,11 @@ const RUNNER = `(function (config) {
           await wait(100);
           r = await check(rule);
         }
-        results.push(r);
+        results[results.length] = r;
       }
-      catch (e) { results.push(result(rule, false, "error", e && e.message)); }
+      catch (e) { results[results.length] = result(rule, false, "error", e && e.message); }
     }
-    parent.postMessage({ __cubickTests: true, runId: config.runId, results: results }, "*");
+    P.postMessage({ __cubickTests: true, runId: config.runId, results: results }, "*");
   }
   // Seeking or reading the duration of a video does nothing until its metadata has loaded, so
   // pages with audio/video wait for it (at most 3 s; a broken source doesn't hold the run)
@@ -136,7 +148,7 @@ const RUNNER = `(function (config) {
     var until = Date.now() + 3000;
     return new Promise(function (resolve) {
       (function poll() {
-        var media = Array.prototype.slice.call(document.querySelectorAll("video, audio"));
+        var media = Array.prototype.slice.call(qsa.call(document, "video, audio"));
         var waiting = media.some(function (m) { return m.readyState < 1 && !m.error && m.networkState !== 3; });
         if (!waiting || Date.now() > until) resolve();
         else setTimeout(poll, 50);
@@ -160,12 +172,13 @@ export function buildTestDocument({ html, css, js }: CodeFiles, rules: AutotestR
     MEDIA_BASE,
     PRELUDE,
     storageShim(),
+    // Before the student's code: see RUNNER
+    `<script>${RUNNER}(${config});</script>`,
     `<style>\n${css.replace(/<\/style/gi, "<\\/style")}\n</style>`,
     "</head>",
     "<body>",
     html,
     `<script>\n${js.replace(/<\/script/gi, "<\\/script")}\n</script>`,
-    `<script>${RUNNER}(${config});</script>`,
     "</body>",
     "</html>",
   ].join("\n");

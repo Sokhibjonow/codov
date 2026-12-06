@@ -25,7 +25,8 @@ export function useAutotestRunner() {
     if (rules.every((rule) => rule.type === "code")) return Promise.resolve(merge([]));
 
     return new Promise((resolve) => {
-      const runId = Math.random().toString(36).slice(2);
+      // Unguessable: the page only gets it inside the runner's closure (lib/autotest-runner)
+      const runId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
       const frame = document.createElement("iframe");
       frame.setAttribute("sandbox", VIEW_SANDBOX);
       frame.setAttribute("aria-hidden", "true");
