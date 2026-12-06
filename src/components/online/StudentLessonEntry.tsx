@@ -22,13 +22,15 @@ export function StudentLessonEntry({
   lessonKey: LessonKey;
   helloText: string;
   earlyText: string;
-  /** The slot's Meet link: the lesson itself (Meet mode) or the spare room (Daily) */
+  /** The slot's Meet link: the lesson itself (Meet mode) or the spare room (Daily). Null on the secret link: there
+   * it comes from the server while the room is open (liveMeetUrl). */
   meetUrl: string | null;
   meetWindow: { opensAt: string; closesAt: string };
   /** In the cabinet: where the student does tasks during the lesson */
   assignmentsHref?: string;
 }) {
-  const { t, video, phase, status, devicesError, watch, join, leave } = useStudentCall();
+  const { t, video, phase, liveMeetUrl, status, devicesError, watch, join, leave } = useStudentCall();
+  const meet = meetUrl ?? liveMeetUrl;
   const id = "lessonId" in lessonKey ? lessonKey.lessonId : lessonKey.token;
   const isLesson = "lessonId" in lessonKey;
 
@@ -46,8 +48,8 @@ export function StudentLessonEntry({
       {video === "meet" && phase === "open" && (
         <>
           <p className="text-sm text-muted">{assignmentsHref ? t.studentMeetHint : t.studentMeetGuestHint}</p>
-          {meetUrl ? (
-            <MeetButton href={meetUrl} {...meetWindow} label={t.studentJoin} className="btn btn-primary w-full" />
+          {meet ? (
+            <MeetButton href={meet} {...meetWindow} label={t.studentJoin} className="btn btn-primary w-full" />
           ) : (
             <p className="text-danger">{t.noMeetLinkHint}</p>
           )}
@@ -106,8 +108,8 @@ export function StudentLessonEntry({
         </>
       )}
       {devicesError && <p className="text-sm text-danger">{t.devicesError}</p>}
-      {video === "daily" && meetUrl && phase === "open" && (
-        <a href={meetUrl} target="_blank" rel="noreferrer" className="block text-sm text-primary underline">
+      {video === "daily" && meet && phase === "open" && (
+        <a href={meet} target="_blank" rel="noreferrer" className="block text-sm text-primary underline">
           {t.fallbackLink}
         </a>
       )}

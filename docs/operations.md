@@ -223,7 +223,9 @@ servers and the database never hold a video file.
   inside the role's own area). «Ученик без аккаунта: вход по секретной ссылке» in the slot: their link is
   `/onlayn/<joinToken>` (public, noindex; with Meet a simple page with the Meet button), new every lesson; «Новая
   ссылка» in the lesson card replaces it. For other lessons that address only redirects to the cabinet, and the
-  lesson API refuses the token.
+  lesson API refuses the token. The link works from an hour before the start until the room closes
+  (`guestLinkState` in `src/lib/online/schedule.ts`): before that it only says when it opens, after it says the
+  lesson is over. The Meet link is not in that page: the lesson API sends it with `state` while the room is open.
 - **While the lesson is on (Meet).** `StudentCallProvider` (`src/components/online/StudentCall.tsx`, mounted in
   `src/app/student/layout.tsx`) knows the student's lesson of today. From 5 minutes before the start it reports
   the page the student has open every 10 s and on every move, and keeps a small badge on all cabinet pages: «Идёт

@@ -1464,6 +1464,7 @@ export const uz: Dictionary = {
     studentDenied: "O‘qituvchi hozircha kiritmadi. Bir daqiqadan keyin yana urinib ko‘ring.",
     studentFull: "Hozir xonada boshqa o‘quvchi bilan dars ketyapti. O‘z vaqtingizni kuting.",
     studentOver: "Dars tugadi. Keyingi dars havolasi Telegramga keladi.",
+    guestLinkLater: "Bu havola dars boshlanishidan bir soat oldin, {when} da ochiladi.",
     studentCancelled: "Bu dars bekor qilingan.",
     teacherNotHere: "O‘qituvchi hali xonada emas",
     recordingBadge: "Yangi mavzu tushuntirishi yozib olinmoqda",

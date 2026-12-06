@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { joinInfo } from "@/lib/online/rooms";
-import { closesAt, lessonPhase, opensAt } from "@/lib/online/schedule";
+import { closesAt, guestLinkState, lessonPhase, opensAt } from "@/lib/online/schedule";
 
 // The student's side of a lesson. Two ways in:
 //   lessonId — the student's own session: the lesson opens in their cabinet (/student/online/<id>)
@@ -14,6 +14,8 @@ import { closesAt, lessonPhase, opensAt } from "@/lib/online/schedule";
 //           open (the teacher's "Открыть работу ученика" shows that task's code)
 //   join  — how to join the video room; only while the room is open (5 minutes before the start …
 //           15 minutes after the end). The student lands in the waiting room until the teacher lets them in.
+// The secret link works only from an hour before the start until the room closes (guestLinkState), and gets the
+// slot's Meet link from `state` only while the room is open: it is never in the page itself.
 
 const Body = z.object({
   lessonId: z.string().min(1).max(40).optional(),
@@ -42,6 +44,7 @@ export async function POST(request: Request) {
   if (!lesson || !lesson.student.isActive) return NextResponse.json({ error: "not found" }, { status: 404 });
 
   const now = new Date();
+  if (!lessonId && guestLinkState(lesson, now) !== "on") return NextResponse.json({ error: "not found" }, { status: 404 });
   const phase = lessonPhase(lesson, "student", now);
 
   if (action === "join") {
@@ -65,5 +68,6 @@ export async function POST(request: Request) {
     opensAt: opensAt(lesson, "student"),
     closesAt: closesAt(lesson),
     recording: phase === "open" && lesson.recordingNow,
+    ...(!lessonId && { meetUrl: phase === "open" ? lesson.meetUrl : null }),
   });
 }

@@ -14,6 +14,8 @@ export const STUDENT_EARLY_MIN = 5;
 export const TEACHER_EARLY_MIN = 15;
 /** The room stays open this long after the planned end (lessons run over) */
 export const LATE_MIN = 15;
+/** The secret link of a student without an account opens this long before the start (and closes with the room) */
+export const GUEST_EARLY_MIN = 60;
 /** Lessons are made this many days ahead */
 const AHEAD_DAYS = 8;
 
@@ -62,6 +64,17 @@ export function opensAt(lesson: LessonTimes, who: "teacher" | "student") {
 
 export function closesAt(lesson: LessonTimes) {
   return new Date(lessonEnd(lesson).getTime() + LATE_MIN * MINUTE);
+}
+
+/**
+ * Where the secret link /onlayn/<token> leads to the lesson at all: from an hour before the start until the room
+ * closes. Before: only «opens at …»; after, or cancelled: «the lesson is over». An old link that leaked gives
+ * nothing, and the Meet link itself only comes while the room is open (the student API, phase "open").
+ */
+export function guestLinkState(lesson: LessonTimes & { status: string }, now = new Date()): "before" | "on" | "after" {
+  if (lesson.status !== "SCHEDULED") return "after";
+  if (now.getTime() < lesson.startsAt.getTime() - GUEST_EARLY_MIN * MINUTE) return "before";
+  return now > closesAt(lesson) ? "after" : "on";
 }
 
 export type Phase = "early" | "open" | "over" | "cancelled";

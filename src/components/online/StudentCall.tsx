@@ -31,6 +31,8 @@ type CallState = {
   t: T;
   video: "meet" | "daily";
   phase: Phase | null;
+  /** Secret link: the Meet link, sent by the server only while the room is open */
+  liveMeetUrl: string | null;
   status: CallStatus | "idle";
   devicesError: boolean;
   /** The lesson page is open: poll its phase (and say "I'm here" to the teacher) */
@@ -66,6 +68,7 @@ export function StudentCallProvider({
   const [key, setKey] = useState<LessonKey | null>(null);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [serverRecording, setServerRecording] = useState(false);
+  const [liveMeetUrl, setLiveMeetUrl] = useState<string | null>(null);
   const [messageRecording, setMessageRecording] = useState<boolean | null>(null);
   const [status, setStatus] = useState<CallStatus | "idle">("idle");
   const [peer, setPeer] = useState<Peer | null>(null);
@@ -107,7 +110,7 @@ export function StudentCallProvider({
   const poll = useCallback(async () => {
     const lesson = keyRef.current ?? autoKeyRef.current;
     if (!lesson) return;
-    const data = await postJson<{ phase: Phase; recording: boolean }>("/api/online/student", {
+    const data = await postJson<{ phase: Phase; recording: boolean; meetUrl?: string | null }>("/api/online/student", {
       ...lesson,
       action: "state",
       path: pathRef.current,
@@ -115,6 +118,7 @@ export function StudentCallProvider({
     if (!data || (keyRef.current ?? autoKeyRef.current) !== lesson) return;
     setPhase(data.phase);
     setServerRecording(data.recording);
+    setLiveMeetUrl(data.meetUrl ?? null);
   }, []);
 
   // While a lesson is watched, the call is on or (Meet) the current lesson is on: every 10 s, and at once on
@@ -279,7 +283,7 @@ export function StudentCallProvider({
   };
 
   return (
-    <CallContext.Provider value={{ t, video, phase, status, devicesError, watch, join, leave }}>
+    <CallContext.Provider value={{ t, video, phase, liveMeetUrl, status, devicesError, watch, join, leave }}>
       {children}
       {video === "meet" && currentOn && current && mode === "float" && !pathname.startsWith("/student/online") && (
         <MeetBadge t={t} current={current} recording={phase === "open" && serverRecording} />
