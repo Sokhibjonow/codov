@@ -1443,7 +1443,7 @@ export const uz: Dictionary = {
     keepOpen: "Yozuv faqat shu varaqda turadi va kompyuterga saqlanmaydi: yuborilmasdan varaq yopilsa, yuborilmagan qism yo‘qoladi.",
     unsentCount: "Yuborilmagan qismlar: {parts} ({mb} MB)",
     allSent: "Hammasi Telegramga yuborildi",
-    recordingPartNote: "Yozilayotgan qism tugagach (taxminan har 6 daqiqada) yoki yozuv to‘xtatilgach yuboriladi.",
+    recordingPartNote: "Yozilayotgan qism tugagach (ko‘pi bilan 6 daqiqada) yoki yozuv to‘xtatilgach yuboriladi.",
     nextLesson: "Keyingi dars: {name}, {time}",
     nextWaiting: "{name} kutish xonasida turibdi",
     goNext: "Darsni tugatib, keyingisiga o‘tish",

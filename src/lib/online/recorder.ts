@@ -20,11 +20,13 @@ import {
 
 /** Leaves room under 50 MB for what the encoders still hand in while a part is being closed */
 const PART_BYTES = 42 * 1024 * 1024;
-const PART_MAX_SEC = 20 * 60;
+/** A part is closed after 6 minutes at the latest, also when a quiet screen makes it small: a closed tab then loses
+ * at most 6 minutes, the tab holds little in memory, and the teacher sees parts arrive during the lesson */
+const PART_MAX_SEC = 6 * 60;
 // Measured on a 14-inch Retina MacBook screen (3024×1964) with VS Code-like code, typing and scrolling
 // (docs/operations.md, "Online lessons"): code stays readable at 1920 px wide and ~1 Mbit/s. Key frames of
 // a text screen are big (~300 KB), so they come every 20 s, not every 2–5 s; 10 frames a second are
-// plenty for a code editor. Result: ~0.9 Mbit/s with sound, ~6.6 MB a minute, a part every ~6 minutes.
+// plenty for a code editor. Result: ~0.9 Mbit/s with sound, ~6.6 MB a minute, so a part is usually closed by time (6 minutes) before it reaches PART_BYTES.
 /** Screens wider than this are scaled down */
 const MAX_WIDTH = 1920;
 const FRAME_RATE = 10;

@@ -240,9 +240,10 @@ servers and the database never hold a video file.
   the recording. The student's voice is not recorded with Meet (with Daily: only with the switch on). The student
   sees «Идёт запись…» only while it runs. Each start/stop is a segment; the topic field goes into the caption. In the
   browser (`src/lib/online/recorder.ts`, mediabunny + WebCodecs): MP4, H.264 + AAC, fast start, at most 1920 px
-  wide, 10 fps, a key frame every 20 s, ~1 Mbit/s target. A part is closed at 42 MB or 20 minutes, so every part
+  wide, 10 fps, a key frame every 20 s, ~1 Mbit/s target. A part is closed at 42 MB or 6 minutes, so every part
   plays on its own (Telegram on iPhone too) and stays under the 50 MB Bot API limit.
-  Measured on a Retina screen with code: ~0.9 Mbit/s, ~6.6 MB a minute, a part every ~6 minutes; code stays
+  Measured on a Retina screen with code: ~0.9 Mbit/s, ~6.6 MB a minute (a quiet screen gives 2–4 MB), so parts
+  are closed by time, every 6 minutes; code stays
   readable at every setting tried, including right after scrolling. A 500 kbit/s target is not reachable: the
   hardware encoder ignores it and key frames (~300 KB) dominate, so the target was raised to 1 Mbit/s and key
   frames made rarer.
