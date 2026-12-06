@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isLocale, LOCALE_COOKIE } from "./config";
 
-const PUBLIC_PATHS = new Set(["/", "/ru", ...["kids", "code", "ai", "office"].flatMap((slug) => [`/${slug}`, `/ru/${slug}`])]);
+const PUBLIC_PATHS = new Set(["/", "/ru", "/oferta", "/ru/oferta", ...["kids", "code", "ai", "office"].flatMap((slug) => [`/${slug}`, `/ru/${slug}`])]);
 
 export async function setLocale(formData: FormData) {
   const locale = formData.get("locale");

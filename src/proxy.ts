@@ -19,7 +19,7 @@ const areas: [prefix: string, role: Role][] = [
 ];
 
 const DIRECTION_PAGES = ["/kids", "/code", "/ai", "/office"];
-const PUBLIC_PAGES = new Set(["/", "/ru", ...DIRECTION_PAGES, ...DIRECTION_PAGES.map((path) => `/ru${path}`)]);
+const PUBLIC_PAGES = new Set(["/", "/ru", "/oferta", "/ru/oferta", ...DIRECTION_PAGES, ...DIRECTION_PAGES.map((path) => `/ru${path}`)]);
 
 // Fast cookie-only check. Layouts re-check the user in the database
 // (so deactivated accounts and reset passwords lock the user out immediately).
@@ -81,6 +81,8 @@ export const config = {
     "/ru/code",
     "/ru/ai",
     "/ru/office",
+    "/oferta",
+    "/ru/oferta",
     "/login",
     "/register",
     "/admin/:path*",
