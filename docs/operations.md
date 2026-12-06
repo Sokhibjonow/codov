@@ -128,10 +128,91 @@ browser, given with `CHROME_PATH` (default: Google Chrome on macOS). The site to
 ## Health and backups
 
 - `GET /api/health` — liveness check.
-- Neon keeps point-in-time history; the VPS setup writes nightly dumps to `data/backups`.
+- Neon keeps point-in-time history (how far back depends on the plan); the VPS setup would write nightly dumps to `data/backups`, but there is no VPS now.
+- Once a week, a copy of the production database on the teacher's Mac: see «Weekly database copy» below.
 - The course sources (lesson texts, model solutions, handouts, layouts) live only on the teacher's
   machine — they are the one thing without an automatic copy.
 
+
+## Weekly database copy
+
+Neon's history is the first way back, but it lives in the same account as the database. Once a week a full copy
+goes to this Mac as well: [`scripts/backup/backup-db.sh`](../scripts/backup/backup-db.sh) writes one `pg_dump` file
+(custom format, compressed) to `~/codov/backups`, keeps the last 8 (two months) and deletes older ones.
+The copy holds personal data (names, phones, students' work): it stays outside the repository, readable only by
+this user (`umask 077`); don't put it in a shared folder or a chat.
+
+The connection string is never typed into a command or printed: the script reads it from the environment
+(`BACKUP_DATABASE_URL`) or, when that is not set, from the macOS Keychain.
+
+**Once, to set it up**
+
+1. `brew install postgresql@N`, where N is the Postgres version of the Neon project (Neon → Settings → General);
+   `pg_dump` must be at least that version. Put its `bin` first in `PATH`
+   (`/opt/homebrew/opt/postgresql@N/bin`). The script stops and says so when the version is too old.
+2. In Neon → Connect, take the **direct** connection string (without `-pooler` in the host) of the production
+   branch, best of a read-only role (see the checklist below).
+3. Put it in the Keychain; the command asks for it, so it doesn't stay in the shell history:
+
+   ```bash
+   security add-generic-password -s codov-neon-backup -a codov -w
+   ```
+
+   (To replace it later: the same command with `-U`. To remove: `security delete-generic-password -s codov-neon-backup`.)
+
+**Every week** (a calendar reminder, e.g. Sunday evening):
+
+```bash
+bash scripts/backup/backup-db.sh
+```
+
+It ends with `Готово: …/codov_<date>.dump (<size>, таблиц с данными: <n>)`. A copy much smaller than last
+week's, or fewer tables, is a reason to look before the old copies are pruned. Files the platform keeps in
+Vercel Blob (photos, recordings) are **not** in this copy: only the database.
+
+Variables: `BACKUP_DIR` (default `~/codov/backups`), `BACKUP_KEEP` (default 8).
+
+**Restore into a local database** (to look at the data, or to check that a copy is usable — worth doing once a
+month):
+
+```bash
+bash scripts/backup/restore-local.sh ~/codov/backups/codov_<date>.dump codov_restore
+```
+
+[`scripts/backup/restore-local.sh`](../scripts/backup/restore-local.sh) only works with a local Postgres
+(`PGHOST` must be empty or `localhost`), refuses a database that already exists, creates the new one and loads
+the copy into it (`pg_restore --no-owner --no-privileges --exit-on-error`), then prints the number of users and
+works and the command to open the site on it:
+
+```bash
+DATABASE_URL=postgresql://$USER@localhost:5432/codov_restore npm run dev
+```
+
+A restored copy is real data: don't run reminders, the bot or scripts that send messages against it
+(`TELEGRAM_BOT_TOKEN` unset), and drop it when done (`dropdb codov_restore`).
+
+To bring production itself back, use Neon first (restore the branch to a moment before the problem, see the
+checklist); `pg_restore` of a weekly copy into Neon is the last resort, since everything after the copy is lost.
+
+**What to check in the Neon console** (the teacher, once, then every few months):
+
+1. **Postgres version** (Settings → General): matches the `postgresql@N` installed for `pg_dump`.
+2. **History / restore window** (Settings → Storage, «History retention»): how many days back a branch can be
+   restored on the current plan; the weekly copy covers what is older.
+3. **A test restore**: Branches → Create branch → «from a point in time» of yesterday; open it, see the data is
+   there, delete the branch. Then you know the way back works before you need it.
+4. **Production branch protected** (Branches → the main branch → «Protected»/default): it can't be deleted or
+   reset by mistake; previews use their own branch (see «A separate database for previews»).
+5. **A read-only role for the copy** (Roles → New role, then in the SQL editor
+   `GRANT pg_read_all_data TO <role>;`): the Keychain then holds a string that can't change anything.
+6. **Who has access** (Project settings → Members / the organisation): only the people who need it; two-factor
+   sign-in on the Neon account.
+7. **Passwords**: after anyone leaves, or if a string was ever pasted somewhere, reset the role's password
+   (Roles → Reset password), then update Vercel's `DATABASE_URL`/`DATABASE_URL_UNPOOLED` and the Keychain item.
+8. **Storage and compute against the plan's limits** (Usage / Billing): a database near the limit stops
+   accepting writes.
+9. **IP allow list**, if the plan has it (Settings → Network security): left open is normal for Vercel; just
+   know which it is.
 
 ## Telegram gift bot
 
