@@ -101,4 +101,6 @@ opens someone else's work, `VIEW_SANDBOX` (`allow-scripts`) for the portfolio, t
 console bridge and `<base href="/media/">`.
 
 Uploaded files are served by [`src/app/files/[...path]/route.ts`](../src/app/files/%5B...path%5D/route.ts)
-to signed-in users only, with a restrictive `Content-Security-Policy`.
+to signed-in users only (`getCurrentUser`: a disabled account or a reset password loses access at once, not when
+the cookie expires), with a restrictive `Content-Security-Policy`. On Vercel the route redirects to the Blob URL,
+which itself is public for whoever has it.

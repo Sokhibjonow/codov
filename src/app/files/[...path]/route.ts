@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/session-token";
+import { getCurrentUser } from "@/lib/auth";
 import { blobStorageEnabled, resolveBlobUpload, resolveUpload } from "@/lib/uploads";
 
 /** Content-Disposition with the original (possibly Cyrillic) file name */
@@ -14,10 +14,11 @@ function disposition(inline: boolean, name: string | null) {
   return `${type}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(clean)}`;
 }
 
-// Serves uploaded files to signed-in users only.
+// Serves uploaded files to signed-in users only: an account that still exists, is active and whose password
+// wasn't reset since the cookie was issued (getCurrentUser), not just a cookie with a valid signature.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
-  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!session) return new Response("Unauthorized", { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return new Response("Unauthorized", { status: 401 });
 
   const segments = (await params).path;
 
