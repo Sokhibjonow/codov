@@ -6,7 +6,7 @@ import { BOT_LINK, CHANNEL, isSubscribed, keyboard, telegramConfigured, tg, webh
 import { claimJob } from "@/lib/jobs";
 import { sendAdminTelegram } from "@/lib/leads";
 import { generatePassword, hashPassword } from "@/lib/password";
-import { isLinkPayload, isParentInvitePayload, loginLinkFor, parentInviteFromPayload, userIdFromLinkPayload } from "@/lib/telegram-link";
+import { isLinkPayload, isParentInvitePayload, linkFromPayload, linkJob, loginLinkFor, parentInviteFromPayload } from "@/lib/telegram-link";
 import { loginBase, pickUniqueLogin } from "@/lib/users";
 
 // The gift bot — the first stop after a video. It works only for subscribers of the Telegram channel
@@ -187,21 +187,61 @@ const LINKED = {
     `✅ <b>Telegram подключён</b>: ${name}\n\nТеперь сюда будут приходить:\n• проверка работ учителем\n• новые задания и близкий дедлайн\n• пропуски уроков\n• каждое воскресенье — недельный отчёт\n\nОтключить: кнопка «Отключить» в карточке «Telegram» на платформе.`,
 };
 const LINK_EXPIRED =
-  "Havola eskirgan. Platformada «Telegram'ni ulash» tugmasini qayta bosing.\n\nСсылка устарела. Нажмите «Подключить Telegram» на платформе ещё раз.";
+  "Havola eskirgan yoki allaqachon ishlatilgan. Platformada «Telegram'ni ulash» tugmasini qayta bosing.\n\n" +
+  "Ссылка устарела или уже использована. Нажмите «Подключить Telegram» на платформе ещё раз.";
+/** To the chat that pressed a link of an account already tied to another chat: nothing changes. */
+const ALREADY_LINKED = {
+  uz: "Bu akkaunt boshqa Telegram'ga ulangan. Shu Telegram'ni ulash uchun avval platformada «Telegram» kartasidagi «Uzish» tugmasini bosing, so‘ng yangi havolani oling.",
+  ru: "Этот аккаунт уже подключён к другому Telegram. Чтобы подключить этот, сначала нажмите «Отключить» в карточке «Telegram» на платформе, затем возьмите новую ссылку.",
+};
+/** To the chat the account is tied to, when someone else tried its link. */
+const LINK_ATTEMPT = {
+  uz: "⚠️ Kimdir codov akkauntingizni boshqa Telegram'ga ulamoqchi bo‘ldi. Ulanish rad etildi, hammasi avvalgidek. Agar bu siz bo‘lmasangiz, o‘qituvchiga yozing.",
+  ru: "⚠️ Кто-то пытался подключить ваш аккаунт codov к другому Telegram. Подключение отклонено, всё осталось как было. Если это были не вы, напишите учителю.",
+};
 
+/**
+ * Start with a link from the platform's Telegram card. Each link works once (and for an hour), and it never
+ * moves an account that is already tied to another chat: that takes «Отключить» in the cabinet first, and the
+ * tied chat is told about the attempt. Otherwise a link seen on someone's screen would hand over their
+ * notifications and, for a parent, /kirish and with it the account.
+ */
 async function linkAccount(chat: number, payload: string) {
-  const userId = userIdFromLinkPayload(payload);
-  const account = userId
-    ? await prisma.user.findFirst({ where: { id: userId, isActive: true }, select: { id: true, firstName: true, lastName: true, role: true, locale: true } })
+  const link = linkFromPayload(payload);
+  const account = link
+    ? await prisma.user.findFirst({
+        where: { id: link.userId, isActive: true },
+        select: { id: true, firstName: true, lastName: true, role: true, locale: true, telegramChatId: true },
+      })
     : null;
-  if (!account) {
+  if (!link || !account) {
     await send(chat, LINK_EXPIRED);
     return;
   }
-  await prisma.user.update({ where: { id: account.id }, data: { telegramChatId: String(chat), telegramLinkedAt: new Date() } });
-  // The open page notices the link and shows the card as connected
-  publish([account.id], { type: "notification" });
   const locale = account.locale === "ru" ? "ru" : "uz";
+  const here = String(chat);
+  if (account.telegramChatId !== here) {
+    if (!(await claimJob(linkJob(link.signature), new Date(0)))) {
+      await send(chat, LINK_EXPIRED);
+      return;
+    }
+    if (account.telegramChatId) {
+      await send(chat, ALREADY_LINKED[locale]);
+      await send(Number(account.telegramChatId), LINK_ATTEMPT[locale]);
+      return;
+    }
+    // Only while the account is still free: two links pressed at the same time from two chats, one wins
+    const { count } = await prisma.user.updateMany({
+      where: { id: account.id, telegramChatId: null },
+      data: { telegramChatId: here, telegramLinkedAt: new Date() },
+    });
+    if (count === 0) {
+      await send(chat, ALREADY_LINKED[locale]);
+      return;
+    }
+    // The open page notices the link and shows the card as connected
+    publish([account.id], { type: "notification" });
+  }
   const home = account.role === "PARENT" ? "/parent" : account.role === "ADMIN" ? "/admin" : "/student";
   await send(chat, LINKED[locale](esc(`${account.firstName} ${account.lastName}`.trim())), keyboard([[{ text: "codov.uz", url: `${SITE_URL}${home}` }]]));
 }

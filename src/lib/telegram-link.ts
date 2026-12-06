@@ -10,7 +10,9 @@ import { BOT_LINK } from "./telegram";
 // creates the parent's account tied to that child (see the webhook). It carries the child's id.
 
 const PREFIX = "link-";
-const LIFETIME_MS = 24 * 60 * 60 * 1000;
+// Short and spent on use (JobRun `telegram-link:<signature>`): a link seen on a screen or in the browser
+// history can't be used later to move someone's account to another chat. The page mints a fresh one on each visit.
+const LIFETIME_MS = 60 * 60 * 1000;
 const PARENT_PREFIX = "par-";
 const PARENT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const LOGIN_LIFETIME_MS = 15 * 60 * 1000;
@@ -39,10 +41,13 @@ export function telegramLinkFor(userId: string, now = Date.now()) {
 
 export const isLinkPayload = (payload: string) => payload.startsWith(PREFIX);
 
-/** The account id from a /start payload, or null when the link is forged or too old. */
-export function userIdFromLinkPayload(payload: string, now = Date.now()): string | null {
-  return verify(payload, PREFIX, "telegram-link", now)?.id ?? null;
+/** The account id and the link's signature (used to spend the link once), or null when forged or too old. */
+export function linkFromPayload(payload: string, now = Date.now()): { userId: string; signature: string } | null {
+  const found = verify(payload, PREFIX, "telegram-link", now);
+  return found ? { userId: found.id, signature: found.signature } : null;
 }
+
+export const linkJob = (signature: string) => `telegram-link:${signature}`;
 
 /** The teacher's invitation for a parent of this student; works for 7 days, once. */
 export function parentInviteFor(childId: string, now = Date.now()) {

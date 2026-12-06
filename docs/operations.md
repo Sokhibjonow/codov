@@ -155,8 +155,10 @@ The same bot also writes to students and parents who linked it, and to the teach
 
 - **Linking.** The student and parent home pages show a «Telegram» card while the bot is configured
   (`src/components/telegram/TelegramCard.tsx`). The button opens `t.me/<bot>?start=link-<token>`. The token is
-  signed with `SESSION_SECRET` and works for 24 hours (`src/lib/telegram-link.ts`); the webhook stores the chat
-  in `User.telegramChatId`. «Uzish» on the card unlinks. A blocked bot unlinks itself on the next message.
+  signed with `SESSION_SECRET`, works for 1 hour and once (`JobRun` `telegram-link:<signature>`,
+  `src/lib/telegram-link.ts`); the webhook stores the chat in `User.telegramChatId`. A link never moves an account
+  that is already tied to another chat: that chat is told about the attempt, and moving to a new Telegram takes
+  «Uzish» on the card first (then a fresh link). A blocked bot unlinks itself on the next message.
   One Telegram may be linked to several accounts (a parent and their child).
 - **Parent link.** The admin student page, «Parents» card, has «Ссылка для родителя»: `t.me/<bot>?start=par-<token>`
   (child id, 7 days, signed; spent on first use through `JobRun` `parent-invite:<signature>`). Start in the bot
