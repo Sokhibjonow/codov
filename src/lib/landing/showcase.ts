@@ -15,7 +15,11 @@ export type Teacher = {
 
 export type StudentWork = {
   /** Screenshot of the work, e.g. "/showcase/works/aziza-game.webp" */
-  image: string;
+  image?: string;
+  /** A work from the platform (student-works.ts): shown alive in a sandbox instead of a screenshot */
+  code?: { html: string; css: string; js: string };
+  /** Its page in the student's open portfolio */
+  href?: string;
   title: Text;
   /** First name only, with the student's (or parent's) consent */
   student: string;

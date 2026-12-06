@@ -14,7 +14,8 @@ import { fullName } from "./users";
 
 // Who may do what:
 //   the student asks to open the page, arranges the works, closes it, renews the link;
-//   only the teacher opens it, and only after writing down the day the parent agreed.
+//   only the teacher opens it, and only after writing down the day the parent agreed;
+//   only the teacher puts a work on the public site, and only while the page is open with that consent.
 
 const id = z.string().min(1).max(64);
 
@@ -78,7 +79,8 @@ export async function closeOwnPortfolio(): Promise<{ ok: boolean }> {
   if (!user) return { ok: false };
   const p = await prisma.portfolio.findUnique({ where: { userId: user.id }, select: { code: true } });
   if (!p) return { ok: false };
-  await prisma.portfolio.update({ where: { userId: user.id }, data: { isPublic: false, requestedAt: null } });
+  // The works on the public site go with it (a reopened page starts without them)
+  await prisma.portfolio.update({ where: { userId: user.id }, data: { isPublic: false, requestedAt: null, landing: [] } });
   refresh(user.id, p.code);
   return { ok: true };
 }
@@ -105,15 +107,19 @@ export async function renewPortfolioLink(): Promise<{ ok: boolean }> {
 export async function setWorkHidden(assignmentId: string, hidden: boolean): Promise<{ ok: boolean }> {
   const user = await student();
   if (!user || !id.safeParse(assignmentId).success || typeof hidden !== "boolean") return { ok: false };
-  const p = await prisma.portfolio.findUnique({ where: { userId: user.id }, select: { code: true, hidden: true, featuredId: true } });
+  const p = await prisma.portfolio.findUnique({ where: { userId: user.id }, select: { code: true, hidden: true, featuredId: true, landing: true } });
   if (!p) return { ok: false };
   const set = new Set(p.hidden);
   if (hidden) set.add(assignmentId);
   else set.delete(assignmentId);
   await prisma.portfolio.update({
     where: { userId: user.id },
-    // A hidden work can't stay the main one
-    data: { hidden: [...set], ...(hidden && p.featuredId === assignmentId && { featuredId: null }) },
+    // A hidden work can't stay the main one, nor on the public site
+    data: {
+      hidden: [...set],
+      ...(hidden && p.featuredId === assignmentId && { featuredId: null }),
+      ...(hidden && { landing: p.landing.filter((a) => a !== assignmentId) }),
+    },
   });
   refresh(user.id, p.code);
   return { ok: true };
@@ -166,6 +172,30 @@ export async function closePortfolio(studentId: string): Promise<void> {
   if (!admin || !id.safeParse(studentId).success) return;
   const p = await prisma.portfolio.findUnique({ where: { userId: studentId }, select: { code: true } });
   if (!p) return;
-  await prisma.portfolio.update({ where: { userId: studentId }, data: { isPublic: false, requestedAt: null } });
+  await prisma.portfolio.update({ where: { userId: studentId }, data: { isPublic: false, requestedAt: null, landing: [] } });
   refresh(studentId, p.code);
+}
+
+/**
+ * «Show on the site»: the teacher puts one of the student's works on the home page and its direction page, or
+ * takes it off. Only while the page is open with the parent's consent, and only an accepted code work the student
+ * hasn't hidden.
+ */
+export async function setWorkOnLanding(studentId: string, assignmentId: string, on: boolean): Promise<void> {
+  const admin = await teacher();
+  if (!admin || !id.safeParse(studentId).success || !id.safeParse(assignmentId).success || typeof on !== "boolean") return;
+  const p = await prisma.portfolio.findUnique({
+    where: { userId: studentId },
+    select: { code: true, isPublic: true, consentAt: true, hidden: true, landing: true, user: { select: { isActive: true, role: true } } },
+  });
+  if (!p) return;
+  const rest = p.landing.filter((a) => a !== assignmentId);
+  if (on) {
+    if (!p.isPublic || !p.consentAt || !p.user.isActive || p.user.role !== "STUDENT" || p.hidden.includes(assignmentId)) return;
+    const accepted = await prisma.submission.count({ where: { studentId, assignmentId, status: "ACCEPTED", assignment: { kind: "CODE" } } });
+    if (!accepted) return;
+  }
+  await prisma.portfolio.update({ where: { userId: studentId }, data: { landing: on ? [assignmentId, ...rest] : rest } });
+  refresh(studentId, p.code);
+  revalidatePath("/", "layout");
 }

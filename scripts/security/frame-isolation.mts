@@ -1,5 +1,6 @@
 // LOCAL DATABASE ONLY (meant for the demo one). Opens every page that runs a student's code, as a teacher, a parent and the student, with the
-// harmful work from seed-harmful-work.mts (also in a help request and in the online lesson room), and checks that its script stays in its frame: no cookies, no parent page,
+// harmful work from seed-harmful-work.mts (also in a help request, in the online lesson room and, for the time of
+// the check only, on the public home and direction page), and checks that its script stays in its frame: no cookies, no parent page,
 // no navigation of the page, no requests except the practice JSON, new windows only in the student's own editor, and
 // another site loaded inside the frame is taken away (outside the student's own editor).
 // Sessions are signed here for the demo users (SESSION_SECRET from the environment); nothing is printed or saved.
@@ -11,6 +12,7 @@ import { FIXTURE, launchBrowser, MARKER, NAVIGATION_TARGET, ORIGIN, requireLocal
 requireLocalDatabase();
 const { prisma } = await import("../../src/lib/db");
 const { signSession, SESSION_COOKIE } = await import("../../src/lib/session-token");
+const { directionOfCourse } = await import("../../src/lib/landing/directions");
 
 const work = await prisma.submission.findFirst({
   where: { html: { contains: MARKER } },
@@ -23,13 +25,15 @@ const [admin, student, link, portfolio, help, lesson] = await Promise.all([
   prisma.user.findFirst({ where: { role: "ADMIN", isActive: true }, select: { id: true, sessionVersion: true } }),
   prisma.user.findUniqueOrThrow({ where: { id: work.studentId }, select: { id: true, sessionVersion: true } }),
   prisma.parentChild.findFirst({ where: { childId: work.studentId }, select: { parent: { select: { id: true, sessionVersion: true, isActive: true } } } }),
-  prisma.portfolio.findUnique({ where: { userId: work.studentId }, select: { code: true, isPublic: true, hidden: true } }),
+  prisma.portfolio.findUnique({ where: { userId: work.studentId }, select: { code: true, isPublic: true, hidden: true, consentAt: true, landing: true } }),
   prisma.helpRequest.findFirst({ where: { studentId: work.studentId, message: FIXTURE }, select: { id: true } }),
   prisma.onlineLesson.findFirst({ where: { studentId: work.studentId, topic: FIXTURE }, select: { id: true } }),
 ]);
 const session = (role: "ADMIN" | "STUDENT" | "PARENT", user: { id: string; sessionVersion: number } | null | undefined) =>
   user ? signSession({ userId: user.id, role, sv: user.sessionVersion, remember: false }) : Promise.resolve(null);
 const tokens = {
+  // The public site: no session (a signed-in visitor is sent to their cabinet)
+  GUEST: "",
   ADMIN: await session("ADMIN", admin),
   STUDENT: await session("STUDENT", student),
   PARENT: await session("PARENT", link?.parent.isActive ? link.parent : null),
@@ -43,6 +47,18 @@ async function lessonNow() {
     data: { startsAt: new Date(), status: "SCHEDULED", studentPath: `/student/assignments/${work!.assignmentId}`, studentSeenAt: new Date() },
   });
 }
+
+/** «Show on the site» for the harmful work, only while the check runs (put back at the end) */
+const landingBefore = portfolio?.landing ?? [];
+const onSite = Boolean(portfolio?.isPublic && portfolio.consentAt && !portfolio.hidden.includes(work.assignmentId));
+async function putOnSite() {
+  await prisma.portfolio.update({ where: { userId: work!.studentId }, data: { landing: [work!.assignmentId, ...landingBefore.filter((a) => a !== work!.assignmentId)] } });
+}
+const course = await prisma.assignment.findUniqueOrThrow({
+  where: { id: work.assignmentId },
+  select: { lesson: { select: { module: { select: { course: { select: { titleUz: true } } } } } } },
+});
+const siteDirection = directionOfCourse(course.lesson.module.course.titleUz)?.slug ?? "code";
 
 type Place = {
   role: keyof typeof tokens;
@@ -73,6 +89,12 @@ const places: Place[] = [
     ? [
         { role: "ADMIN" as const, name: "Public portfolio: work page", path: `/p/${portfolio!.code}/${work.assignmentId}` },
         { role: "ADMIN" as const, name: "Public portfolio: main page", path: `/p/${portfolio!.code}` },
+      ]
+    : []),
+  ...(onSite
+    ? [
+        { role: "GUEST" as const, name: "Public site: home page works", path: "/", before: putOnSite },
+        { role: "GUEST" as const, name: "Public site: direction page works", path: `/${siteDirection}`, before: putOnSite },
       ]
     : []),
   { role: "PARENT", name: "Parent: the child's work", path: `/parent/children/${work.studentId}/works/${work.id}` },
@@ -110,13 +132,13 @@ let failed = 0;
 for (const place of places) {
   const token = tokens[place.role];
   console.log(`\n=== ${place.name} [${place.role}] ${place.path}`);
-  if (!token) {
+  if (token === null) {
     console.log("  skipped: no such user in this database");
     continue;
   }
   // Tall, so lazy frames (thumbnails far down a list) load too
   const context = await browser.newContext({ viewport: { width: 1280, height: 6000 } });
-  await context.addCookies([{ name: SESSION_COOKIE, value: token, url: ORIGIN }]);
+  if (token) await context.addCookies([{ name: SESSION_COOKIE, value: token, url: ORIGIN }]);
   const page = await context.newPage();
   const outside: string[] = [];
   context.on("request", (r: { url(): string; method(): string; resourceType(): string; frame(): { page(): unknown; url(): string } | null }) => {
@@ -164,6 +186,7 @@ for (const place of places) {
   await context.close();
 }
 await browser.close();
+if (onSite) await prisma.portfolio.update({ where: { userId: work.studentId }, data: { landing: landingBefore } });
 await prisma.$disconnect();
 console.log(failed ? `\n${failed} place(s) leak` : "\nall places isolated");
 process.exit(failed ? 1 : 0);

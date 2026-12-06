@@ -68,6 +68,7 @@ const portfolioSelect = {
   consentBy: { select: { firstName: true, lastName: true } },
   hidden: true,
   featuredId: true,
+  landing: true,
   views: true,
   user: { select: { firstName: true, lastName: true, createdAt: true, isActive: true, role: true } },
 } as const;

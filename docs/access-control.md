@@ -111,3 +111,15 @@ Uploaded files are served by [`src/app/files/[...path]/route.ts`](../src/app/fil
 to signed-in users only (`getCurrentUser`: a disabled account or a reset password loses access at once, not when
 the cookie expires), with a restrictive `Content-Security-Policy`. On Vercel the route redirects to the Blob URL,
 which itself is public for whoever has it.
+
+## Student works on the public site
+
+The teacher can show a student's accepted code work on the home page and its direction page («Показать на сайте» in
+the portfolio block of the student's card, `setWorkOnLanding`, stored in `Portfolio.landing`). The button exists
+only while the portfolio is open with the parent's consent written down, and only for works the student hasn't
+hidden. `src/lib/landing/student-works.ts` checks all of it again on every page view (open, consent, active
+student, still accepted, not hidden), so a work disappears at once when any of it stops being true; closing the
+page (by the teacher or the student) also clears the marks. The site shows the first name and the first letter of
+the last name, the work alive in `VIEW_SANDBOX` with the frame guard (as the portfolio thumbnails), and a link to
+the work's portfolio page. `scripts/security/frame-isolation.mts` checks the home and direction page too.
+

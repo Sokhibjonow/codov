@@ -123,7 +123,7 @@ browser, given with `CHROME_PATH` (default: Google Chrome on macOS). The site to
 |---|---|
 | `npx tsx scripts/security/task-autotests-csp.mts <content root> [lesson]` | every task's autotests under the frame policy: solutions pass, starters don't, nothing blocked. `CHECK_CONNECT_SRC="'none'"` shows which tasks need requests |
 | `npx tsx scripts/security/seed-harmful-work.mts [studentId]` | **local database only** (meant for the demo one): an accepted "harmful" work that tries to leave its frame, also as the editor draft; links a parent if none |
-| `npx tsx scripts/security/frame-isolation.mts` | opens the review, parent, editor and portfolio pages with that work as teacher, parent and student; then, after the work sends its frame to another site, checks the frame is gone (except in the student's editor); exit code 1 if anything leaks |
+| `npx tsx scripts/security/frame-isolation.mts` | opens the review, help, lesson room, parent, editor and portfolio pages with that work as teacher, parent and student, and the home and direction page as a guest (the work is put «on the site» for the check and taken off after); then, after the work sends its frame to another site, checks the frame is gone (except in the student's editor); exit code 1 if anything leaks |
 
 ## Health and backups
 

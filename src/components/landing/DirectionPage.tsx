@@ -5,7 +5,8 @@ import { CodicMascot } from "@/components/assistant/CodicMascot";
 import { format, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { directionPath, formatSum, INDIVIDUAL_FROM_USD, lessonPrice, type Direction } from "@/lib/landing/directions";
-import { PARENT_SHOT, reviewsFor, TEACHER, worksFor } from "@/lib/landing/showcase";
+import { PARENT_SHOT, reviewsFor, TEACHER } from "@/lib/landing/showcase";
+import { landingWorks } from "@/lib/landing/student-works";
 import { CONTACTS, SITE_URL } from "@/lib/site";
 import type { ThemeMode } from "@/lib/theme";
 import { FORM_ANCHOR, homePath, LandingShell } from "./LandingShell";
@@ -18,10 +19,10 @@ import { TrackedLink } from "./TrackedLink";
 const HOW_ICONS = [<PlayCircle key="live" size={24} />, <Clock key="rec" size={24} />, <UserCheck key="check" size={24} />, <CodicMascot key="codic" size={28} />];
 
 /** One template for /kids, /code, /ai and /office: everything specific comes from the direction config. */
-export function DirectionPage({ direction: d, t, locale, theme }: { direction: Direction; t: Dictionary; locale: Locale; theme: ThemeMode | null }) {
+export async function DirectionPage({ direction: d, t, locale, theme }: { direction: Direction; t: Dictionary; locale: Locale; theme: ThemeMode | null }) {
   const l = t.landing;
   const dl = l.direction;
-  const works = worksFor(d.slug);
+  const works = await landingWorks(d.slug);
   const reviews = reviewsFor(d.slug);
   const lesson = lessonPrice(d);
   const prices = { price: formatSum(d.pricePerMonth), lesson: formatSum(lesson.amount), usd: INDIVIDUAL_FROM_USD, telegram: CONTACTS.telegram };

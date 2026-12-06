@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { DIRECTIONS, directionPath } from "@/lib/landing/directions";
-import { PLATFORM_SHOTS, reviewsFor, TEACHER, worksFor } from "@/lib/landing/showcase";
+import { PLATFORM_SHOTS, reviewsFor, TEACHER } from "@/lib/landing/showcase";
+import { landingWorks } from "@/lib/landing/student-works";
 import { CONTACTS, SITE_URL } from "@/lib/site";
 import type { ThemeMode } from "@/lib/theme";
 import { FORM_ANCHOR, LandingShell } from "./LandingShell";
@@ -75,9 +76,9 @@ function Highlight({ text, word }: { text: string; word: string }) {
  * The short home page: first screen, the four directions, the platform, the teacher, works and reviews,
  * the trial lesson form with five questions. Prices and details live on the direction pages.
  */
-export function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; theme: ThemeMode | null }) {
+export async function HomePage({ t, locale, theme }: { t: Dictionary; locale: Locale; theme: ThemeMode | null }) {
   const l = t.landing;
-  const works = worksFor();
+  const works = await landingWorks();
   const reviews = reviewsFor();
 
   return (

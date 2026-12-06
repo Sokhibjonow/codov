@@ -5,6 +5,7 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { DIRECTIONS } from "@/lib/landing/directions";
 import type { Review, StudentWork, Teacher } from "@/lib/landing/showcase";
 import { CONTACTS } from "@/lib/site";
+import { WorkThumb } from "@/components/works/WorkThumb";
 import { CountUp } from "./fx/CountUp";
 import { Circle, Quarter, Square } from "./fx/Shapes";
 import { LeadForm } from "./LeadForm";
@@ -152,16 +153,23 @@ export function WorksAndReviews({ works, reviews, t, locale }: { works: StudentW
             <SectionTitle title={l.works.title} />
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {works.map((work, index) => (
-                <li key={work.image} data-reveal style={reveal(index)} className="overflow-hidden rounded-2xl border border-border bg-background">
-                  <Image src={work.image} alt={work.title[locale]} width={600} height={375} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                <li key={work.href ?? work.image} data-reveal style={reveal(index)} className="overflow-hidden rounded-2xl border border-border bg-background">
+                  {work.code ? (
+                    // A platform work, alive in a sandbox (same isolation as the portfolio thumbnails)
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-white">
+                      <WorkThumb html={work.code.html} css={work.code.css} js={work.code.js} />
+                    </div>
+                  ) : (
+                    work.image && <Image src={work.image} alt={work.title[locale]} width={600} height={375} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                  )}
                   <div className="p-4">
                     <p className="font-extrabold">{work.title[locale]}</p>
                     <p className="mt-1 text-sm text-muted">
                       {[work.student, work.age && format(l.works.age, { age: work.age }), direction(work.direction)].filter(Boolean).join(" · ")}
                     </p>
-                    {work.url && (
+                    {(work.url ?? work.href) && (
                       <a
-                        href={work.url}
+                        href={work.url ?? work.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-bold underline underline-offset-2"

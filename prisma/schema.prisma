@@ -751,6 +751,9 @@ model Portfolio {
   hidden      String[]  @default([])
   /// The work shown big at the top (an assignment id); the best one when empty
   featuredId  String?
+  /// Works (assignment ids, newest mark first) the teacher shows on the public site: the home page and the
+  /// direction page. Shown only while the page is open with the parent's consent; cleared when it closes
+  landing     String[]  @default([])
   views       Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

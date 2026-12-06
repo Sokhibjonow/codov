@@ -1,4 +1,4 @@
-import { ExternalLink, Link2, Lock, Unlink } from "lucide-react";
+import { ExternalLink, Globe, Link2, Lock, Unlink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { unlinkParentChild, updateProfile } from "@/app/admin/users/actions";
@@ -23,8 +23,9 @@ import { formatPhone, fullName } from "@/lib/users";
 import { telegramConfigured } from "@/lib/telegram";
 import { parentInviteTelegramName, pendingParentInvites } from "@/lib/parent-invites";
 import { format } from "@/i18n/config";
-import { getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
-import { closePortfolio, openPortfolio } from "@/lib/portfolio-actions";
+import { getAcceptedWorks, getOwnPortfolio, portfolioPath } from "@/lib/portfolio";
+import { pick } from "@/lib/learning";
+import { closePortfolio, openPortfolio, setWorkOnLanding } from "@/lib/portfolio-actions";
 import { formatDay, formatDayMonth, fromDbDate, tashkentToday } from "@/lib/format";
 import { decideParentInvite, linkParent, makeParentInvite, setStudentGroups } from "../actions";
 import { LinkParentFields } from "../LinkParentFields";
@@ -66,6 +67,10 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
     pendingParentInvites(id),
   ]);
   const tp = t.portfolio;
+  // «Show on the site» is offered only for an open page with the parent's consent, and only for works the
+  // student hasn't hidden
+  const landingAllowed = Boolean(portfolio?.isPublic && portfolio.consentAt);
+  const shownWorks = landingAllowed ? (await getAcceptedWorks(id)).filter((w) => !portfolio!.hidden.includes(w.assignmentId)) : [];
 
   const name = fullName(student);
 
@@ -229,6 +234,40 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
                 <input type="date" name="consentAt" required defaultValue={tashkentToday()} max={tashkentToday()} className="input w-auto py-2" />
               </label>
             </ActionForm>
+          )}
+          {landingAllowed && (
+            <div className="mt-5 border-t border-border pt-4">
+              <h3 className="flex items-center gap-1.5 text-sm font-extrabold">
+                <Globe size={16} />
+                {tp.landingTitle}
+              </h3>
+              <p className="mt-1 text-xs text-muted">{tp.landingHint}</p>
+              {shownWorks.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">{tp.landingNoWorks}</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-border">
+                  {shownWorks.map((w) => {
+                    const on = portfolio!.landing.includes(w.assignmentId);
+                    return (
+                      <li key={w.assignmentId} className="flex items-center justify-between gap-3 py-2">
+                        <span className="min-w-0 text-sm">
+                          <span className="block truncate font-semibold">{pick(locale, w.assignment.titleUz, w.assignment.titleRu)}</span>
+                          <span className="block truncate text-xs text-muted">{pick(locale, w.assignment.lesson.module.course.titleUz, w.assignment.lesson.module.course.titleRu)}</span>
+                        </span>
+                        <form action={setWorkOnLanding.bind(null, student.id, w.assignmentId, !on)}>
+                          <SubmitButton
+                            aria-pressed={on}
+                            className={`btn shrink-0 text-xs ${on ? "bg-primary text-on-color" : "border border-border bg-surface"}`}
+                          >
+                            {on ? tp.landingOn : tp.landingOff}
+                          </SubmitButton>
+                        </form>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           )}
         </section>
 
