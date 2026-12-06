@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
-import { leadContactLinks, sendAdminTelegram } from "@/lib/leads";
+import { escapeTelegramHtml, leadContactLinks, sendAdminTelegram } from "@/lib/leads";
 import { formatPhone } from "@/lib/phone";
 
 // Trial lesson reminders to the admin's Telegram, 2 hours and 30 minutes before the lesson.
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     if (claimed.count === 0) continue;
     const when = field === "reminded30mAt" ? "через 30 минут" : "через 2 часа";
     await sendAdminTelegram(
-      `<b>Пробный урок ${when}</b>\n${lead.name}, ${formatPhone(lead.phone)}\nНачало: ${formatDateTime(lead.trialAt!, "ru")}\n\n${leadContactLinks(lead.phone)}`,
+      `<b>Пробный урок ${when}</b>\n${escapeTelegramHtml(lead.name)}, ${formatPhone(lead.phone)}\nНачало: ${formatDateTime(lead.trialAt!, "ru")}\n\n${leadContactLinks(lead.phone)}`,
     );
     sent++;
   }

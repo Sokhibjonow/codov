@@ -103,7 +103,9 @@ const TIME_LABEL: Record<(typeof LEAD_TIMES)[number], string> = {
   weekend: "выходные",
 };
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Text typed by visitors, safe inside Telegram HTML messages */
+export const escapeTelegramHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escape = escapeTelegramHtml;
 
 /** One-tap links for the admin: call, or open the chat with the number in Telegram. */
 export function leadContactLinks(phone: string) {
