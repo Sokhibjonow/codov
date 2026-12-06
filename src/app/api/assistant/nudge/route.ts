@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { NUDGE_DAILY_LIMIT, NUDGES_PER_TASK, parsePage, usedToday, writeNudge } from "@/lib/ai/assistant";
+import { reserveNudge } from "@/lib/ai/assistant-limits";
 import { geminiConfigured } from "@/lib/ai/gemini";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -9,8 +10,6 @@ import { json, liveSchema, pageSchema } from "../shared";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** The shortest pause between two unasked tips, whatever the page asks for */
-const MIN_GAP_MS = 2 * 60_000;
 /** Praise for one task: once, and once more if the student comes back and passes again later */
 const PRAISE_PER_TASK = 2;
 
@@ -37,14 +36,15 @@ export async function POST(request: Request) {
     const praised = await prisma.assistantMessage.count({ where: { userId: user.id, kind: "PRAISE", page } });
     if (praised >= PRAISE_PER_TASK) return json({ nudge: null });
   } else {
-    const [today, onTask, last] = await Promise.all([
+    const [today, onTask] = await Promise.all([
       usedToday(user.id, "NUDGE"),
       prisma.assistantMessage.count({ where: { userId: user.id, kind: "NUDGE", page } }),
-      prisma.assistantMessage.findFirst({ where: { userId: user.id, kind: "NUDGE" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     ]);
     if (today >= NUDGE_DAILY_LIMIT || onTask >= NUDGES_PER_TASK) return json({ nudge: null });
-    if (last && Date.now() - last.createdAt.getTime() < MIN_GAP_MS) return json({ nudge: null });
   }
+  // Every call to Gemini takes a place first, also one that ends with «no tip needed» (see assistant-limits):
+  // the pause between tips, the tips a day, praise tries per task and the ceiling for all students
+  if (!(await reserveNudge(user.id, page, body.data.signal === "passed"))) return json({ nudge: null });
 
   try {
     const nudge = await writeNudge({ userId: user.id, locale: await getLocale(), page, signal: body.data.signal, live: body.data.live });

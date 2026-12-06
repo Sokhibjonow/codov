@@ -141,5 +141,11 @@ A round button in the bottom-right corner of every student page opens a chat wit
   - numbers: questions, students who asked, tips, tasks completed;
   - "Where students get stuck": tasks and lessons ranked by questions and tips, with the reasons (checks failing, console error, slow);
   - the latest questions with Codic's answers.
+- **Limits** (`src/lib/ai/assistant-limits.ts`, counted in `RateLimitHit`, so all server instances count together):
+  every call to Gemini takes its place first, atomically, so parallel requests can't pass on one free place and a
+  failed question or a tip the model decided not to give still counts. Per student: 15 questions a day, 2 s between
+  questions, 15 tip calls a day, 2 minutes between tip calls, 4 praise calls per task a day. All students together:
+  1000 calls a day (`CODIC_DAILY_CEILING`); after that Codic answers «busy» until Tashkent midnight and the admin
+  chat gets one «Codic: дневной потолок» message. The AI review of submissions is not counted and goes on.
 - **Data:** everything is stored in `AssistantMessage` (kind `CHAT`, `NUDGE` or `PRAISE`, plus a `signal`).
 - **Code:** `src/lib/ai/assistant.ts` holds the context, prompts, limits and the `ASSISTANT_NAME` constant. `src/app/api/assistant` has `GET` for the history, `POST` for a question and `POST nudge` for a tip or praise. Codic is hidden when `GEMINI_API_KEY` is not set.

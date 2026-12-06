@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { answerQuestion, CHAT_DAILY_LIMIT, lessonTitles, usedToday } from "@/lib/ai/assistant";
+import { chatTakenToday, reserveChat } from "@/lib/ai/assistant-limits";
 import { geminiConfigured } from "@/lib/ai/gemini";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -31,7 +32,7 @@ export async function GET() {
 
   return json({
     enabled: geminiConfigured(),
-    left: Math.max(0, CHAT_DAILY_LIMIT - (await usedToday(user.id, "CHAT"))),
+    left: Math.max(0, CHAT_DAILY_LIMIT - Math.max(await usedToday(user.id, "CHAT"), await chatTakenToday(user.id))),
     messages: messages.map(({ lessonIds, ...m }) => ({
       ...m,
       lessons: lessonIds.filter((id) => titles.has(id)).map((id) => ({ id, title: titles.get(id)! })),
@@ -54,19 +55,14 @@ export async function POST(request: Request) {
   const body = askSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return json({ error: "invalid" }, 400);
 
-  const used = await usedToday(user.id, "CHAT");
-  if (used >= CHAT_DAILY_LIMIT) return json({ error: "limit" }, 429);
-  // One question at a time: a second click while the first answer is on its way is ignored
-  const last = await prisma.assistantMessage.findFirst({
-    where: { userId: user.id, role: "STUDENT" },
-    orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
-  });
-  if (last && Date.now() - last.createdAt.getTime() < 2_000) return json({ error: "slow-down" }, 429);
+  if ((await usedToday(user.id, "CHAT")) >= CHAT_DAILY_LIMIT) return json({ error: "limit" }, 429);
+  // The place is taken before Gemini is called (see assistant-limits): parallel requests can't pass on one place
+  const refused = await reserveChat(user.id);
+  if (refused) return json({ error: refused === "ceiling" ? "busy" : refused }, refused === "ceiling" ? 503 : 429);
 
   try {
     const answer = await answerQuestion({ userId: user.id, locale: await getLocale(), page: body.data.page, question: body.data.question, live: body.data.live });
-    return json({ answer, left: Math.max(0, CHAT_DAILY_LIMIT - used - 1) });
+    return json({ answer, left: Math.max(0, CHAT_DAILY_LIMIT - (await chatTakenToday(user.id))) });
   } catch (error) {
     console.error("assistant answer failed", error);
     return json({ error: "busy" }, 503);

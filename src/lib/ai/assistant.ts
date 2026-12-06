@@ -223,7 +223,7 @@ export async function lessonTitles(userId: string, locale: Locale, ids: string[]
   return map;
 }
 
-function startOfToday() {
+export function startOfToday() {
   // Tashkent (UTC+5) day: the limits reset at local midnight
   const now = new Date(Date.now() + 5 * 3600_000);
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 5 * 3600_000);

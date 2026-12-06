@@ -28,3 +28,8 @@ export async function hitLimit(key: string, max: number, windowMs: number) {
   if (Math.random() < 0.05) await prisma.rateLimitHit.deleteMany({ where: { createdAt: { lt: new Date(now - KEEP_MS) } } }).catch(() => {});
   return count <= max;
 }
+
+/** How many attempts `key` has in the last `windowMs` (without counting one more). */
+export function countHits(key: string, windowMs: number) {
+  return prisma.rateLimitHit.count({ where: { key, createdAt: { gt: new Date(Date.now() - windowMs) } } });
+}
