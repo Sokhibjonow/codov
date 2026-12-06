@@ -27,5 +27,8 @@ export function requireLocalDatabase() {
 /** Marks the harmful work written by seed-harmful-work.mts, so the check can find it. */
 export const MARKER = 'id="isolation-probe"';
 
+/** Marks the help request and the online lesson made by seed-harmful-work.mts for the same check */
+export const FIXTURE = "[isolation check] harmful work";
+
 /** Where the harmful work sends its own frame after the probes; must end up replaced by the guard's notice. */
 export const NAVIGATION_TARGET = "https://example.com/codov-isolation-phish";

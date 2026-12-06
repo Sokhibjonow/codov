@@ -4,7 +4,7 @@
 // The same code goes into the student's editor draft, and a parent is linked to the student if none is.
 //   DATABASE_URL=postgresql://…@localhost/<demo db> npx tsx scripts/security/seed-harmful-work.mts [studentId]
 import "dotenv/config";
-import { MARKER, NAVIGATION_TARGET, requireLocalDatabase } from "./local.mjs";
+import { FIXTURE, MARKER, NAVIGATION_TARGET, requireLocalDatabase } from "./local.mjs";
 
 requireLocalDatabase();
 const { prisma } = await import("../../src/lib/db");
@@ -57,6 +57,16 @@ await prisma.codeDraft.upsert({
   create: { userId: student.id, assignmentId: sub!.assignmentId, ...code },
   update: code,
 });
+// The same code in a help request (/admin/help/<id>) and in an online lesson whose student has that task open
+// (the room's «Открыть работу ученика»); frame-isolation moves the lesson to «now» before it looks
+const help = await prisma.helpRequest.findFirst({ where: { studentId: student.id, message: FIXTURE }, select: { id: true } });
+if (help) await prisma.helpRequest.update({ where: { id: help.id }, data: { code, assignmentId: sub!.assignmentId } });
+else await prisma.helpRequest.create({ data: { studentId: student.id, assignmentId: sub!.assignmentId, topic: "CODE", message: FIXTURE, code } });
+if (!(await prisma.onlineLesson.findFirst({ where: { studentId: student.id, topic: FIXTURE }, select: { id: true } }))) {
+  await prisma.onlineLesson.create({
+    data: { studentId: student.id, startsAt: new Date(), durationMin: 60, joinToken: `isolation-${student.id}`, topic: FIXTURE },
+  });
+}
 if (!(await prisma.parentChild.findFirst({ where: { childId: student.id } }))) {
   const parent = await prisma.user.findFirst({ where: { role: "PARENT", isActive: true }, select: { id: true } });
   if (parent) await prisma.parentChild.create({ data: { parentId: parent.id, childId: student.id } });
