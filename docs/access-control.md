@@ -21,6 +21,10 @@ Two separate questions: *who is this* (sessions and roles) and *what may this st
 - A password a person chooses (after the trial lesson, on the Telegram sign-up) is at least 8 characters
   (`MIN_PASSWORD`); generated ones are 8 random characters.
 - `SESSION_SECRET` must be at least 32 characters or signing throws at request time.
+- Every response carries `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin` and `Strict-Transport-Security` (two years), and no
+  `X-Powered-By` (`next.config.ts`). There is no site-wide Content-Security-Policy; student code has its own
+  inside its frames.
 
 ## Roles
 
