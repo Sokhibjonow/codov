@@ -9,7 +9,7 @@ import { format } from "@/i18n/config";
 import { getDictionary } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime, formatRelative, isPast } from "@/lib/format";
-import { giftsFor } from "@/lib/gifts";
+import { giftHref, giftsFor } from "@/lib/gifts";
 import { getStudentHelp } from "@/lib/help-data";
 import { getStudentCourses, getTrialOffer, pick } from "@/lib/learning";
 import { countAcceptedWorks, getOwnPortfolio } from "@/lib/portfolio";
@@ -233,7 +233,7 @@ export default async function StudentDashboard() {
             {gifts.map((gift) => (
               <li key={gift.href} className="flex items-center gap-3 py-2.5">
                 <span className="min-w-0 flex-1 font-bold">{pick(locale, gift.titleUz, gift.titleRu)}</span>
-                <a href={gift.href} download className="btn btn-ghost shrink-0 px-3 py-1.5 text-sm text-primary">
+                <a href={giftHref(gift, locale)} download className="btn btn-ghost shrink-0 px-3 py-1.5 text-sm text-primary">
                   <Download size={16} />
                   {t.gift.download}
                 </a>

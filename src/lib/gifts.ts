@@ -6,6 +6,7 @@ type GiftDef = {
   course?: string;
   titleUz: string;
   titleRu: string;
+  /** The Uzbek PDF; the Russian one is the same name with -ru (see giftHref) */
   href: string;
   /** The course a bot user is invited to try for free (/register?kurs=…) */
   kurs: "js" | "start";
@@ -59,6 +60,11 @@ export const GIFTS: GiftDef[] = [
 ];
 
 export type Gift = GiftDef;
+
+/** The gift's PDF in the person's language: Russian speakers get the -ru copy (public/sovga/*-ru.pdf). */
+export function giftHref(gift: Pick<GiftDef, "href">, locale: "uz" | "ru") {
+  return locale === "ru" ? gift.href.replace(/\.pdf$/, "-ru.pdf") : gift.href;
+}
 
 /** Gifts for the courses with these Uzbek titles. */
 export function giftsFor(courseTitlesUz: string[]) {

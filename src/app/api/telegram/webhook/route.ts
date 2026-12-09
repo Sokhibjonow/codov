@@ -1,7 +1,7 @@
 import { publish } from "@/lib/chat/bus";
 import { prisma } from "@/lib/db";
 import { CHEATSHEETS, cheatsheetPath, isCheatsheetSlug } from "@/lib/cheatsheets";
-import { GIFTS, giftForSource } from "@/lib/gifts";
+import { GIFTS, giftForSource, giftHref } from "@/lib/gifts";
 import { BOT_TEXTS, chooseLanguage, LANGUAGE_BUTTON, LANGUAGE_CHOICE } from "@/lib/gift-bot-texts";
 import { directionPath, type DirectionSlug } from "@/lib/landing/directions";
 import type { Locale } from "@/i18n/config";
@@ -124,7 +124,7 @@ async function sendSheet(chatId: number, userId: number, locale: Locale, slug: s
 async function sendGift(chatId: number, userId: number, locale: Locale, key: string) {
   const gift = GIFTS.find((g) => g.key === key) ?? GIFTS[0];
   const t = BOT_TEXTS[locale];
-  await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${gift.href}`, caption: `${t.giftTitle(gift)} — codov` });
+  await tg("sendDocument", { chat_id: chatId, document: `${SITE_URL}${giftHref(gift, locale)}`, caption: `${t.giftTitle(gift)} — codov` });
   await send(chatId, t.afterFile, keyboard([trialButton(COURSE_PAGE[gift.kurs] ?? null, locale, `gift-${gift.kurs}`)]));
   await prisma.botUser.updateMany({ where: { telegramId: String(userId) }, data: { giftSent: true, lastSeenAt: new Date() } });
 }
