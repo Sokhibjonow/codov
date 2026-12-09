@@ -1369,7 +1369,7 @@ export const uz: Dictionary = {
     time: "Vaqt",
     duration: "Daqiqa",
     meetLink: "Google Meet havolasi",
-    meetLinkHint: "Shu slotning barcha darslari uchun bitta doimiy uchrashuv: uni Google Meet’da bir marta yarating va shu yerga qo‘ying.",
+    meetLinkHint: "Shu slotning barcha darslari uchun bitta doimiy uchrashuv: uni Google Meet’da bir marta yarating va shu yerga qo‘ying. O‘quvchi sizning ruxsatingizsiz darhol kirishi uchun: uchrashuvga kiring, pastdagi qulf belgili boshqaruv panelida kirishni hamma uchun ochiq qiling va tashkilotchi birinchi kirishi shartini o‘chiring.",
     meetRequired: "Google Meet havolasini qo‘ying: shu slot darslari o‘sha yerda o‘tadi.",
     save: "Saqlash",
     add: "Qo‘shish",
