@@ -7,7 +7,8 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { directionPath, formatSum, INDIVIDUAL_FROM_USD, lessonPrice, type Direction } from "@/lib/landing/directions";
 import { PARENT_SHOT, reviewsFor, TEACHER } from "@/lib/landing/showcase";
 import { landingWorks } from "@/lib/landing/student-works";
-import { CONTACTS, SITE_URL } from "@/lib/site";
+import { CONTACTS } from "@/lib/site";
+import { breadcrumbNode, courseNode, faqNode, jsonLd } from "@/lib/structured-data";
 import type { ThemeMode } from "@/lib/theme";
 import { FORM_ANCHOR, homePath, LandingShell } from "./LandingShell";
 import { LeadSection, reveal, SectionTitle, WorksAndReviews } from "./parts";
@@ -32,18 +33,7 @@ export async function DirectionPage({ direction: d, t, locale, theme }: { direct
   ];
   const structured = {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Course",
-        name: `${d.name}: ${d.subtitle[locale]}`,
-        description: d.audience[locale],
-        url: `${SITE_URL}${directionPath(d.slug, locale)}`,
-        inLanguage: locale,
-        provider: { "@type": "EducationalOrganization", name: "codov", url: SITE_URL },
-        offers: { "@type": "Offer", category: "Paid", price: d.pricePerMonth, priceCurrency: "UZS" },
-      },
-      { "@type": "FAQPage", mainEntity: faq.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })) },
-    ],
+    "@graph": [courseNode(d, locale, d.audience[locale]), breadcrumbNode(d, locale), faqNode(faq)],
   };
 
   return (
@@ -55,7 +45,7 @@ export async function DirectionPage({ direction: d, t, locale, theme }: { direct
       hasTeacher={Boolean(TEACHER)}
       hasReviews={works.length + reviews.length > 0}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
 
       {/* First screen: for whom, what comes out in the end, sign up — and the direction's own little scene */}
       <section data-motion className="hero relative overflow-hidden">

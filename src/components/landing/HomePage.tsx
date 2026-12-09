@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n/dictionaries/ru";
 import { DIRECTIONS, directionPath } from "@/lib/landing/directions";
 import { PLATFORM_SHOTS, reviewsFor, TEACHER } from "@/lib/landing/showcase";
 import { landingWorks } from "@/lib/landing/student-works";
-import { CONTACTS, SITE_URL } from "@/lib/site";
+import { courseListNode, faqNode, jsonLd, organizationNode, websiteNode } from "@/lib/structured-data";
 import type { ThemeMode } from "@/lib/theme";
 import { FORM_ANCHOR, LandingShell } from "./LandingShell";
 import { LeadSection, reveal, SectionTitle, TeacherBlock, WorksAndReviews } from "./parts";
@@ -18,40 +18,12 @@ import { HeroBuild } from "./HeroBuild";
 import { PlatformShowcase } from "./PlatformShowcase";
 import { TrackedLink } from "./TrackedLink";
 
-/** Search engines: the school, its four directions and the questions, in the page's language. */
+/** Search engines: the school, the site, its four directions and the questions, in the page's language. */
 function structuredData(t: Dictionary, locale: Locale) {
-  const organization = {
-    "@type": "EducationalOrganization",
-    "@id": `${SITE_URL}/#organization`,
-    name: "codov",
-    url: SITE_URL,
-    logo: `${SITE_URL}/icons/icon-512.png`,
-    description: t.landing.footer,
-    areaServed: "UZ",
-    inLanguage: ["uz", "ru"],
-    sameAs: [CONTACTS.instagram, CONTACTS.channel, CONTACTS.telegram && `https://t.me/${CONTACTS.telegram}`].filter(Boolean),
+  return {
+    "@context": "https://schema.org",
+    "@graph": [organizationNode(t.landing.footer), websiteNode(locale), courseListNode(t.landing.directions.title, locale), faqNode(t.landing.faq.items)],
   };
-  const courses = {
-    "@type": "ItemList",
-    name: t.landing.directions.title,
-    itemListElement: DIRECTIONS.map((d, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      item: {
-        "@type": "Course",
-        name: `${d.name}: ${d.subtitle[locale]}`,
-        description: d.result[locale],
-        url: `${SITE_URL}${directionPath(d.slug, locale)}`,
-        inLanguage: locale,
-        provider: { "@id": `${SITE_URL}/#organization` },
-      },
-    })),
-  };
-  const faq = {
-    "@type": "FAQPage",
-    mainEntity: t.landing.faq.items.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })),
-  };
-  return { "@context": "https://schema.org", "@graph": [organization, courses, faq] };
 }
 
 /** The heading with its key words underlined by a hand-drawn coral stroke */
@@ -90,7 +62,7 @@ export async function HomePage({ t, locale, theme }: { t: Dictionary; locale: Lo
       hasTeacher={Boolean(TEACHER)}
       hasReviews={works.length + reviews.length > 0}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(t, locale)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData(t, locale)) }} />
 
       {/* 1. First screen: the promise on the left, the product building itself on the right */}
       <section data-motion className="hero relative overflow-hidden">
@@ -134,7 +106,10 @@ export async function HomePage({ t, locale, theme }: { t: Dictionary; locale: Lo
             </ul>
           </div>
           <div className="pb-4">
-            <HeroBuild t={l.hero} />
+            {/* data-nosnippet: the demo's sample code must not become the text under the site in Google */}
+            <div data-nosnippet="">
+              <HeroBuild t={l.hero} />
+            </div>
           </div>
         </div>
       </section>

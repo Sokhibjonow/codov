@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
-// Only the public pages are for search engines; the cabinets need a login anyway.
+// The public pages are open to search engines; the cabinets need a login anyway. Pages that must not show up in
+// results but may be linked from elsewhere (privacy policy, sign-in, /c/ certificates, /p/ portfolios, /sovga gift
+// PDFs) are NOT blocked here: a blocked address can still appear in Google as a bare link, because Google never
+// sees its «noindex». They carry noindex themselves (page metadata, or the X-Robots-Tag header in next.config.ts).
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/ru", "/kids", "/code", "/ai", "/office", "/login", "/maxfiylik"],
-      // /c/<code>: certificate check pages, shown only to those who have the link
-      disallow: ["/admin", "/student", "/parent", "/api", "/files", "/results", "/logout", "/sovga", "/c/"],
+      allow: "/",
+      disallow: ["/admin", "/student", "/parent", "/api", "/files", "/results", "/logout"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

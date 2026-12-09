@@ -16,6 +16,8 @@ export function ofertaMetadata(locale: Locale): Metadata {
   if (!oferta) return { robots: { index: false } };
   return {
     title: { absolute: `${oferta.title} · ${SITE_TITLE}` },
+    // A legal text, like the privacy policy: open to read, kept out of search results
+    robots: { index: false, follow: true },
     alternates: {
       canonical: OFERTA_PATHS[locale],
       // The other language only when its text is there too

@@ -193,7 +193,8 @@ export function PlatformShowcase({ platform, shots }: { platform: Platform; shot
       </div>
 
       {/* the device */}
-      <div id="platform-panel" role="tabpanel" aria-labelledby={`tab-${tab.key}`} className="rounded-[1.6rem] bg-foreground/[0.04] p-2 ring-1 ring-border dark:bg-white/[0.06] dark:ring-white/10">
+      {/* data-nosnippet: the sample screen («codov.uz/student», code) must not become the text under the site in Google */}
+      <div id="platform-panel" role="tabpanel" data-nosnippet="" aria-labelledby={`tab-${tab.key}`} className="rounded-[1.6rem] bg-foreground/[0.04] p-2 ring-1 ring-border dark:bg-white/[0.06] dark:ring-white/10">
         <div className="overflow-hidden rounded-[1.2rem] bg-[#E8E3D8]">
           <div className="flex items-center gap-1.5 bg-[#141B2D] px-4 py-2.5">
             <span className="size-2.5 rounded-full bg-white/30" />

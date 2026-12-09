@@ -56,6 +56,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       },
       {
+        // Gift PDFs are sent by the bot and the cabinet, not meant to be found in search on their own
+        source: "/sovga/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
         // Practice data for fetch lessons: students' pages run in sandboxed frames with an opaque
         // origin, so a same-server fetch is cross-origin for them
         source: "/media/api/:path*",

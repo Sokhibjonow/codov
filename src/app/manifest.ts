@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "codov",
     short_name: "codov",
-    description: "Veb-dasturlashni o‘rganish platformasi",
+    description: "Dasturlash va IT kurslar onlayn",
     start_url: "/",
     display: "standalone",
     background_color: "#F6F3EC",

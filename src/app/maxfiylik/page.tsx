@@ -15,6 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: `${policy.title} · ${SITE_TITLE}` },
     description: policy.intro,
     alternates: { canonical: PRIVACY_PATH },
+    // Needed by law and linked from every page, but not what people search for: without this Google showed it
+    // as the first link under the site. «follow» keeps the links from it to the public pages.
+    robots: { index: false, follow: true },
   };
 }
 

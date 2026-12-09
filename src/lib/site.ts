@@ -1,10 +1,9 @@
 // Public address and texts for search engines and link previews.
 export const SITE_URL = "https://www.codov.uz";
-export const SITE_TITLE = "codov — veb-dasturlashni o‘rganish platformasi";
+// Defaults for pages without their own texts (sign-in, legal pages); the public pages have theirs in lib/seo.ts.
+export const SITE_TITLE = "codov — dasturlash va IT kurslar onlayn";
 export const SITE_DESCRIPTION =
-  "codov — dasturlash va sun’iy intellekt bo‘yicha onlayn darslar jonli o‘qituvchi bilan: Codov Kids, Code, AI va Office. " +
-  "Har bir ish tekshiriladi, yangi mavzu tushuntirishlari yozib olinadi va Telegram orqali yuboriladi, birinchi sinov darsi bepul. " +
-  "Онлайн-уроки программирования и ИИ с живым преподавателем: каждая работа проверяется, объяснения новых тем записываются и приходят в Telegram, первый пробный урок бесплатно.";
+  "Bolalar va kattalar uchun onlayn dasturlash, AI va kompyuter kurslari: jonli o‘qituvchi, guruhda 6 kishigacha, o‘zbek va rus tilida. Birinchi sinov darsi bepul.";
 
 /** Privacy policy and cookie list */
 export const PRIVACY_PATH = "/maxfiylik";
