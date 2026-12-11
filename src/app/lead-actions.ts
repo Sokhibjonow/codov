@@ -19,7 +19,7 @@ import { hitLimit, limitKey } from "@/lib/rate-limit-db";
 
 export type LeadFormState =
   | { ok: true; token: string }
-  | { ok: false; error: "required" | "consent" | "phone" | "age" | "tooMany" | "network" }
+  | { ok: false; error: "required" | "phone" | "tooMany" | "network" }
   | undefined;
 
 const text = (max: number) => z.string().trim().max(max).catch("");
@@ -27,9 +27,8 @@ const text = (max: number) => z.string().trim().max(max).catch("");
 const schema = z.object({
   name: z.string().trim().min(1).max(80),
   phone: z.string().trim().min(1).max(40),
-  forWhom: z.enum(["CHILD", "SELF"]),
-  childAge: z.string().trim().max(3).optional(),
-  direction: z.enum(LEAD_DIRECTIONS),
+  // The form asks only name and phone; a direction page passes its direction silently
+  direction: z.enum(LEAD_DIRECTIONS).catch("UNKNOWN"),
   locale: z.string().optional(),
   utmSource: text(120),
   utmMedium: text(120),
@@ -53,20 +52,13 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   // The hidden "website" field is only ever filled by bots: pretend it worked
   if (formData.get("website")) return { ok: true, token: "" };
 
-  // No tick, no request: so every saved lead agreed to the privacy policy, at its createdAt
-  if (formData.get("consent") !== "on") return { ok: false, error: "consent" };
+  // No tick box: the line under the button says that pressing it accepts the terms and the privacy policy
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, error: "required" };
   const input = parsed.data;
 
   const phone = normalizeLeadPhone(input.phone);
   if (!phone) return { ok: false, error: "phone" };
-
-  let childAge: number | null = null;
-  if (input.forWhom === "CHILD") {
-    childAge = Number(input.childAge);
-    if (!Number.isInteger(childAge) || childAge < 4 || childAge > 18) return { ok: false, error: "age" };
-  }
 
   // On Vercel the first x-forwarded-for address is set by Vercel itself, not by the visitor
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -80,8 +72,8 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
   const { lead, repeat } = await saveLead({
     name: input.name,
     phone,
-    forWhom: input.forWhom,
-    childAge,
+    forWhom: null,
+    childAge: null,
     direction: input.direction,
     locale: isLocale(input.locale) ? input.locale : "uz",
     utm: {

@@ -59,7 +59,6 @@ export function LeadSection({
   faqTitle: string;
   faq: { q: string; a: string }[];
 }) {
-  const directions = [...DIRECTIONS.map((d) => ({ value: d.lead, label: d.name })), { value: "UNKNOWN", label: t.leadForm.directionUnknown }];
   return (
     <section className="bg-background px-4 pb-8 pt-9 md:px-6 md:py-20">
       <div className="mx-auto grid max-w-6xl items-start gap-6 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -70,7 +69,7 @@ export function LeadSection({
           <div className="relative rounded-3xl border border-border bg-surface p-4 shadow-sm sm:p-5 md:p-8">
             <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h2>
             <p className="mb-5 mt-2 text-muted">{text}</p>
-            <LeadForm t={t.leadForm} locale={locale} directions={directions} fixed={fixedDirection} telegram={CONTACTS.telegram} />
+            <LeadForm t={t.leadForm} locale={locale} fixed={fixedDirection} telegram={CONTACTS.telegram} />
           </div>
         </div>
         <Faq title={faqTitle} items={faq} />

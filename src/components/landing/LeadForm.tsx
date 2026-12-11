@@ -16,9 +16,7 @@ type Option = { value: string; label: string };
 type LeadFormProps = {
   t: Dictionary["leadForm"];
   locale: Locale;
-  /** Every direction plus «Hali bilmayman»; ignored when `fixed` is set */
-  directions: Option[];
-  /** On a direction page the direction is already chosen and shown as one line */
+  /** On a direction page the request is tagged with that direction (not shown, nothing to pick) */
   fixed?: Option;
   telegram: string;
 };
@@ -28,11 +26,12 @@ const choice = (active: boolean) =>
     active ? "border-foreground bg-foreground text-background" : "border-border bg-surface hover:border-foreground/40"
   }`;
 
-/** Four-field trial lesson request; after it, an optional second step with format and time. */
-export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormProps) {
+const link = "font-bold underline underline-offset-2 hover:text-foreground";
+
+/** Two fields — name and phone — and one button; after it, an optional second step with format and time. */
+export function LeadForm({ t, locale, fixed, telegram }: LeadFormProps) {
   const [state, action, pending] = useActionState(async (prev: LeadFormState, formData: FormData) => {
     // utm tags and referrer only exist in the browser: they ride along with the request
-    if (formData.get("consent") !== "on") return { ok: false, error: "consent" } satisfies LeadFormState;
     for (const [key, value] of Object.entries(readAttribution())) formData.set(key, value);
     try {
       return await submitLead(prev, formData);
@@ -43,10 +42,6 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
   // Controlled fields: React resets uncontrolled ones after every submit, even a failed one
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [age, setAge] = useState("");
-  const [direction, setDirection] = useState("UNKNOWN");
-  const [forWhom, setForWhom] = useState<"CHILD" | "SELF" | "">("");
-  const [agreed, setAgreed] = useState(false);
 
   // Remember where the visit came from before the visitor moves to another page of the site
   useEffect(() => void readAttribution(), []);
@@ -61,6 +56,7 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
   return (
     <form action={action} className="space-y-3 md:space-y-4" noValidate>
       <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="direction" value={fixed?.value ?? "UNKNOWN"} />
       {/* Bots fill every field; people never see this one */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
@@ -92,75 +88,6 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
         />
       </label>
 
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-bold">{t.forWhom}</legend>
-        <input type="hidden" name="forWhom" value={forWhom} />
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={forWhom === "CHILD"} onClick={() => setForWhom("CHILD")} className={choice(forWhom === "CHILD")}>
-            {t.forChild}
-          </button>
-          <button type="button" aria-pressed={forWhom === "SELF"} onClick={() => setForWhom("SELF")} className={choice(forWhom === "SELF")}>
-            {t.forSelf}
-          </button>
-        </div>
-        {/* The age field slides in only for a child */}
-        <div className={`grid transition-[grid-template-rows] duration-300 ${forWhom === "CHILD" ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-          <div className="overflow-hidden">
-            <label className="block pt-3">
-              <span className="mb-1.5 block text-sm font-bold">{t.age}</span>
-              <input
-                name="childAge"
-                type="number"
-                inputMode="numeric"
-                min={4}
-                max={18}
-                disabled={forWhom !== "CHILD"}
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                className="input min-h-11 w-28"
-              />
-            </label>
-          </div>
-        </div>
-      </fieldset>
-
-      {fixed ? (
-        <p className="text-sm">
-          <input type="hidden" name="direction" value={fixed.value} />
-          <span className="font-bold">{t.direction}:</span> {fixed.label}
-        </p>
-      ) : (
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-bold">{t.direction}</span>
-          <select name="direction" value={direction} onChange={(e) => setDirection(e.target.value)} className="input min-h-11">
-            {directions.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <label className="flex cursor-pointer items-start gap-2.5 text-sm">
-        <input
-          type="checkbox"
-          name="consent"
-          checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
-          aria-invalid={state?.ok === false && state.error === "consent"}
-          className="mt-0.5 size-5 shrink-0 cursor-pointer accent-primary"
-        />
-        <span className={state?.ok === false && state.error === "consent" && !agreed ? "text-danger" : "text-muted"}>
-          {t.consentBefore}
-          {/* A new tab, so what was typed in the form stays */}
-          <Link href={PRIVACY_PATH} target="_blank" className="font-bold underline underline-offset-2 hover:text-foreground">
-            {t.consentLink}
-          </Link>
-          {t.consentAfter}
-        </span>
-      </label>
-
       {error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-bold text-danger">
           {error}
@@ -170,6 +97,19 @@ export function LeadForm({ t, locale, directions, fixed, telegram }: LeadFormPro
       <button type="submit" disabled={pending} className="cta w-full">
         {pending ? t.sending : t.submit}
       </button>
+
+      {/* Pressing the button is the agreement; the links open in a new tab, so what was typed stays */}
+      <p className="text-center text-xs leading-relaxed text-muted">
+        {t.agreeBefore}
+        <Link href={locale === "ru" ? "/ru/oferta" : "/oferta"} target="_blank" className={link}>
+          {t.agreeTerms}
+        </Link>
+        {t.agreeAnd}
+        <Link href={PRIVACY_PATH} target="_blank" className={link}>
+          {t.agreePrivacy}
+        </Link>
+        {t.agreeAfter}
+      </p>
     </form>
   );
 }

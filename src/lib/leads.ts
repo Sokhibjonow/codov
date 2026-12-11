@@ -54,7 +54,7 @@ export function leadFromToken(token: string): { id: string; repeat: boolean } | 
 export type LeadInput = {
   name: string;
   phone: string;
-  forWhom: LeadFor;
+  forWhom: LeadFor | null;
   childAge: number | null;
   direction: LeadDirection;
   locale: Locale;
@@ -149,13 +149,13 @@ export async function notifyLeadTelegram(lead: Lead) {
     "",
     `Имя: ${escape(lead.name)}`,
     `Телефон: ${formatPhone(lead.phone)}`,
-    `Для кого: ${lead.forWhom === "CHILD" ? `ребёнок${lead.childAge ? `, ${lead.childAge} лет` : ""}` : "для себя"}`,
+    lead.forWhom && `Для кого: ${lead.forWhom === "CHILD" ? `ребёнок${lead.childAge ? `, ${lead.childAge} лет` : ""}` : "для себя"}`,
     `Направление: ${lead.direction ? DIRECTION_LABEL[lead.direction] : "—"}`,
     `Источник: ${escape(source || lead.referrer || "прямой заход")}`,
     `Язык: ${lead.locale ?? "—"}`,
     "",
     leadContactLinks(lead.phone),
-  ];
+  ].filter((line) => typeof line === "string");
   await sendAdminTelegram(lines.join("\n"));
 }
 
