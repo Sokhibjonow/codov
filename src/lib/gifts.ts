@@ -62,8 +62,11 @@ export const GIFTS: GiftDef[] = [
 export type Gift = GiftDef;
 
 /** The gift's PDF in the person's language: Russian speakers get the -ru copy (public/sovga/*-ru.pdf). */
+/** Bump when the PDFs in public/sovga change: Telegram caches a document sent by URL */
+const GIFT_VERSION = "2";
+
 export function giftHref(gift: Pick<GiftDef, "href">, locale: "uz" | "ru") {
-  return locale === "ru" ? gift.href.replace(/\.pdf$/, "-ru.pdf") : gift.href;
+  return `${locale === "ru" ? gift.href.replace(/\.pdf$/, "-ru.pdf") : gift.href}?v=${GIFT_VERSION}`;
 }
 
 /** Gifts for the courses with these Uzbek titles. */

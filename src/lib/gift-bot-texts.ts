@@ -73,12 +73,12 @@ export const BOT_TEXTS: Record<Locale, Texts> = {
       (promised ? "\n\n⭐ — videoda va’da qilingan sovg‘a" : ""),
     giftTitle: (g) => g.titleUz,
     afterFile:
-      "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — o‘qituvchi bilan yakkama-yakka, onlayn, 60 daqiqa. Darsda birinchi ishingizni o‘zingiz bajarasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
+      "Endi amaliyot: <b>birinchi sinov darsi bepul</b> — guruhda, o‘qituvchi bilan, onlayn, 60 daqiqa. Darsda birinchi ishingizni o‘zingiz bajarasiz.\n\nBoshqa materiallar — «📚 Materiallar» bo‘limida.",
     trialButton: "🎓 Bepul sinov darsiga yozilish",
     sheetCaption: (name) => `${name} — shpargalka`,
     sections: {
       lessons:
-        "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nO‘qituvchi bilan yakkama-yakka onlayn dars, 60 daqiqa: birinchi ishingizni o‘zingiz bajarasiz (Kids — Scratch’da o‘yin, Code — veb-sahifa, AI — sun’iy intellektga so‘rov, Office — Excel jadvali), oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
+        "<b>🎓 Birinchi sinov darsi bepul</b> — to‘lovsiz va kartasiz.\n\nGuruhda, o‘qituvchi bilan onlayn dars, 60 daqiqa: birinchi ishingizni o‘zingiz bajarasiz (Kids — Scratch’da o‘yin, Code — veb-sahifa, AI — sun’iy intellektga so‘rov, Office — Excel jadvali), oxirida mos bosqich va formatni maslahat beramiz. Yo‘nalishni tanlang:",
       lessonsButtons: {
         kids: "🧩 Codov Kids — bolalar uchun",
         code: "💻 Codov Code — dasturlash",
@@ -135,12 +135,12 @@ export const BOT_TEXTS: Record<Locale, Texts> = {
       (promised ? "\n\n⭐ — подарок, обещанный в видео" : ""),
     giftTitle: (g) => g.titleRu,
     afterFile:
-      "Теперь практика: <b>первый пробный урок бесплатно</b> — один на один с преподавателем, онлайн, 60 минут. На уроке вы сами делаете свою первую работу.\n\nДругие материалы — в разделе «📚 Материалы».",
+      "Теперь практика: <b>первый пробный урок бесплатно</b> — в группе с преподавателем, онлайн, 60 минут. На уроке вы сами делаете свою первую работу.\n\nДругие материалы — в разделе «📚 Материалы».",
     trialButton: "🎓 Записаться на бесплатный пробный урок",
     sheetCaption: (name) => `${name} — шпаргалка`,
     sections: {
       lessons:
-        "<b>🎓 Первый пробный урок бесплатно</b> — без оплаты и без карты.\n\nОнлайн-урок один на один с преподавателем, 60 минут: вы сами делаете первую работу (Kids — игра в Scratch, Code — веб-страница, AI — запрос к искусственному интеллекту, Office — таблица в Excel), а в конце мы советуем подходящую ступень и формат. Выберите направление:",
+        "<b>🎓 Первый пробный урок бесплатно</b> — без оплаты и без карты.\n\nОнлайн-урок в группе с преподавателем, 60 минут: вы сами делаете первую работу (Kids — игра в Scratch, Code — веб-страница, AI — запрос к искусственному интеллекту, Office — таблица в Excel), а в конце мы советуем подходящую ступень и формат. Выберите направление:",
       lessonsButtons: {
         kids: "🧩 Codov Kids — для детей",
         code: "💻 Codov Code — программирование",

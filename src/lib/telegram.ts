@@ -154,7 +154,7 @@ export async function connectBot() {
   await tg("setMyDescription", {
     description:
       "codov — veb-dasturlashni noldan o‘rganish, o‘zbek va rus tilida.\n\n" +
-      "Start ni bosing va bepul oling:\n• JavaScript shpargalka (PDF)\n• Dasturlashni noldan: 30 kunlik reja (PDF)\n• Bepul sinov darsi — o‘qituvchi bilan yakkama-yakka, 60 daqiqa",
+      "Start ni bosing va bepul oling:\n• JavaScript shpargalka (PDF)\n• Dasturlashni noldan: 30 kunlik reja (PDF)\n• Bepul sinov darsi — guruhda, o‘qituvchi bilan, 60 daqiqa",
   });
   await tg("setMyShortDescription", { short_description: "Dasturlash va sun’iy intellekt: bepul materiallar va bepul sinov darsi. codov.uz" });
   return true;
