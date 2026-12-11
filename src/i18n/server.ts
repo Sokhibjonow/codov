@@ -17,6 +17,11 @@ export async function getPreferredLocale(): Promise<Locale> {
   return isLocale(value) ? value : defaultLocale;
 }
 
+/** A fixed language's dictionary, for pages whose address sets the language (/ and /ru…), built ahead as static pages */
+export function dictionaryFor(locale: Locale) {
+  return { locale, t: dictionaries[locale] };
+}
+
 export async function getDictionary() {
   const locale = await getLocale();
   return { locale, t: dictionaries[locale] };

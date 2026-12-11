@@ -48,7 +48,7 @@ export function CookieNotice({ t, analytics = false }: { t: Dictionary["legal"];
     >
       <p className="line-clamp-2 min-w-0 flex-1 sm:flex-none">
         {analytics ? t.cookieShortAnalytics : t.cookieShort}{" "}
-        <Link href={PRIVACY_PATH} className="font-bold underline underline-offset-2">
+        <Link href={PRIVACY_PATH} prefetch={false} className="font-bold underline underline-offset-2">
           {t.cookieMore}
         </Link>
       </p>

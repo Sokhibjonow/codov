@@ -105,7 +105,7 @@ export function LeadForm({ t, locale, fixed, telegram }: LeadFormProps) {
           {t.agreeTerms}
         </Link>
         {t.agreeAnd}
-        <Link href={PRIVACY_PATH} target="_blank" className={link}>
+        <Link href={PRIVACY_PATH} prefetch={false} target="_blank" className={link}>
           {t.agreePrivacy}
         </Link>
         {t.agreeAfter}

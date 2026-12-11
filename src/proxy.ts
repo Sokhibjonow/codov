@@ -10,7 +10,6 @@ import {
   verifySession,
   type Role,
 } from "@/lib/session-token";
-import { LOCALE_HEADER } from "@/i18n/config";
 
 const areas: [prefix: string, role: Role][] = [
   ["/admin", "ADMIN"],
@@ -18,20 +17,13 @@ const areas: [prefix: string, role: Role][] = [
   ["/parent", "PARENT"],
 ];
 
-const DIRECTION_PAGES = ["/kids", "/code", "/ai", "/office"];
-const PUBLIC_PAGES = new Set(["/", "/ru", "/oferta", "/ru/oferta", ...DIRECTION_PAGES, ...DIRECTION_PAGES.map((path) => `/ru${path}`)]);
+// The public pages (/, /ru, the direction pages, the offer) are not here at all: they are static, served from the
+// edge cache, and their address sets the language. Running the proxy for them would add a trip to the server.
 
 // Fast cookie-only check. Layouts re-check the user in the database
 // (so deactivated accounts and reset passwords lock the user out immediately).
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // The public site has its own address per language (/kids and /ru/kids…) so search engines index both
-  if (PUBLIC_PAGES.has(pathname)) {
-    const headers = new Headers(request.headers);
-    headers.set(LOCALE_HEADER, pathname === "/ru" || pathname.startsWith("/ru/") ? "ru" : "uz");
-    return NextResponse.next({ request: { headers } });
-  }
 
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
 
@@ -71,18 +63,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/",
-    "/ru",
-    "/kids",
-    "/code",
-    "/ai",
-    "/office",
-    "/ru/kids",
-    "/ru/code",
-    "/ru/ai",
-    "/ru/office",
-    "/oferta",
-    "/ru/oferta",
     "/login",
     "/register",
     "/admin/:path*",

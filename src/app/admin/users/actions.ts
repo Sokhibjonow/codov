@@ -83,7 +83,8 @@ export async function setUserActive(userId: string, isActive: boolean) {
   if (!user) return;
 
   await prisma.user.update({ where: { id: user.id }, data: { isActive } });
-  revalidatePath("/admin", "layout");
+  // A deactivated student's works leave the static landing pages at once
+  revalidatePath("/", "layout");
 }
 
 export async function deleteUser(userId: string) {
@@ -91,7 +92,7 @@ export async function deleteUser(userId: string) {
   if (!user) return;
 
   await prisma.user.delete({ where: { id: user.id } });
-  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
   redirect(user.role === "PARENT" ? "/admin/parents" : "/admin/students");
 }
 

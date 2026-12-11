@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HtmlLang } from "@/components/HtmlLang";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Logo } from "@/components/Logo";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import type { Locale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/server";
+import { dictionaryFor } from "@/i18n/server";
 import { getOferta, OFERTA_PATHS } from "@/lib/oferta";
 import { SITE_TITLE } from "@/lib/site";
-import { getThemeMode } from "@/lib/theme-server";
 
 /** Title and address of the offer; nothing while its text is empty (the page is a 404 then). */
 export function ofertaMetadata(locale: Locale): Metadata {
@@ -26,9 +26,9 @@ export function ofertaMetadata(locale: Locale): Metadata {
   };
 }
 
-/** The public offer at /oferta and /ru/oferta (the proxy fixes the language by the address). */
-export async function OfertaPage() {
-  const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
+/** The public offer at /oferta and /ru/oferta; the address sets the language (static page). */
+export function OfertaPage({ locale: pageLocale }: { locale: Locale }) {
+  const { locale, t } = dictionaryFor(pageLocale);
   const oferta = getOferta(locale);
   if (!oferta) notFound();
   // Switching language moves to the other offer only when it exists; otherwise to that language's home page
@@ -39,12 +39,13 @@ export async function OfertaPage() {
 
   return (
     <div className="min-h-screen px-5 py-5 sm:px-10">
+      <HtmlLang locale={locale} />
       <header className="mx-auto flex max-w-3xl items-center justify-between">
         <Link href={locale === "ru" ? "/ru" : "/"} aria-label={t.legal.home}>
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
-          <ThemeSwitcher initial={theme} labels={t.common.theme} />
+          <ThemeSwitcher initial={null} labels={t.common.theme} />
           <LanguageSwitcher current={locale} label={t.common.language} paths={paths} />
         </div>
       </header>

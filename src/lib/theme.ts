@@ -16,6 +16,7 @@ export const THEME_BAR_COLORS = { light: "#F6F3EC", dark: "#0E1320" };
 /** Sets data-theme on <html> from the cookie or the device setting and keeps following the device. */
 export const themeScript = `(function(){try{
 var d=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
+if(location.pathname==="/ru"||location.pathname.indexOf("/ru/")===0)d.lang="ru";
 function apply(){var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)/);var t=m?m[1]:(mq.matches?"dark":"light");
 d.dataset.theme=t;var c=t==="dark"?"${THEME_BAR_COLORS.dark}":"${THEME_BAR_COLORS.light}";
 document.querySelectorAll("meta[name=theme-color]").forEach(function(e){e.setAttribute("content",c);e.removeAttribute("media");});}

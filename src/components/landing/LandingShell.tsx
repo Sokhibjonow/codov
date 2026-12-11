@@ -2,6 +2,7 @@ import { LogIn, Megaphone, Menu, Send } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CookieNotice } from "@/components/CookieNotice";
+import { HtmlLang } from "@/components/HtmlLang";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeSwitcher";
 import type { Locale } from "@/i18n/config";
@@ -86,7 +87,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
               <LanguagePill current={locale} label={t.common.language} paths={paths} />
               <ThemeToggle initial={theme} labels={t.common.theme} />
             </div>
-            <Link href="/login" className="btn min-h-11 rounded-full border border-border px-4 text-sm hover:border-foreground/40" aria-label={l.nav.login}>
+            <Link href="/login" prefetch={false} className="btn min-h-11 rounded-full border border-border px-4 text-sm hover:border-foreground/40" aria-label={l.nav.login}>
               <LogIn size={16} />
               <span className="hidden sm:inline">{l.nav.login}</span>
             </Link>
@@ -149,7 +150,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
                 {l.contact.channel}
               </a>
             )}
-            <Link href={PRIVACY_PATH} className="inline-flex min-h-11 items-center hover:text-foreground">
+            <Link href={PRIVACY_PATH} prefetch={false} className="inline-flex min-h-11 items-center hover:text-foreground">
               {t.legal.privacy}
             </Link>
           </div>
@@ -161,6 +162,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
       <CookieNotice t={t.legal} analytics={metrikaEnabled()} />
       <YandexMetrika />
       <MetaPixel />
+      <HtmlLang locale={locale} />
     </div>
   );
 }

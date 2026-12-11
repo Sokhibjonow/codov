@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { HomePage } from "@/components/landing/HomePage";
-import { getDictionary } from "@/i18n/server";
+import { dictionaryFor } from "@/i18n/server";
 import { landingMetadata } from "@/lib/seo";
-import { getSession } from "@/lib/session";
-import { homePathFor } from "@/lib/session-token";
-import { getThemeMode } from "@/lib/theme-server";
 
 export const metadata: Metadata = landingMetadata("uz");
 
-/**
- * Uzbek home page: the site opens in Uzbek for everyone; Russian is one tap away (/ru).
- * Signed-in users go straight to their cabinet.
- */
-export default async function Home() {
-  const session = await getSession();
-  if (session) redirect(homePathFor(session.role));
+// Built ahead and served from Vercel's edge cache: the page opens without waiting for the server. Students' works
+// (the only database part) are refreshed every 5 minutes, and at once when a teacher or student changes them
+// (portfolio-actions, setUserActive). Signed-in users reach their cabinet through «Kirish» (/login redirects them).
+export const dynamic = "force-static";
+export const revalidate = 300;
 
-  const [{ locale, t }, theme] = await Promise.all([getDictionary(), getThemeMode()]);
-  return <HomePage t={t} locale={locale} theme={theme} />;
+/** Uzbek home page: the site opens in Uzbek for everyone; Russian is one tap away (/ru). */
+export default async function Home() {
+  const { locale, t } = dictionaryFor("uz");
+  return <HomePage t={t} locale={locale} theme={null} />;
 }

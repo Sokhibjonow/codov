@@ -34,6 +34,8 @@ function refresh(studentId: string, code?: string) {
   revalidatePath(`/admin/students/${studentId}`);
   revalidatePath(`/parent/children/${studentId}`);
   if (code) revalidatePath(`/p/${code}`, "layout");
+  // The landing pages are static: a closed page, a hidden work or withdrawn consent leaves the site at once
+  revalidatePath("/", "layout");
 }
 
 /** The student's row, created closed with a fresh code the first time (retrying on a code clash). */
