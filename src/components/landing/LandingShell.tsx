@@ -15,6 +15,7 @@ import { LanguagePill } from "./LanguagePill";
 import { RevealOnScroll } from "./RevealOnScroll";
 import { StickyCta } from "./StickyCta";
 import { TrackedLink } from "./TrackedLink";
+import { MetaPixel } from "./MetaPixel";
 import { YandexMetrika } from "./YandexMetrika";
 import "./landing.css";
 
@@ -159,6 +160,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
       <StickyCta label={l.cta} href={FORM_ANCHOR} />
       <CookieNotice t={t.legal} analytics={metrikaEnabled()} />
       <YandexMetrika />
+      <MetaPixel />
     </div>
   );
 }

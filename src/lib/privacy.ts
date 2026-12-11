@@ -2,8 +2,9 @@
 // (ZRU-547 of 02.07.2019 as amended by ZRU-1125 of 26.03.2026). Keep it true to what the code does:
 // a new field, cookie, service or AI provider means a new line here and a new UPDATED date.
 import type { Locale } from "@/i18n/config";
+import { META_PIXEL_ID } from "./analytics";
 import { CONTACTS, SITE_URL } from "./site";
-const UPDATED = { uz: "2026-yil 6-dekabr", ru: "6 декабря 2026 г." };
+const UPDATED = { uz: "2026-yil 11-dekabr", ru: "11 декабря 2026 г." };
 
 export type PolicyBlock = { title: string; text?: string[]; list?: string[]; table?: { head: string[]; rows: string[][] } };
 export type Policy = { title: string; updated: string; intro: string; blocks: PolicyBlock[] };
@@ -268,39 +269,46 @@ const ru: Policy = {
   ],
 };
 
-// Yandex Metrica runs on the public pages only when NEXT_PUBLIC_YANDEX_METRIKA_ID is set; the policy says so then.
+// Yandex Metrica (when NEXT_PUBLIC_YANDEX_METRIKA_ID is set) and the Meta Pixel run on the public pages only; the policy says so then.
 const METRIKA = {
   uz: {
     noAnalytics: "Saytda reklama, tahliliy kuzatuv tizimlari va piksellar yo‘q (Google Analytics, Yandex Metrika, Facebook Pixel va shu kabilar ishlatilmaydi).",
     analytics:
-      "Saytning ochiq sahifalarida tashriflar statistikasi uchun faqat Yandex Metrika ishlaydi: qaysi sahifa ochilgani, qayerdan kelingani, qurilma turi va taxminiy shahar. Ism va telefon unga yuborilmaydi, ekran yozuvi (Webvisor) o‘chirilgan. Reklama va Facebook Pixel yo‘q.",
-    processor:
+      "Saytning ochiq sahifalarida ikki xizmat ishlaydi: tashriflar statistikasi uchun Yandex Metrika va Facebook hamda Instagramdagi reklamamiz samarasini o‘lchash uchun Meta Pixel. Ular qaysi sahifa ochilgani, qayerdan kelingani, qurilma turi, taxminiy shahar va ariza yuborilgani yoki Telegram bosilgani haqidagi faktni ko‘radi. Arizadagi ism va telefon ularga yuborilmaydi, ekran yozuvi (Webvisor) o‘chirilgan. O‘quvchi kabinetlarida bu xizmatlar ishlamaydi.",
+    processors: [
       "Yandex (Yandex Metrika) — faqat saytning ochiq sahifalarida tashriflar statistikasi; arizadagi ism va telefon unga yuborilmaydi.",
+      "Meta Platforms (Meta Pixel) — faqat saytning ochiq sahifalarida: Facebook va Instagram reklamasidan kelganlar ariza qoldirdimi yoki yo‘qmi; ism va telefon yuborilmaydi.",
+    ],
     cookies:
-      "Cookie — sayt brauzeringizda saqlaydigan kichik fayl. Biz sayt ishlashi uchun zarur cookie’lardan va ochiq sahifalarda tashriflar statistikasi uchun Yandex Metrika cookie’laridan foydalanamiz; reklama cookie’lari yo‘q. Brauzer sozlamalarida ularni o‘chirishingiz mumkin, lekin unda tizimga kirib bo‘lmaydi.",
+      "Cookie — sayt brauzeringizda saqlaydigan kichik fayl. Biz sayt ishlashi uchun zarur cookie’lardan, ochiq sahifalarda tashriflar statistikasi uchun Yandex Metrika cookie’laridan va reklama samarasini o‘lchash uchun Meta Pixel cookie’sidan foydalanamiz. Brauzer sozlamalarida ularni o‘chirishingiz mumkin, lekin unda tizimga kirib bo‘lmaydi.",
     rows: [
       ["_ym_uid", "Yandex Metrika: tashrif buyuruvchining anonim raqami", "1 yil"],
       ["_ym_d", "Yandex Metrika: birinchi tashrif sanasi", "1 yil"],
       ["_ym_isad", "Yandex Metrika: reklama bloklovchisi bor-yo‘qligi", "2 kun"],
+      ["_fbp", "Meta Pixel: brauzerning anonim raqami (reklama samarasini o‘lchash uchun)", "3 oy"],
     ],
   },
   ru: {
     noAnalytics: "На сайте нет рекламы, систем аналитики и пикселей (Google Analytics, Яндекс Метрика, Facebook Pixel и подобные не используются).",
     analytics:
-      "На открытых страницах сайта для статистики посещений работает только Яндекс Метрика: какие страницы открывали, откуда пришли, тип устройства и примерный город. Имя и телефон в неё не передаются, запись экрана (Вебвизор) выключена. Рекламы и Facebook Pixel нет.",
-    processor:
+      "На открытых страницах сайта работают два сервиса: Яндекс Метрика для статистики посещений и Meta Pixel, чтобы измерять, как работает наша реклама в Facebook и Instagram. Они видят, какие страницы открывали, откуда пришли, тип устройства, примерный город и сам факт отправки заявки или нажатия на Telegram. Имя и телефон из заявки им не передаются, запись экрана (Вебвизор) выключена. В кабинетах учеников эти сервисы не работают.",
+    processors: [
       "Яндекс (Яндекс Метрика) — только статистика посещений открытых страниц сайта; имя и телефон из заявки туда не передаются.",
+      "Meta Platforms (Meta Pixel) — только на открытых страницах сайта: оставили ли заявку пришедшие из рекламы в Facebook и Instagram; имя и телефон не передаются.",
+    ],
     cookies:
-      "Cookie — небольшой файл, который сайт сохраняет в вашем браузере. Мы используем cookie, необходимые для работы сайта, и cookie Яндекс Метрики для статистики посещений открытых страниц; рекламных cookie нет. Их можно удалить в настройках браузера, но тогда войти в аккаунт не получится.",
+      "Cookie — небольшой файл, который сайт сохраняет в вашем браузере. Мы используем cookie, необходимые для работы сайта, cookie Яндекс Метрики для статистики посещений открытых страниц и cookie Meta Pixel для измерения рекламы. Их можно удалить в настройках браузера, но тогда войти в аккаунт не получится.",
     rows: [
       ["_ym_uid", "Яндекс Метрика: анонимный номер посетителя", "1 год"],
       ["_ym_d", "Яндекс Метрика: дата первого визита", "1 год"],
       ["_ym_isad", "Яндекс Метрика: есть ли блокировщик рекламы", "2 дня"],
+      ["_fbp", "Meta Pixel: анонимный номер браузера (для измерения рекламы)", "3 месяца"],
     ],
   },
 };
 
-export const metrikaEnabled = () => Boolean(process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID);
+/** Yandex Metrica or the Meta Pixel runs on the public pages, so the policy and the cookie strip name them */
+export const metrikaEnabled = () => Boolean(process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID || META_PIXEL_ID);
 
 export function getPolicy(locale: Locale): Policy {
   const policy = locale === "ru" ? ru : uz;
@@ -311,7 +319,7 @@ export function getPolicy(locale: Locale): Policy {
     blocks: policy.blocks.map((block, index) => {
       if (block.list?.includes(m.noAnalytics)) return { ...block, list: block.list.map((line) => (line === m.noAnalytics ? m.analytics : line)) };
       // section 5: who gets the data
-      if (index === 4 && block.list) return { ...block, list: [...block.list, m.processor] };
+      if (index === 4 && block.list) return { ...block, list: [...block.list, ...m.processors] };
       if (block.table) return { ...block, text: [m.cookies], table: { ...block.table, rows: [...block.table.rows, ...m.rows] } };
       return block;
     }),

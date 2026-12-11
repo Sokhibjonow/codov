@@ -1156,7 +1156,7 @@ export const uz: Dictionary = {
     privacy: "Maxfiylik siyosati",
     cookieText: "Biz faqat zarur cookie’lardan foydalanamiz: kirish, til va ko‘rinishni eslab qolish uchun. Reklama va kuzatuv yo‘q.",
     cookieShort: "Faqat zarur cookie’lar: kirish, til va mavzu. Reklama yo‘q.",
-    cookieShortAnalytics: "Cookie: kirish, til, mavzu va tashriflar statistikasi (Yandex Metrika). Reklama yo‘q.",
+    cookieShortAnalytics: "Cookie: kirish, til, mavzu, tashriflar statistikasi (Yandex Metrika) va reklama o‘lchovi (Meta Pixel).",
     cookieMore: "Batafsil",
     cookieOk: "Tushunarli",
     home: "Bosh sahifa",
