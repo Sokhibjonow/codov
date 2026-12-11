@@ -6,6 +6,8 @@ import {
   nextPathFor,
   SESSION_COOKIE,
   sessionCookieOptions,
+  SIGNED_IN_COOKIE,
+  signedInCookieOptions,
   signSession,
   verifySession,
   type Role,
@@ -56,6 +58,8 @@ export async function proxy(request: NextRequest) {
       await signSession({ userId, role, sv, remember }),
       sessionCookieOptions(remember, isHttpsRequest(request.headers, request.nextUrl)),
     );
+    // Also sets the marker for sessions from before it existed
+    response.cookies.set(SIGNED_IN_COOKIE, "1", signedInCookieOptions(remember, isHttpsRequest(request.headers, request.nextUrl)));
   }
 
   return response;

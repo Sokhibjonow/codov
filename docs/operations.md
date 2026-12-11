@@ -431,20 +431,13 @@ plain Chrome over the DevTools protocol.
 
 ## Public offer
 
-The offer (task 11 of the landing spec) has its place but is not published: `/oferta` (Uzbek) and `/ru/oferta`
-(Russian) answer 404 while their text is empty, and nothing on the site links to them.
+Published since 2026-12-11 as «Foydalanish shartlari» / «Условия использования»: `/oferta` (Uzbek) and
+`/ru/oferta` (Russian), text in [`src/content/oferta.ts`](../src/content/oferta.ts) (the comment there says how to
+mark headings and lists; replace any ` in the text with '). Linked from the landing footer and the line under the
+trial form's button. The pages stay `noindex` (a legal text, like the privacy policy).
 
-To publish it:
-
-1. Paste the text into [`src/content/oferta.ts`](../src/content/oferta.ts), between the backticks of `uz` and `ru`
-   (the comment there says how to mark headings and lists; replace any ` in the text with ').
-2. Set `OFERTA_UPDATED` to the date of this edition.
-3. Check both addresses locally (`npm run dev`, then `/oferta` and `/ru/oferta`).
-4. Then, as a separate change: links in the footer and next to the trial form's agreement, `/oferta` in
-   `robots.ts` (allow) and `sitemap.ts`.
-
-A language without text stays a 404 even if the other one is published; the language switch then leads to that
-language's home page.
+To change it: edit the text, set `OFERTA_UPDATED` to the new date, check both addresses locally. Prices and refund
+rules are deliberately not in it: they are agreed with the administrator before payment.
 
 ## Privacy policy and cookies
 

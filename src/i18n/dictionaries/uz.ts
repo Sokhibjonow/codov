@@ -1011,7 +1011,7 @@ export const uz: Dictionary = {
     },
   },
   landing: {
-    nav: { directions: "Yo‘nalishlar", teacher: "O‘qituvchi", reviews: "Fikrlar", faq: "Savollar", login: "Kirish", menu: "Menyu" },
+    nav: { directions: "Yo‘nalishlar", teacher: "O‘qituvchi", reviews: "Fikrlar", faq: "Savollar", login: "Kirish", cabinet: "Kabinet", menu: "Menyu" },
     cta: "Bepul sinov darsiga yozilish",
     ctaShort: "Bepul sinov darsi",
     hero: {
@@ -1154,6 +1154,7 @@ export const uz: Dictionary = {
   },
   legal: {
     privacy: "Maxfiylik siyosati",
+    terms: "Foydalanish shartlari",
     cookieText: "Biz faqat zarur cookie’lardan foydalanamiz: kirish, til va ko‘rinishni eslab qolish uchun. Reklama va kuzatuv yo‘q.",
     cookieShort: "Faqat zarur cookie’lar: kirish, til va mavzu. Reklama yo‘q.",
     cookieShortAnalytics: "Cookie: kirish, til, mavzu, tashriflar statistikasi (Yandex Metrika) va reklama o‘lchovi (Meta Pixel).",

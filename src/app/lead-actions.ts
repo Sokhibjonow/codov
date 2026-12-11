@@ -13,6 +13,8 @@ import {
   normalizeLeadPhone,
   notifyLeadDetails,
   saveLead,
+  sendAdminTelegram,
+  escapeTelegramHtml,
   tellAdminAboutFlood,
 } from "@/lib/leads";
 import { hitLimit, limitKey } from "@/lib/rate-limit-db";
@@ -43,9 +45,19 @@ const schema = z.object({
 // reaching it tells the admin chat once a day, and visitors are asked to write in Telegram instead.
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const MAX_PER_IP_HOUR = 20;
+// Phones on one mobile operator often share an address, so this is generous: it only stops a script
+const MAX_PER_IP_HOUR = 30;
 const MAX_PER_PHONE_DAY = 4;
-const MAX_LEADS_PER_DAY = 100;
+
+/** A limit check that never costs a request: if the database can't count, the request goes through */
+async function underLimit(key: string, max: number, windowMs: number) {
+  return hitLimit(key, max, windowMs).catch((error) => {
+    console.error("[lead] limit check failed", error instanceof Error ? error.message : error);
+    return true;
+  });
+}
+// Far above a busy ad day: only a flood of fake requests reaches it (the admin is told in Telegram)
+const MAX_LEADS_PER_DAY = 1000;
 
 /** Trial lesson request from the public page. Never creates an account: the teacher does that at the lesson. */
 export async function submitLead(_prev: LeadFormState, formData: FormData): Promise<LeadFormState> {
@@ -62,14 +74,14 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
 
   // On Vercel the first x-forwarded-for address is set by Vercel itself, not by the visitor
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!(await hitLimit(limitKey("lead-ip", ip), MAX_PER_IP_HOUR, HOUR))) return { ok: false, error: "tooMany" };
-  if (!(await hitLimit(limitKey("lead-phone", phone), MAX_PER_PHONE_DAY, DAY))) return { ok: false, error: "tooMany" };
-  if (!(await hitLimit("lead-all", MAX_LEADS_PER_DAY, DAY))) {
+  if (!(await underLimit(limitKey("lead-ip", ip), MAX_PER_IP_HOUR, HOUR))) return { ok: false, error: "tooMany" };
+  if (!(await underLimit(limitKey("lead-phone", phone), MAX_PER_PHONE_DAY, DAY))) return { ok: false, error: "tooMany" };
+  if (!(await underLimit("lead-all", MAX_LEADS_PER_DAY, DAY))) {
     await tellAdminAboutFlood(MAX_LEADS_PER_DAY).catch(() => {});
     return { ok: false, error: "tooMany" };
   }
 
-  const { lead, repeat } = await saveLead({
+  const request = {
     name: input.name,
     phone,
     forWhom: null,
@@ -84,8 +96,26 @@ export async function submitLead(_prev: LeadFormState, formData: FormData): Prom
       term: input.utmTerm,
     },
     referrer: input.referrer,
-  });
-  return { ok: true, token: leadToken(lead.id, repeat) };
+  };
+  try {
+    const { lead, repeat } = await saveLead(request);
+    return { ok: true, token: leadToken(lead.id, repeat) };
+  } catch (error) {
+    // The database is down or overloaded: the request still reaches the admin, straight to Telegram, and the
+    // visitor sees the usual thank-you (without the optional second step, which needs the saved row)
+    console.error("[lead] not saved, sent to Telegram only", error instanceof Error ? error.message : error);
+    const sent = await sendAdminTelegram(
+      [
+        "<b>Заявка на пробный урок (не сохранилась в базе — внесите вручную)</b>",
+        "",
+        `Имя: ${escapeTelegramHtml(request.name)}`,
+        `Телефон: ${escapeTelegramHtml(request.phone)}`,
+        `Направление: ${escapeTelegramHtml(request.direction)}`,
+        `Язык: ${request.locale}`,
+      ].join("\n"),
+    ).catch(() => null);
+    return sent ? { ok: true, token: "" } : { ok: false, error: "network" };
+  }
 }
 
 export type LeadDetailsState = { ok: boolean } | undefined;

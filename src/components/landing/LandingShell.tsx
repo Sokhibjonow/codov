@@ -1,4 +1,4 @@
-import { LogIn, Megaphone, Menu, Send } from "lucide-react";
+import { Megaphone, Menu, Send } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CookieNotice } from "@/components/CookieNotice";
@@ -7,12 +7,14 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeSwitcher";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/ru";
+import { OFERTA_PATHS } from "@/lib/oferta";
 import { metrikaEnabled } from "@/lib/privacy";
 import { CONTACTS, PRIVACY_PATH } from "@/lib/site";
 import type { ThemeMode } from "@/lib/theme";
 import { montserrat, poppins } from "./fonts";
 import { MotionGate } from "./fx/MotionGate";
 import { LanguagePill } from "./LanguagePill";
+import { LoginLink } from "./LoginLink";
 import { RevealOnScroll } from "./RevealOnScroll";
 import { StickyCta } from "./StickyCta";
 import { TrackedLink } from "./TrackedLink";
@@ -87,10 +89,7 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
               <LanguagePill current={locale} label={t.common.language} paths={paths} />
               <ThemeToggle initial={theme} labels={t.common.theme} />
             </div>
-            <Link href="/login" prefetch={false} className="btn min-h-11 rounded-full border border-border px-4 text-sm hover:border-foreground/40" aria-label={l.nav.login}>
-              <LogIn size={16} />
-              <span className="hidden sm:inline">{l.nav.login}</span>
-            </Link>
+            <LoginLink login={l.nav.login} cabinet={l.nav.cabinet} />
             {/* Solid but not coral: the first screen keeps a single coral button */}
             <TrackedLink
               href={FORM_ANCHOR}
@@ -152,6 +151,9 @@ export function LandingShell({ t, locale, theme, paths, hasTeacher, hasReviews, 
             )}
             <Link href={PRIVACY_PATH} prefetch={false} className="inline-flex min-h-11 items-center hover:text-foreground">
               {t.legal.privacy}
+            </Link>
+            <Link href={OFERTA_PATHS[locale]} className="inline-flex min-h-11 items-center hover:text-foreground">
+              {t.legal.terms}
             </Link>
           </div>
           <p className="w-full sm:w-auto">© {new Date().getFullYear()} codov</p>

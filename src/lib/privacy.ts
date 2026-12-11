@@ -125,6 +125,7 @@ const uz: Policy = {
         head: ["Nomi", "Nima uchun", "Muddati"],
         rows: [
           ["cubick_session", "Tizimga kirganingizni eslab qolish (shifrlangan imzo, faqat server o‘qiydi)", "«Shu qurilmada eslab qolish» belgisi bilan 180 kun, aks holda brauzer yopilguncha"],
+          ["codov_in", "Saytning ochiq sahifalarida «Kirish» o‘rniga «Kabinet» deb ko‘rsatish uchun belgi (faqat «1», shaxsiy ma’lumot yo‘q)", "cubick_session bilan bir xil"],
           ["cubick_locale", "Tanlangan til (o‘zbek / rus)", "1 yil"],
           ["cubick_theme", "Yorug‘ yoki qorong‘i ko‘rinish", "1 yil"],
           ["codov_cookies", "Cookie haqidagi xabarni yopganingiz", "1 yil"],
@@ -253,6 +254,7 @@ const ru: Policy = {
         head: ["Название", "Зачем", "Срок"],
         rows: [
           ["cubick_session", "Помнит, что вы вошли (зашифрованная подпись, читает только сервер)", "С галочкой «Запомнить меня» — 180 дней, иначе до закрытия браузера"],
+          ["codov_in", "Отметка, чтобы на открытых страницах сайта вместо «Войти» показать «Кабинет» (только «1», без личных данных)", "Как у cubick_session"],
           ["cubick_locale", "Выбранный язык (узбекский / русский)", "1 год"],
           ["cubick_theme", "Светлое или тёмное оформление", "1 год"],
           ["codov_cookies", "Вы закрыли сообщение о cookie", "1 год"],

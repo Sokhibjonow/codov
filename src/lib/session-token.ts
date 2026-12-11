@@ -16,6 +16,15 @@ export type SessionPayload = {
 export type VerifiedSession = SessionPayload & { issuedAt: number };
 
 export const SESSION_COOKIE = "cubick_session";
+/**
+ * A readable marker next to the session (no user data, just "1"): the static public pages can't see the session,
+ * so their «Kirish» button reads this to say «Kabinet» to a signed-in visitor. Lives exactly as long as the session.
+ */
+export const SIGNED_IN_COOKIE = "codov_in";
+
+export function signedInCookieOptions(remember: boolean, secure: boolean) {
+  return { ...sessionCookieOptions(remember, secure), httpOnly: false };
+}
 
 const REMEMBER_MAX_AGE = 60 * 60 * 24 * 180; // 180 days since the last renewal
 const SHORT_TOKEN_TTL = 60 * 60 * 12; // not remembered: the cookie dies with the browser, the token after 12h

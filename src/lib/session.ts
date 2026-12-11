@@ -3,6 +3,8 @@ import {
   isHttpsRequest,
   SESSION_COOKIE,
   sessionCookieOptions,
+  SIGNED_IN_COOKIE,
+  signedInCookieOptions,
   signSession,
   verifySession,
   type SessionPayload,
@@ -11,11 +13,15 @@ import {
 export async function createSession(payload: SessionPayload) {
   const token = await signSession(payload);
   const secure = isHttpsRequest(await headers());
-  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(payload.remember, secure));
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions(payload.remember, secure));
+  jar.set(SIGNED_IN_COOKIE, "1", signedInCookieOptions(payload.remember, secure));
 }
 
 export async function deleteSession() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(SIGNED_IN_COOKIE);
 }
 
 export async function getSession() {
